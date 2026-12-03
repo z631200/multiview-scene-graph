@@ -2,7 +2,8 @@
 
 from scene_graph.core.registry import register
 from scene_graph.core.relations import DEFINITIONS
-from scene_graph.s05_merge.base import RELATION_ITEM, RELATION_RULES, GLOBAL_ID, MergeMethod, check_relations, make_edges
+from scene_graph.s05_merge.base import (RELATION_ITEM, RELATION_RULES, GLOBAL_ID, MergeMethod, check_relations,
+                                        make_edges, repair_objects, repair_relations, restrict)
 
 OUTPUT_FORMAT = {
     "type": "object", "required": ["objects", "relations"],
@@ -62,7 +63,14 @@ Build one scene graph of the room as seen from reference view {context.reference
                     errors.append(f"{o['id']}: list each view once in seen_in")
             return errors + check_relations(answer["relations"], set(ids), context.camera)
 
-        answer = context.ask("image_merge", self.prompt(context), schema=OUTPUT_FORMAT, check=check,
+        def repair(answer):
+            objects, fixes, id_map = repair_objects(answer["objects"], inputs)
+            relations, more = repair_relations(answer["relations"], id_map, context.camera)
+            return dict(answer, objects=objects, relations=relations), fixes + more
+
+        schema = restrict(OUTPUT_FORMAT, (("properties", "objects", "items", "properties", "seen_in", "items",
+                                           "properties", "view"), list(context.inputs)))
+        answer = context.ask("image_merge", self.prompt(context), schema=schema, check=check, repair=repair,
                              images=[context.image(view) for view in context.inputs])
         nodes = [dict(id=o["id"], category=o["category"], attributes=dict(color=o["color"], parts=o["parts"]),
                       observations=[dict(view=s["view"], horizontal=s["horizontal"], distance=s["distance"])

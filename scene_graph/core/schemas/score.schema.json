@@ -42,7 +42,7 @@
         "properties": {
           "prediction": {"type": "string"},
           "truth": {"type": "string"},
-          "rule": {"enum": ["single_candidate", "position_score"]},
+          "rule": {"enum": ["single_candidate", "position_score", "oracle_sources"]},
           "score": {"type": "integer", "minimum": 0}
         }
       }

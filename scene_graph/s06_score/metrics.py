@@ -6,9 +6,10 @@ RELATIONS = ("on", "inside", "image_left_of", "closer_to_camera")
 def counts(hits=0, false_positives=0, false_negatives=0, unscorable=0):
     precision = hits / (hits + false_positives) if hits + false_positives else None
     recall = hits / (hits + false_negatives) if hits + false_negatives else None
-    f1 = None
-    if precision is not None and recall is not None:
-        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    # F1 = 2TP / (2TP + FP + FN): 0 when truth items exist but nothing was predicted, so a method
+    # cannot raise its mean by leaving a relation type out. Undefined only with no items at all.
+    total = 2 * hits + false_positives + false_negatives
+    f1 = 2 * hits / total if total else None
     return dict(hits=hits, false_positives=false_positives, false_negatives=false_negatives,
                 unscorable=unscorable, precision=precision, recall=recall, f1=f1)
 

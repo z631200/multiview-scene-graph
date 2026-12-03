@@ -46,6 +46,10 @@ python3 -m scene_graph.s05_merge --method true_objects --experiment $EXP --scene
 
 - 預設提供相機座標（`--camera on`）；文字請求開啟推理模式，影像請求不開（`--think auto`）。
 - 每次請求的 prompt 與原始回覆存在各輸出資料夾的 `records/`。
+- 請求前已知的 id（配對的 local id、text_basic 關係兩端與來源、image_direct 的視角）以 JSON 格式的 enum 限定。
+- 可修正的格式錯誤不重問模型，依固定規則修正：同視角重複的成員依序拆開、漏列的 local id 各自成為物件、
+  重複的 seen_in 留第一筆、引用不存在物件的關係刪除。修正內容存於 `records/*.repairs.json`，
+  次數記在 usage、`manifest.json` 的 `repairs` 與報表的 repairs 欄。只有無法解析或修正的回答才重試。
 - 失敗的條件仍會寫出資料夾：空圖、`manifest.json` 狀態為 `failed`，評分時以空圖計分。
 - 已存在的輸出不會覆寫；s04 會略過已完成的視角，可重跑補齊。
 
@@ -69,6 +73,8 @@ python3 -m scene_graph.s08_report --experiment $EXP --scene FloorPlan1
 
 - 同一次 `s06_score` 的預測共用左右與遠近的比對範圍，所以 full 的 6 組要一起評分。
 - 結束碼 `2` 表示同類物件有同分的配對，需人工核對；分數已寫出。
+- `true_objects` 的物件依成員 local id 在真值清單中的模擬器 id（多數決）配對，不產生人工待辦。
+- F1 = 2TP / (2TP + FP + FN)：有真值但沒預測時為 0；完全沒有真值也沒預測時為 `-`，不計入平均。
 - `08_report/<時間>/summary.md` 列出 10 組的物件與四類關係 F1，以及每組的耗時、呼叫次數與 token。
   每列成本包含它用到的描述，所以共用描述的列會重複計入；表下方另列整批只計一次的總量。
 

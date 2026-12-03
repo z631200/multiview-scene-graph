@@ -19,11 +19,15 @@ def think_for(mode, images):
 
 
 def ask_json(model, prompt, *, schema, check, usage_log, usage, records_dir, name,
-             images=(), retries=2, think="auto"):
+             images=(), retries=2, think="auto", repair=None, repairs=None):
     """Return the first reply whose JSON passes `check` (a function returning error strings).
 
     usage: dict(stage=..., scene=..., task=..., method=..., condition=...) for the usage log.
     records_dir/<name>_<attempt>.prompt.txt and .reply.json keep every exchange.
+    repair: optional function answer -> (fixed answer, list of fixes). When a parsed answer fails
+    `check`, it is repaired first; if the repaired answer passes, it is used without asking again,
+    the fixes go to <name>_<attempt>.repairs.json, the log record's `repairs`, and the `repairs` list.
+    Only answers that cannot be parsed or repaired are retried.
     """
     records_dir = Path(records_dir)
     records_dir.mkdir(parents=True, exist_ok=True)
@@ -39,11 +43,22 @@ def ask_json(model, prompt, *, schema, check, usage_log, usage, records_dir, nam
             raw = dict(reply.raw)
             raw.pop("context", None)
             write_json(records_dir / f"{name}_{attempt}.reply.json", raw)
+            answer = None
             if not reply.finished:
                 errors = ["The answer was cut off before it finished; give a shorter answer."]
             else:
                 try:
-                    errors = list(check(reply.json()))
+                    answer = reply.json()
+                    errors = list(check(answer))
+                    if errors and repair is not None:
+                        fixed, fixes = repair(answer)
+                        if not check(fixed):
+                            write_json(records_dir / f"{name}_{attempt}.repairs.json",
+                                       dict(errors=errors, fixes=fixes))
+                            record.update(repairs=len(fixes), note=f"repaired {len(fixes)}: " + "; ".join(errors[:3]))
+                            if repairs is not None:
+                                repairs.append(dict(task=name, attempt=attempt, errors=errors, fixes=fixes))
+                            answer, errors = fixed, []
                 except ValueError as exc:
                     errors = [str(exc)]
                 except (KeyError, TypeError, AttributeError) as exc:
@@ -51,7 +66,7 @@ def ask_json(model, prompt, *, schema, check, usage_log, usage, records_dir, nam
             if errors:
                 record.update(status="failed", note="invalid output: " + "; ".join(errors[:3]))
         if not errors:
-            return reply.json()
+            return answer
     raise ModelOutputError(f"{name}: no valid answer after {retries + 1} attempts: " + "; ".join(errors[:5]))
 
 

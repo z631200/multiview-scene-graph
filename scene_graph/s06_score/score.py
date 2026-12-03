@@ -9,7 +9,7 @@ from scene_graph.core.manifest import build_manifest, read_manifest, write_manif
 from scene_graph.core.schemas import validate
 from scene_graph.core.storage import ROOT, RUNS, new_output_dir, score_dir, write_json
 from scene_graph.s06_score.metrics import counts
-from scene_graph.s06_score.object_match import match_objects
+from scene_graph.s06_score.object_match import match_by_sources, match_objects
 from scene_graph.s06_score.relation_check import check_relations, mapped_edges, scope_pairs
 
 CONFIG_FILE = ROOT / "configs" / "stages" / "s06_score.yaml"
@@ -34,6 +34,16 @@ def view_regions(truth_dir):
     return regions
 
 
+def oracle_sources(folder, input_views):
+    """local id -> simulator id when the prediction was built from true object lists, else None."""
+    truth_dir = read_manifest(folder).get("settings", {}).get("truth_dir")
+    if not truth_dir:
+        return None
+    truth_dir = Path(truth_dir) if Path(truth_dir).is_absolute() else ROOT / truth_dir
+    return {o["local_id"]: o["object_id"] for view in input_views
+            for o in scene_files.load_object_list(truth_dir, view)["objects"]}
+
+
 def score_batch(step, truth_dir, prediction_dirs, rules):
     """Return [(prediction_dir, truth_path, score)]."""
     regions = view_regions(truth_dir)
@@ -46,7 +56,11 @@ def score_batch(step, truth_dir, prediction_dirs, rules):
         truth = scene_files.load_graph(truth_path)
         if truth["scene"] != prediction["scene"]:
             raise ValueError(f"{folder}: scene differs from truth")
-        matches, review = match_objects(prediction["nodes"], truth["nodes"], regions, rules["synonyms"])
+        sources = oracle_sources(folder, prediction["input_views"])
+        if sources is not None:
+            matches, review = match_by_sources(prediction["nodes"], {n["id"] for n in truth["nodes"]}, sources)
+        else:
+            matches, review = match_objects(prediction["nodes"], truth["nodes"], regions, rules["synonyms"])
         items.append(dict(folder=Path(folder), truth_path=truth_path, truth=truth, prediction=prediction,
                           matches=matches, review=review, edges=mapped_edges(prediction, matches)))
     groups = {}

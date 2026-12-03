@@ -45,7 +45,7 @@ def describe_inputs(inputs):
 
 
 def build_manifest(stage, *, inputs=None, settings=None, method=None, status="complete",
-                   outputs=None, review_tasks=0, error=None):
+                   outputs=None, review_tasks=0, error=None, repairs=None):
     if status not in STATUSES:
         raise ValueError(f"status must be one of {STATUSES}")
     return dict(
@@ -53,6 +53,7 @@ def build_manifest(stage, *, inputs=None, settings=None, method=None, status="co
         created_at=now(), code=code_version(),
         inputs=describe_inputs(inputs or {}), settings=settings or {},
         outputs=sorted(outputs or []), review_tasks=review_tasks, error=error,
+        **({} if repairs is None else dict(repairs=repairs)),
     )
 
 

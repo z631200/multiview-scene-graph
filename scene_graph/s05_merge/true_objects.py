@@ -7,7 +7,8 @@ and then write the relations. Simulator ids are never shown to the model.
 
 from scene_graph.core.registry import register
 from scene_graph.core.relations import DEFINITIONS
-from scene_graph.s05_merge.base import RELATION_ITEM, RELATION_RULES, MergeMethod, check_groups, check_relations, make_edges
+from scene_graph.s05_merge.base import (RELATION_ITEM, RELATION_RULES, MergeMethod, check_groups, check_relations,
+                                        make_edges, repair_groups, repair_relations, restrict)
 from scene_graph.s05_merge.image_direct import images_text
 
 OUTPUT_FORMAT = {
@@ -67,8 +68,16 @@ These are all the objects visible in each photo, with their correct categories:
             return (check_groups(answer["objects"], local_views)
                     + check_relations(answer["relations"], {o["id"] for o in answer["objects"]}, context.camera))
 
-        answer = context.ask("oracle_merge", self.prompt(context, lists), schema=OUTPUT_FORMAT, check=check,
-                             images=[context.image(view) for view in context.inputs])
+        def repair(answer):
+            groups, fixes, id_map = repair_groups(answer["objects"], local_views,
+                                                  {lid: o["category"] for lid, (_, o) in local.items()})
+            relations, more = repair_relations(answer["relations"], id_map, context.camera)
+            return dict(answer, objects=groups, relations=relations), fixes + more
+
+        schema = restrict(OUTPUT_FORMAT, (("properties", "objects", "items", "properties", "members", "items"),
+                                          list(local_views)))
+        answer = context.ask("oracle_merge", self.prompt(context, lists), schema=schema, check=check,
+                             repair=repair, images=[context.image(view) for view in context.inputs])
         nodes = [dict(id=o["id"], category=o["category"], sources=list(o["members"]),
                       observations=[dict(view=local[m][0], horizontal=local[m][1]["horizontal"],
                                          distance=local[m][1]["distance"]) for m in o["members"]])

@@ -68,6 +68,7 @@ def build_rows(scores, usage):
             review_tasks=len(score["review_tasks"]),
             seconds=_total(records, "wall_seconds"), calls=len(records),
             failed_attempts=sum(r["status"] == "failed" for r in records),
+            repairs=sum(r.get("repairs", 0) for r in records),
             input_tokens=_total(records, "input_tokens"), output_tokens=_total(records, "output_tokens"),
         ))
     order = {"single_view": 0, "full": 1}
@@ -78,7 +79,8 @@ def build_rows(scores, usage):
 def batch_totals(usage):
     return dict(calls=len(usage), seconds=_total(usage, "wall_seconds"),
                 input_tokens=_total(usage, "input_tokens"), output_tokens=_total(usage, "output_tokens"),
-                failed_attempts=sum(r["status"] == "failed" for r in usage))
+                failed_attempts=sum(r["status"] == "failed" for r in usage),
+                repairs=sum(r.get("repairs", 0) for r in usage))
 
 
 def to_csv(rows):
@@ -99,19 +101,22 @@ def _fmt(value, digits=3):
 
 def to_markdown(rows, totals, scene, experiment):
     head = ("| step | method | N | ref | camera | object P | object R | object F1 | on | inside | left | closer "
-            "| relation F1 | review | seconds | calls | tokens in | tokens out |")
+            "| relation F1 | review | seconds | calls | failed | repairs | tokens in | tokens out |")
     lines = [f"# {experiment} / {scene}", "",
              "Relation scores use confirmed edges only. Each row's cost includes the descriptions it used, "
-             "so rows that share descriptions count them more than once.", "", head,
+             "so rows that share descriptions count them more than once. failed: answers that could not be "
+             "used and were asked again; repairs: fixes applied by rule to an answer instead of asking again.",
+             "", head,
              "|" + "|".join(["---"] * (head.count("|") - 1)) + "|"]
     for r in rows:
         lines.append("| " + " | ".join([
             r["step"], r["method"], str(r["n"]), r["reference_view"], "on" if r["camera"] else "off",
             _fmt(r["object_precision"]), _fmt(r["object_recall"]), _fmt(r["object_f1"]),
             *(_fmt(r[f"{c}_f1"]) for c in RELATION_COLUMNS), _fmt(r["relation_mean_f1"]),
-            str(r["review_tasks"]), _fmt(r["seconds"], 1), str(r["calls"]),
+            str(r["review_tasks"]), _fmt(r["seconds"], 1), str(r["calls"]), str(r["failed_attempts"]),
+            str(r["repairs"]),
             _fmt(r["input_tokens"]), _fmt(r["output_tokens"])]) + " |")
     lines += ["", f"Batch total (each call once): {totals['calls']} calls, {_fmt(totals['seconds'], 1)} s, "
                   f"{_fmt(totals['input_tokens'])} input tokens, {_fmt(totals['output_tokens'])} output tokens, "
-                  f"{totals['failed_attempts']} failed attempts.", ""]
+                  f"{totals['failed_attempts']} failed attempts, {totals['repairs']} repairs.", ""]
     return "\n".join(lines)

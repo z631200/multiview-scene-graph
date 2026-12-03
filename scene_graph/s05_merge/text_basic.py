@@ -11,7 +11,7 @@ import json
 from scene_graph.core.registry import register
 from scene_graph.core.relations import DEFINITIONS
 from scene_graph.s05_merge.base import (RELATION_ITEM, RELATION_RULES, MergeMethod, check_groups,
-                                        check_relations, make_edges)
+                                        check_relations, make_edges, repair_groups, repair_relations, restrict)
 
 MATCH_FORMAT = {
     "type": "object",
@@ -122,8 +122,24 @@ seen in another view must be converted to how it looks from view {context.refere
                 errors += [f"unsure {item['local_id']}: unknown global id {g}" for g in item["could_be"] if g not in ids]
             return errors
 
+        def repair_match(answer):
+            groups, fixes, id_map = repair_groups(answer["objects"], local_views,
+                                                  {lid: o["category"] for lid, (_, o) in local.items()})
+            unsure = []
+            for item in answer["unsure"]:
+                could_be = [id_map[g] for g in item["could_be"] if g in id_map]
+                if item["local_id"] not in local_views or len(could_be) != len(item["could_be"]):
+                    fixes.append(f"unsure {item['local_id']}: unknown ids removed")
+                if item["local_id"] in local_views:
+                    unsure.append({**item, "could_be": could_be})
+            return dict(answer, objects=groups, unsure=unsure), fixes
+
+        local_ids = list(local_views)
+        match_format = restrict(MATCH_FORMAT,
+                                (("properties", "objects", "items", "properties", "members", "items"), local_ids),
+                                (("properties", "unsure", "items", "properties", "local_id"), local_ids))
         matched = context.ask("match_objects", self.match_prompt(context, descriptions),
-                              schema=MATCH_FORMAT, check=check_match)
+                              schema=match_format, check=check_match, repair=repair_match)
         groups = matched["objects"]
         ids = {g["id"] for g in groups}
 
@@ -132,8 +148,17 @@ seen in another view must be converted to how it looks from view {context.refere
                                    extra=lambda item: [f"unknown source relation {s}"
                                                        for s in item["sources"] if s not in relation_ids])
 
+        def repair_relations_answer(answer):
+            relations, fixes = repair_relations(answer["relations"], {i: i for i in ids}, context.camera,
+                                                known_sources=relation_ids)
+            return dict(answer, relations=relations), fixes
+
+        item = ("properties", "relations", "items", "properties")
+        relation_format = restrict(RELATION_FORMAT, (item + ("source",), [g["id"] for g in groups]),
+                                   (item + ("target",), [g["id"] for g in groups]),
+                                   (item + ("sources", "items"), sorted(relation_ids)))
         answer = context.ask("merge_relations", self.relation_prompt(context, descriptions, groups),
-                             schema=RELATION_FORMAT, check=check_relations_answer)
+                             schema=relation_format, check=check_relations_answer, repair=repair_relations_answer)
         nodes = []
         for group in groups:
             first = local[group["members"][0]][1]

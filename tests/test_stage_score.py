@@ -2,7 +2,9 @@
 
 import unittest
 
-from scene_graph.s06_score.object_match import category_lookup, match_objects, normalize, resolve_category
+from scene_graph.s06_score.metrics import counts
+from scene_graph.s06_score.object_match import (category_lookup, match_by_sources, match_objects, normalize,
+                                               resolve_category)
 from scene_graph.s06_score.relation_check import check_relations, mapped_edges, scope_pairs
 
 
@@ -20,6 +22,12 @@ class CategoryTests(unittest.TestCase):
         self.assertEqual(resolve_category("white ceramic teapot", lookup), "Kettle")
         self.assertEqual(resolve_category("kitchen counter top", lookup), "CounterTop")
         self.assertIsNone(resolve_category("unicorn", lookup))
+        # a synonym of a type the truth graph does not contain gives no category (an unmatched prediction)
+        lookup = category_lookup({"Fridge"}, {"StoveBurner": ["stove"]})
+        self.assertIsNone(resolve_category("stove", lookup))
+        matches, review = match_objects([node("g1", "stove")], [dict(id="Fridge|1", category="Fridge")], {},
+                                        {"StoveBurner": ["stove"]})
+        self.assertEqual((matches, review), ([], []))
 
 
 class MatchTests(unittest.TestCase):
@@ -42,6 +50,26 @@ class MatchTests(unittest.TestCase):
         # without position evidence nothing can be matched among several candidates
         matches, review = match_objects([node("g1", "cabinet")], truth, self.regions, {})
         self.assertEqual((matches, review), ([], []))
+
+
+class OracleMatchTests(unittest.TestCase):
+    def test_majority_of_member_truth_ids(self):
+        local = {"v1_o1": "Cab|1", "v2_o4": "Cab|1", "v1_o2": "Cab|2", "v2_o1": "Cab|3", "v1_o3": "Cab|3"}
+        nodes = [dict(id="g1", sources=["v1_o1", "v2_o4", "v1_o2"]),   # 2 votes Cab|1
+                 dict(id="g2", sources=["v1_o2", "v2_o1"]),            # tie inside: unmatched
+                 dict(id="g3", sources=["v1_o3"]),                     # Cab|3
+                 dict(id="g4", sources=["v2_o1"])]                     # also Cab|3, same votes: both dropped
+        matches, review = match_by_sources(nodes, {"Cab|1", "Cab|2", "Cab|3"}, local)
+        self.assertEqual([(m["prediction"], m["truth"]) for m in matches], [("g1", "Cab|1")])
+        self.assertEqual(review, [])
+
+
+class MetricTests(unittest.TestCase):
+    def test_f1_is_zero_when_nothing_predicted_but_truth_exists(self):
+        self.assertEqual(counts(0, 0, 3)["f1"], 0.0)
+        self.assertIsNone(counts(0, 0, 3)["precision"])
+        self.assertIsNone(counts(0, 0, 0)["f1"])
+        self.assertAlmostEqual(counts(2, 1, 1)["f1"], 2 / 3)
 
 
 def truth_graph():
@@ -77,7 +105,8 @@ class RelationTests(unittest.TestCase):
         left = confirmed["image_left_of"]
         self.assertEqual((left["hits"], left["false_positives"], left["false_negatives"], left["unscorable"]),
                          (0, 1, 1, 2))
-        self.assertIsNone(confirmed["closer_to_camera"]["f1"])
+        # the pair is in scope (the tentative edge) but no confirmed edge covers it: F1 0, not undefined
+        self.assertEqual(confirmed["closer_to_camera"]["f1"], 0.0)
         self.assertEqual(everything["closer_to_camera"]["hits"], 1)
         self.assertEqual(results["confirmed_conditional"]["on"]["false_positives"], 0)
         reasons = {r["prediction_edge"]: r["reason"] for r in records if r["prediction_edge"]}

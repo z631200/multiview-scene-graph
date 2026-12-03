@@ -28,6 +28,7 @@ def run_merge(method_name, output_dir, **context_args):
             status, error = "failed", str(exc)
             graph = validate("scene_graph", full_graph(context, [], [], status="failed"))
         write_json(folder / scene_files.GRAPH_FILE, graph)
+        write_json(context.records_dir / "repairs.json", context.repairs)
         inputs = {f"image/{v}": context.image_path(v) for v in context.inputs}
         if method.uses_descriptions:
             inputs.update({f"description/{v}": Path(context.describe_dir) / v / scene_files.DESCRIPTION_FILE
@@ -38,6 +39,7 @@ def run_merge(method_name, output_dir, **context_args):
         write_manifest(folder, build_manifest(
             "s05_merge", method=method.name, status=status, error=error, inputs=inputs,
             outputs=[scene_files.GRAPH_FILE, "records/"],
+            repairs=sum(len(r["fixes"]) for r in context.repairs),
             settings=dict(scene=context.scene, n=context.n, reference_view=context.reference_view,
                           input_views=list(context.inputs), camera=context.camera, model=context.model.describe(),
                           options=context.model.settings.get("options", {}), think=context.think,

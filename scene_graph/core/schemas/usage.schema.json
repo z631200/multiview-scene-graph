@@ -39,6 +39,7 @@
     "shared_with": {"type": "array", "items": {"type": "string"}, "description": "Other conditions that reuse this output, so batch totals count it once."},
     "status": {"enum": ["ok", "failed"]},
     "note": {"type": ["string", "null"]},
+    "repairs": {"type": "integer", "minimum": 0, "description": "Fixes applied by rule to make this answer valid without asking again."},
     "hardware": {"type": ["string", "null"]},
     "concurrency": {"type": ["integer", "null"], "minimum": 1}
   }
