@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "description/v1",
-  "title": "One view described by a vision-language model",
-  "description": "Object list plus the single-view graph for one photo. Object ids are v<view>_o<k>; relation ids are v<view>_r<k>.",
+  "title": "One view described by a vision-language model in two requests",
+  "description": "Object list (request 1) plus the single-view graph (request 2) for one photo. Ids are numbered by the program in the order the model listed them: objects v<view>_o<k>, relations v<view>_r<k>. Relation ends are kept as the model wrote them.",
   "type": "object",
   "required": ["schema", "scene", "view", "model", "input_size", "objects", "relations"],
   "additionalProperties": false,
@@ -39,7 +39,7 @@
       "additionalProperties": false,
       "properties": {
         "id": {"type": "string", "pattern": "^v[1-8]_o[1-9][0-9]*$"},
-        "category": {"type": "string", "minLength": 1},
+        "category": {"type": "string"},
         "color": {"type": "string", "description": "Empty when no color can be seen."},
         "parts": {"type": "string", "description": "Recognizable parts: shape, counts or markings. Empty when none."},
         "horizontal": {"enum": ["left", "center", "right"]},
@@ -58,7 +58,7 @@
         "relation": {"enum": ["on", "inside", "image_left_of", "closer_to_camera"]},
         "object": {"type": "string"},
         "certainty": {"enum": ["confirmed", "tentative"]},
-        "evidence": {"type": "string", "minLength": 1}
+        "evidence": {"type": "string"}
       }
     }
   }

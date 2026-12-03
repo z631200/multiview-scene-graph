@@ -9,12 +9,8 @@
 4. Keep pairs with at least 1 point; take the matchings with the most pairs, then the highest
    score. Pairs that differ between equally good matchings stay unmatched and become review
    tasks for a person who does not know the method.
-
-Predictions built from the true object lists (oracle conditions) are matched instead through
-their members' simulator ids (match_by_sources): no categories, positions or review tasks.
 """
 
-from collections import Counter
 import re
 
 _MAX_MATCHINGS = 5000
@@ -98,27 +94,6 @@ def _all_best(pairs, scores):
 
     walk(0, frozenset(), {}, 0)
     return results, count[0] > _MAX_MATCHINGS
-
-
-def match_by_sources(prediction_nodes, truth_ids, local_to_truth):
-    """Oracle predictions built from true object lists: each object takes the truth id most of its
-    member local ids came from. A tie inside an object, or two objects claiming one truth id with
-    the same number of members, leaves them unmatched. Returns (matches, review_tasks=[])."""
-    claims = {}
-    for node in prediction_nodes:
-        votes = Counter(local_to_truth[m] for m in node.get("sources", []) if m in local_to_truth)
-        ranked = votes.most_common(2)
-        if not ranked or (len(ranked) > 1 and ranked[0][1] == ranked[1][1]) or ranked[0][0] not in truth_ids:
-            continue
-        claims.setdefault(ranked[0][0], []).append((ranked[0][1], node["id"]))
-    matches = []
-    for truth_id, claimants in sorted(claims.items()):
-        claimants.sort(reverse=True)
-        if len(claimants) > 1 and claimants[0][0] == claimants[1][0]:
-            continue
-        matches.append(dict(prediction=claimants[0][1], truth=truth_id, rule="oracle_sources",
-                            score=claimants[0][0]))
-    return matches, []
 
 
 def match_objects(prediction_nodes, truth_nodes, regions, synonyms):

@@ -4,7 +4,7 @@ File names inside each stage folder:
 
     01_capture/capture.json, objects.json, images/, depth/, masks/, metadata/
     02_view_order/<order_id>/view_order.json
-    03_ground_truth/<truth_id>/visible/<v>.json, full/<v>.json, object_lists/<v>.json
+    03_ground_truth/<truth_id>/visible/<v>.json, full/<v>.json
     04_describe/<model>/<v>/description.json, graph.json
     05_merge/.../graph.json
 """
@@ -123,10 +123,6 @@ def truth_graph_path(truth_folder, kind, view):
     if kind not in ("visible", "full"):
         raise ValueError("kind must be visible or full")
     return Path(truth_folder) / kind / f"{view}.json"
-
-
-def load_object_list(truth_folder, view):
-    return validate("object_list", read_json(Path(truth_folder) / "object_lists" / f"{view}.json"))
 
 
 def load_description(folder):

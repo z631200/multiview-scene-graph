@@ -1,6 +1,6 @@
 """python3 -m scene_graph.s05_merge --method text_basic --experiment EXP --scene FloorPlan1 --n 4
 
-Methods: text_basic (needs s04 descriptions), image_direct, true_objects (needs s03 object lists).
+Methods: text_basic (needs s04 descriptions) and image_direct. One request each, never repeated.
 """
 
 import argparse
@@ -9,8 +9,7 @@ import sys
 
 from scene_graph.core import registry, scene_files
 from scene_graph.core.manifest import exit_code
-from scene_graph.core.storage import (RUNS, capture_dir, describe_dir, ground_truth_dir, merge_dir, safe_name,
-                                      usage_log_path, view_order_dir)
+from scene_graph.core.storage import RUNS, capture_dir, describe_dir, merge_dir, usage_log_path, view_order_dir
 from scene_graph.core.usage_log import UsageLog
 from scene_graph.models import ModelError, load_model
 from scene_graph.s05_merge import methods  # noqa: F401
@@ -29,8 +28,6 @@ def main(argv=None):
     parser.add_argument("--model", default="gemma4_e4b", help="Merge model: name in configs/models/ or a path")
     parser.add_argument("--describe-model", help="Model whose s04 descriptions to read (default: --model)")
     parser.add_argument("--order-id", default="greedy")
-    parser.add_argument("--truth-id", default="truth")
-    parser.add_argument("--retries", type=int, default=2)
     parser.add_argument("--think", choices=("auto", "on", "off"), default="auto",
                         help="auto: reasoning mode only for text-only requests")
     parser.add_argument("--output-root", type=Path, default=RUNS)
@@ -50,11 +47,10 @@ def main(argv=None):
         model.prepare()
         status, graph = run_merge(
             args.method, output, scene=args.scene, n=args.n, reference_view=args.ref, inputs=inputs,
-            camera=camera, model=model, think=args.think, retries=args.retries,
+            camera=camera, model=model, think=args.think,
             usage_log=UsageLog(usage_log_path(args.experiment, args.scene, root=args.output_root)),
             capture_dir=capture_dir(args.scene), order=order,
-            describe_dir=describe_dir(args.experiment, args.scene, describe_model.folder_name, root=args.output_root),
-            truth_dir=ground_truth_dir(args.scene, args.truth_id))
+            describe_dir=describe_dir(args.experiment, args.scene, describe_model.folder_name, root=args.output_root))
     except (OSError, ValueError, KeyError, ModelError) as exc:
         print(f"Merge failed: {exc}", file=sys.stderr)
         return 1

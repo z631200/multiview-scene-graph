@@ -31,9 +31,10 @@ def visible_truth(scene, view, order, objects, stats, bands, rules):
 
 
 def full_truth(scene, view, order, objects, stats, bands, rules, camera):
-    """Every recorded object, including those no view saw."""
+    """Every object that at least one captured view sees. Objects no view saw are left out,
+    together with their on / inside edges."""
     inputs = [item["view"] for item in order["views"]]
-    ids = set(objects)
+    ids = {i for i in objects if order["visible_in"].get(i)}
     edges, unscorable, review = physical_relations(objects, ids, rules)
     nodes = [_node(objects[i], visibility_group(order, i, view, inputs)) for i in sorted(ids)]
     measurements = {i: visible_measurement(stats[i], bands[i]) if i in stats else hidden_measurement(objects[i], camera)

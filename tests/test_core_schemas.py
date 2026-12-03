@@ -91,18 +91,28 @@ class SchemaTests(unittest.TestCase):
                 self.assertInvalid("scene_graph", graph, key)
 
     def test_scene_graph_cross_checks(self):
-        graph = prediction_graph()
-        graph["edges"][0]["target"] = "g9"
-        self.assertInvalid("scene_graph", graph, "g9 is not a node")
-        graph = prediction_graph()
+        # Truth graphs are checked strictly.
+        graph = truth_graph()
+        graph["edges"][0]["target"] = "Cup_9"
+        self.assertInvalid("scene_graph", graph, "Cup_9 is not a node")
+        graph = truth_graph()
         graph["edges"].append(dict(graph["edges"][0], id="e3"))
         self.assertInvalid("scene_graph", graph, "repeated edge")
-        graph = prediction_graph()
-        graph["reference_view"] = "v3"
-        self.assertInvalid("scene_graph", graph, "reference_view")
         graph = truth_graph()
         graph["measurements"]["Cup_1"] = copy.deepcopy(graph["measurements"]["Plate_1"])
         self.assertInvalid("scene_graph", graph, "Cup_1 is not a node")
+        # Prediction graphs keep the model's edges as given; scoring counts them as errors.
+        graph = prediction_graph()
+        graph["edges"][0]["target"] = "g9"
+        graph["edges"].append(dict(graph["edges"][0], id="e3"))
+        graph["edges"].append(dict(graph["edges"][0], id="e4", target=graph["edges"][0]["source"]))
+        validate("scene_graph", graph)
+        graph = prediction_graph()
+        graph["nodes"].append(dict(graph["nodes"][0]))
+        self.assertInvalid("scene_graph", graph, "duplicate node id")
+        graph = prediction_graph()
+        graph["reference_view"] = "v3"
+        self.assertInvalid("scene_graph", graph, "reference_view")
 
     def test_description_checks(self):
         data = description()
@@ -112,9 +122,12 @@ class SchemaTests(unittest.TestCase):
         data["objects"][0]["id"] = "v3_o1"
         data["relations"] = []
         self.assertInvalid("description", data, "must start with v2_o")
+        # relation ends are kept as the model wrote them
         data = description()
-        data["relations"][0]["object"] = "v2_o1"
-        self.assertInvalid("description", data, "subject and object are the same")
+        data["relations"][0]["object"] = data["relations"][0]["subject"]
+        validate("description", data)
+        data["relations"][0]["object"] = "the table"
+        validate("description", data)
         data = description()
         data["relations"][0]["certainty"] = "unknown"
         self.assertInvalid("description", data, "certainty")

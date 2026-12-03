@@ -42,7 +42,7 @@
         "properties": {
           "prediction": {"type": "string"},
           "truth": {"type": "string"},
-          "rule": {"enum": ["single_candidate", "position_score", "oracle_sources"]},
+          "rule": {"enum": ["single_candidate", "position_score"]},
           "score": {"type": "integer", "minimum": 0}
         }
       }
@@ -71,14 +71,13 @@
       "patternProperties": {
         "^(confirmed|all)(_conditional)?$": {
           "type": "object",
-          "required": ["on", "inside", "image_left_of", "closer_to_camera", "mean_f1"],
+          "required": ["on", "inside", "image_left_of", "closer_to_camera"],
           "additionalProperties": false,
           "properties": {
             "on": {"$ref": "#/$defs/counts"},
             "inside": {"$ref": "#/$defs/counts"},
             "image_left_of": {"$ref": "#/$defs/counts"},
-            "closer_to_camera": {"$ref": "#/$defs/counts"},
-            "mean_f1": {"type": ["number", "null"], "description": "Equal-weight mean of the four relation F1 values that are defined."}
+            "closer_to_camera": {"$ref": "#/$defs/counts"}
           }
         }
       }

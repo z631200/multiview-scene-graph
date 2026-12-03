@@ -6,13 +6,24 @@
 
 | 條件 | N | 模組 | 模型呼叫 |
 |---|---|---|---|
-| 單張描述 | — | s04 | v1～v4 各 1 次 |
+| 單張描述 | — | s04 | v1～v4 各 2 次（物件清單、單視角圖） |
 | 文字融合 `text_basic` | 2、3、4 | s05 | 每組 2 次（配對、整合），沿用 s04 的描述 |
 | 多張圖直接給 VLM `image_direct` | 4 | s05 | 1 次 |
-| 真值物件清單 Oracle `true_objects` | 4 | s05 | 1 次 |
 
-評分共 10 組：單視角 v1～v4 對照各自的可視物件真值（4 組），
-以及 N = 1（v1 單視角圖）、文字融合 N = 2、3、4、`image_direct`、`true_objects` 對照 V1 全物件真值（6 組）。
+共 15 次模型呼叫。評分共 9 組：單視角 v1～v4 對照各自的可視物件真值（4 組），
+以及 N = 1（v1 單視角圖）、文字融合 N = 2、3、4、`image_direct` 對照 V1 全物件真值（5 組）。
+
+## 規則
+
+- 真值：層架（Shelf）上的物件記為 `on`。全物件真值只含至少一個拍攝視角看得到的物件，
+  4 個視角都看不到的物件及連到它們的關係不列入。
+- 每個請求只呼叫一次，不重問，也不修正模型的回答，不以 enum 限制可填的 id。
+  - 配錯、漏列、同視角併成一個、關係指向不存在的物件、自己指向自己等錯誤原樣保留，評分時計為錯誤。
+  - 無法存成場景圖（截斷、非 JSON、缺必要欄位、全域 id 重複）時為建圖失敗：
+    空圖、`manifest.json` 狀態為 `failed`，評分時以空圖計分，耗時與 token 照記。
+  - s04 兩次呼叫任一次失敗，該視角建圖失敗；文字融合遇到這個視角時視為沒有物件。
+- 評分：P = TP / (TP + FP)、R = TP / (TP + FN)、F1 = 2PR / (P + R)。分母為 0 時不可計算（—）。
+  物件與四類關係各自報告，不計算平均。
 
 ## 準備
 
@@ -26,32 +37,26 @@ ollama pull gemma4:e4b
 ```sh
 python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic
 python3 -m scene_graph.s02_view_order --scene FloorPlan1
-python3 -m scene_graph.s03_ground_truth --scene FloorPlan1
+python3 -m scene_graph.s03_ground_truth --scene FloorPlan1 --truth-id truth_v2
 ```
 
-輸出在 `data/scenes/FloorPlan1/` 的 `01_capture/`、`02_view_order/greedy/`、`03_ground_truth/truth/`。
-舊資料夾只會被讀取，不會修改。
+輸出在 `data/scenes/FloorPlan1/` 的 `01_capture/`、`02_view_order/greedy/`、`03_ground_truth/truth_v2/`。
+舊資料夾只會被讀取，不會修改；已存在的輸出不會覆寫。
 
-## 2. 模型呼叫（共 12 次，格式不合時另有重試）
+## 2. 模型呼叫
 
 ```sh
-EXP=minimal_fp1
+EXP=minimal_fp1_v2
 python3 -m scene_graph.s04_describe --experiment $EXP --scene FloorPlan1
 for N in 2 3 4; do
   python3 -m scene_graph.s05_merge --method text_basic --experiment $EXP --scene FloorPlan1 --n $N
 done
 python3 -m scene_graph.s05_merge --method image_direct --experiment $EXP --scene FloorPlan1 --n 4
-python3 -m scene_graph.s05_merge --method true_objects --experiment $EXP --scene FloorPlan1 --n 4
 ```
 
 - 預設提供相機座標（`--camera on`）；文字請求開啟推理模式，影像請求不開（`--think auto`）。
 - 每次請求的 prompt 與原始回覆存在各輸出資料夾的 `records/`。
-- 請求前已知的 id（配對的 local id、text_basic 關係兩端與來源、image_direct 的視角）以 JSON 格式的 enum 限定。
-- 可修正的格式錯誤不重問模型，依固定規則修正：同視角重複的成員依序拆開、漏列的 local id 各自成為物件、
-  重複的 seen_in 留第一筆、引用不存在物件的關係刪除。修正內容存於 `records/*.repairs.json`，
-  次數記在 usage、`manifest.json` 的 `repairs` 與報表的 repairs 欄。只有無法解析或修正的回答才重試。
-- 失敗的條件仍會寫出資料夾：空圖、`manifest.json` 狀態為 `failed`，評分時以空圖計分。
-- 已存在的輸出不會覆寫；s04 會略過已完成的視角，可重跑補齊。
+- s04 會略過已有輸出的視角。
 
 ## 3. 評分與彙整
 
@@ -59,26 +64,24 @@ python3 -m scene_graph.s05_merge --method true_objects --experiment $EXP --scene
 RUN=data/runs/$EXP/FloorPlan1
 D=$RUN/04_describe/gemma4_e4b
 M=$RUN/05_merge
-python3 -m scene_graph.s06_score --step single_view --experiment $EXP --scene FloorPlan1 \
+python3 -m scene_graph.s06_score --step single_view --experiment $EXP --scene FloorPlan1 --truth-id truth_v2 \
   --predictions $D/v1 $D/v2 $D/v3 $D/v4
-python3 -m scene_graph.s06_score --step full --experiment $EXP --scene FloorPlan1 \
+python3 -m scene_graph.s06_score --step full --experiment $EXP --scene FloorPlan1 --truth-id truth_v2 \
   --predictions $D/v1 \
   $M/text_basic/gemma4_e4b/camera-on/n2_ref-v1 \
   $M/text_basic/gemma4_e4b/camera-on/n3_ref-v1 \
   $M/text_basic/gemma4_e4b/camera-on/n4_ref-v1 \
-  $M/image_direct/gemma4_e4b/camera-on/n4_ref-v1 \
-  $M/true_objects/gemma4_e4b/camera-on/n4_ref-v1
+  $M/image_direct/gemma4_e4b/camera-on/n4_ref-v1
 python3 -m scene_graph.s08_report --experiment $EXP --scene FloorPlan1
 ```
 
-- 同一次 `s06_score` 的預測共用左右與遠近的比對範圍，所以 full 的 6 組要一起評分。
+- 同一次 `s06_score` 的預測共用左右與遠近的比對範圍，所以 full 的 5 組要一起評分。
 - 結束碼 `2` 表示同類物件有同分的配對，需人工核對；分數已寫出。
-- `true_objects` 的物件依成員 local id 在真值清單中的模擬器 id（多數決）配對，不產生人工待辦。
-- F1 = 2TP / (2TP + FP + FN)：有真值但沒預測時為 0；完全沒有真值也沒預測時為 `-`，不計入平均。
-- `08_report/<時間>/summary.md` 列出 10 組的物件與四類關係 F1，以及每組的耗時、呼叫次數與 token。
+- `08_report/<時間>/summary.md` 分別列出物件、on、inside、image_left_of、closer_to_camera 的
+  P、R、F1 與命中、誤報、漏報、不可評分數，以及每組的耗時、呼叫次數、失敗次數與 token。
   每列成本包含它用到的描述，所以共用描述的列會重複計入；表下方另列整批只計一次的總量。
 
 ## 這次未做
 
-文字融合的參考物件輔助、ORacle、Yeo、Oracle 第二組（給定配對）、輪流參考視角、
+文字融合的參考物件輔助、ORacle、Yeo、Oracle 對照、輪流參考視角、
 評分步驟 2（補回／遺失）、遞移補全、錯誤追蹤、問答與覆蓋分析。

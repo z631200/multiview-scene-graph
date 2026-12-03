@@ -1,7 +1,11 @@
-"""One row per score: object and relation scores plus the cost of building that graph.
+"""One row per score: object scores, each relation's scores on its own, and the cost of the graph.
 
-Cost of a condition = model calls that produced it, retries included:
-- describe (single view): the description of that view;
+No averages are taken across relations. Markdown shows one table for objects, one per relation
+(confirmed edges, the main result) and one for cost; the CSV also has the tentative-included
+and conditional variants.
+
+Cost of a condition = model calls that produced it:
+- describe (single view): both requests of that view's description;
 - text methods: descriptions of the input views plus the merge requests;
 - image methods: the merge request only.
 Descriptions are shared by several conditions, so the batch total counts each once.
@@ -15,6 +19,8 @@ from scene_graph.core.storage import STAGE_FOLDERS, read_json, run_scene_dir
 
 TEXT_METHODS = ("text_basic", "text_anchor")
 RELATION_COLUMNS = ("on", "inside", "image_left_of", "closer_to_camera")
+COUNT_KEYS = ("precision", "recall", "f1", "hits", "false_positives", "false_negatives", "unscorable")
+VARIANTS = ("confirmed", "all", "confirmed_conditional", "all_conditional")
 
 
 def load_scores(experiment, scene, root):
@@ -54,23 +60,21 @@ def build_rows(scores, usage):
     for score, camera in scores:
         prediction = score["prediction"]
         records = _records_for(score, camera, usage)
-        confirmed = score["relations"]["confirmed"]
-        rows.append(dict(
-            step=score["step"], method=prediction["method"], model=prediction["model"], n=prediction["n"],
-            reference_view=score["truth"]["reference_view"], camera=camera,
-            input_views=" ".join(prediction["input_views"]),
-            object_precision=score["objects"]["precision"], object_recall=score["objects"]["recall"],
-            object_f1=score["objects"]["f1"],
-            **{f"{r}_f1": confirmed[r]["f1"] for r in RELATION_COLUMNS},
-            relation_mean_f1=confirmed["mean_f1"],
-            relation_mean_f1_conditional=score["relations"]["confirmed_conditional"]["mean_f1"],
-            relation_mean_f1_with_tentative=score["relations"]["all"]["mean_f1"],
-            review_tasks=len(score["review_tasks"]),
-            seconds=_total(records, "wall_seconds"), calls=len(records),
-            failed_attempts=sum(r["status"] == "failed" for r in records),
-            repairs=sum(r.get("repairs", 0) for r in records),
-            input_tokens=_total(records, "input_tokens"), output_tokens=_total(records, "output_tokens"),
-        ))
+        row = dict(step=score["step"], method=prediction["method"], model=prediction["model"], n=prediction["n"],
+                   reference_view=score["truth"]["reference_view"], camera=camera,
+                   input_views=" ".join(prediction["input_views"]),
+                   **{f"object_{k}": score["objects"][k] for k in COUNT_KEYS if k != "unscorable"},
+                   review_tasks=len(score["review_tasks"]))
+        for variant in VARIANTS:
+            for relation in RELATION_COLUMNS:
+                counts = score["relations"][variant][relation]
+                keys = COUNT_KEYS if variant == "confirmed" else ("f1",)
+                prefix = relation if variant == "confirmed" else f"{relation}_{variant}"
+                row.update({f"{prefix}_{k}": counts[k] for k in keys})
+        row.update(seconds=_total(records, "wall_seconds"), calls=len(records),
+                   failed_calls=sum(r["status"] == "failed" for r in records),
+                   input_tokens=_total(records, "input_tokens"), output_tokens=_total(records, "output_tokens"))
+        rows.append(row)
     order = {"single_view": 0, "full": 1}
     rows.sort(key=lambda r: (order[r["step"]], r["n"], r["method"], r["reference_view"]))
     return rows
@@ -79,8 +83,7 @@ def build_rows(scores, usage):
 def batch_totals(usage):
     return dict(calls=len(usage), seconds=_total(usage, "wall_seconds"),
                 input_tokens=_total(usage, "input_tokens"), output_tokens=_total(usage, "output_tokens"),
-                failed_attempts=sum(r["status"] == "failed" for r in usage),
-                repairs=sum(r.get("repairs", 0) for r in usage))
+                failed_calls=sum(r["status"] == "failed" for r in usage))
 
 
 def to_csv(rows):
@@ -93,30 +96,38 @@ def to_csv(rows):
 
 def _fmt(value, digits=3):
     if value is None:
-        return "-"
+        return "—"
     if isinstance(value, float):
         return f"{value:.{digits}f}"
     return str(value)
 
 
-def to_markdown(rows, totals, scene, experiment):
-    head = ("| step | method | N | ref | camera | object P | object R | object F1 | on | inside | left | closer "
-            "| relation F1 | review | seconds | calls | failed | repairs | tokens in | tokens out |")
-    lines = [f"# {experiment} / {scene}", "",
-             "Relation scores use confirmed edges only. Each row's cost includes the descriptions it used, "
-             "so rows that share descriptions count them more than once. failed: answers that could not be "
-             "used and were asked again; repairs: fixes applied by rule to an answer instead of asking again.",
-             "", head,
-             "|" + "|".join(["---"] * (head.count("|") - 1)) + "|"]
+def _table(title, columns, rows, cells):
+    head = ["step", "method", "N", "ref", "camera"] + columns
+    lines = [f"## {title}", "", "| " + " | ".join(head) + " |", "|" + "|".join(["---"] * len(head)) + "|"]
     for r in rows:
-        lines.append("| " + " | ".join([
-            r["step"], r["method"], str(r["n"]), r["reference_view"], "on" if r["camera"] else "off",
-            _fmt(r["object_precision"]), _fmt(r["object_recall"]), _fmt(r["object_f1"]),
-            *(_fmt(r[f"{c}_f1"]) for c in RELATION_COLUMNS), _fmt(r["relation_mean_f1"]),
-            str(r["review_tasks"]), _fmt(r["seconds"], 1), str(r["calls"]), str(r["failed_attempts"]),
-            str(r["repairs"]),
-            _fmt(r["input_tokens"]), _fmt(r["output_tokens"])]) + " |")
-    lines += ["", f"Batch total (each call once): {totals['calls']} calls, {_fmt(totals['seconds'], 1)} s, "
-                  f"{_fmt(totals['input_tokens'])} input tokens, {_fmt(totals['output_tokens'])} output tokens, "
-                  f"{totals['failed_attempts']} failed attempts, {totals['repairs']} repairs.", ""]
+        key = [r["step"], r["method"], str(r["n"]), r["reference_view"], "on" if r["camera"] else "off"]
+        lines.append("| " + " | ".join(key + cells(r)) + " |")
+    return lines + [""]
+
+
+def to_markdown(rows, totals, scene, experiment):
+    lines = [f"# {experiment} / {scene}", "",
+             "P = TP / (TP + FP), R = TP / (TP + FN), F1 = 2PR / (P + R). — means undefined (a zero "
+             "denominator). Relation tables use confirmed edges only; each relation is scored on its own.", ""]
+    lines += _table("Objects", ["P", "R", "F1", "hits", "FP", "FN", "review"], rows, lambda r: [
+        _fmt(r["object_precision"]), _fmt(r["object_recall"]), _fmt(r["object_f1"]), str(r["object_hits"]),
+        str(r["object_false_positives"]), str(r["object_false_negatives"]), str(r["review_tasks"])])
+    for relation in RELATION_COLUMNS:
+        lines += _table(relation, ["P", "R", "F1", "hits", "FP", "FN", "unscorable"], rows, lambda r, x=relation: [
+            _fmt(r[f"{x}_precision"]), _fmt(r[f"{x}_recall"]), _fmt(r[f"{x}_f1"]), str(r[f"{x}_hits"]),
+            str(r[f"{x}_false_positives"]), str(r[f"{x}_false_negatives"]), str(r[f"{x}_unscorable"])])
+    lines += _table("Cost", ["seconds", "calls", "failed calls", "tokens in", "tokens out"], rows, lambda r: [
+        _fmt(r["seconds"], 1), str(r["calls"]), str(r["failed_calls"]), _fmt(r["input_tokens"]),
+        _fmt(r["output_tokens"])])
+    lines += ["Each row's cost includes the descriptions it used, so rows that share descriptions count them "
+              "more than once. A failed call is a build failure (the condition is scored as an empty graph).", "",
+              f"Batch total (each call once): {totals['calls']} calls, {_fmt(totals['seconds'], 1)} s, "
+              f"{_fmt(totals['input_tokens'])} input tokens, {_fmt(totals['output_tokens'])} output tokens, "
+              f"{totals['failed_calls']} failed calls.", ""]
     return "\n".join(lines)

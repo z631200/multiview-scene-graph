@@ -62,8 +62,8 @@
       "required": ["id", "category"],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "minLength": 1, "description": "Simulator id for truth, global id (g1, g2, ...) or local id for predictions."},
-        "category": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "description": "Simulator id for truth, global id (g1, g2, ...) or local id for predictions; prediction ids are kept as the model wrote them."},
+        "category": {"type": "string"},
         "attributes": {
           "type": "object",
           "additionalProperties": false,
@@ -82,7 +82,7 @@
             "required": ["view", "horizontal"],
             "additionalProperties": false,
             "properties": {
-              "view": {"$ref": "#/$defs/view"},
+              "view": {"type": "string", "description": "Kept as the model wrote it; views outside the input give no evidence."},
               "horizontal": {"enum": ["left", "center", "right", null]},
               "distance": {"enum": ["near", "middle", "far", null]}
             }
@@ -98,8 +98,8 @@
       "properties": {
         "id": {"type": "string", "minLength": 1},
         "relation": {"$ref": "#/$defs/relation"},
-        "source": {"type": "string", "minLength": 1},
-        "target": {"type": "string", "minLength": 1},
+        "source": {"type": "string"},
+        "target": {"type": "string"},
         "certainty": {"enum": ["confirmed", "tentative"]},
         "basis": {
           "enum": ["simulator", "observed", "cross_view_inference", "camera_inference", "transitive_closure"],

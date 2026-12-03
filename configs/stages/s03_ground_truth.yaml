@@ -6,4 +6,4 @@ parent_relations:
   Cabinet: inside
   Fridge: inside
   Drawer: inside
-  Shelf: inside
+  Shelf: "on"

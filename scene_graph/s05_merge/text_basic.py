@@ -3,15 +3,17 @@
 Reads only the per-view descriptions. Two requests to the same model:
 1. match_objects: decide which local objects are the same physical object (global ids g1, g2, ...).
 2. merge_relations: write relations between global objects for the reference view.
-The model decides how to match; no rules are imposed.
+The model decides how to match; no rules are imposed. Both answers are used as given: missing,
+repeated or unknown ids stay in the graph and are scored as errors. A view whose description
+failed contributes no objects.
 """
 
 import json
 
 from scene_graph.core.registry import register
 from scene_graph.core.relations import DEFINITIONS
-from scene_graph.s05_merge.base import (RELATION_ITEM, RELATION_RULES, MergeMethod, check_groups,
-                                        check_relations, make_edges, repair_groups, repair_relations, restrict)
+from scene_graph.models.json_call import duplicate_ids
+from scene_graph.s05_merge.base import RELATION_ITEM, RELATION_RULES, MergeMethod, make_edges
 
 MATCH_FORMAT = {
     "type": "object",
@@ -44,6 +46,8 @@ def _objects_text(descriptions):
     blocks = []
     for view, description in descriptions.items():
         lines = [f"View {view}:"]
+        if description.get("failed"):
+            lines.append("- (no description: describing this view failed)")
         for o in description["objects"]:
             lines.append(f"- {o['id']}: {o['category']}; color: {o['color'] or '-'}; parts: {o['parts'] or '-'}; "
                          f"image {o['horizontal']}, {o['distance']}; occlusion: {o['occlusion'] or 'none'}; "
@@ -108,65 +112,28 @@ seen in another view must be converted to how it looks from view {context.refere
 - sources: ids of the reported relations used (for example v2_r1), or [] if none."""
 
     def run(self, context):
-        descriptions = {view: context.description(view) for view in context.inputs}
+        descriptions = {}
+        for view in context.inputs:
+            description = context.description(view)
+            descriptions[view] = description or dict(objects=[], relations=[], failed=True)
         local = {o["id"]: (view, o) for view, d in descriptions.items() for o in d["objects"]}
-        local_views = {lid: view for lid, (view, _) in local.items()}
-        relation_ids = {r["id"] for d in descriptions.values() for r in d["relations"]}
 
-        def check_match(answer):
-            errors = check_groups(answer["objects"], local_views)
-            ids = {g["id"] for g in answer["objects"]}
-            for item in answer["unsure"]:
-                if item["local_id"] not in local_views:
-                    errors.append(f"unsure: unknown local id {item['local_id']}")
-                errors += [f"unsure {item['local_id']}: unknown global id {g}" for g in item["could_be"] if g not in ids]
-            return errors
-
-        def repair_match(answer):
-            groups, fixes, id_map = repair_groups(answer["objects"], local_views,
-                                                  {lid: o["category"] for lid, (_, o) in local.items()})
-            unsure = []
-            for item in answer["unsure"]:
-                could_be = [id_map[g] for g in item["could_be"] if g in id_map]
-                if item["local_id"] not in local_views or len(could_be) != len(item["could_be"]):
-                    fixes.append(f"unsure {item['local_id']}: unknown ids removed")
-                if item["local_id"] in local_views:
-                    unsure.append({**item, "could_be": could_be})
-            return dict(answer, objects=groups, unsure=unsure), fixes
-
-        local_ids = list(local_views)
-        match_format = restrict(MATCH_FORMAT,
-                                (("properties", "objects", "items", "properties", "members", "items"), local_ids),
-                                (("properties", "unsure", "items", "properties", "local_id"), local_ids))
-        matched = context.ask("match_objects", self.match_prompt(context, descriptions),
-                              schema=match_format, check=check_match, repair=repair_match)
-        groups = matched["objects"]
-        ids = {g["id"] for g in groups}
-
-        def check_relations_answer(answer):
-            return check_relations(answer["relations"], ids, context.camera,
-                                   extra=lambda item: [f"unknown source relation {s}"
-                                                       for s in item["sources"] if s not in relation_ids])
-
-        def repair_relations_answer(answer):
-            relations, fixes = repair_relations(answer["relations"], {i: i for i in ids}, context.camera,
-                                                known_sources=relation_ids)
-            return dict(answer, relations=relations), fixes
-
-        item = ("properties", "relations", "items", "properties")
-        relation_format = restrict(RELATION_FORMAT, (item + ("source",), [g["id"] for g in groups]),
-                                   (item + ("target",), [g["id"] for g in groups]),
-                                   (item + ("sources", "items"), sorted(relation_ids)))
-        answer = context.ask("merge_relations", self.relation_prompt(context, descriptions, groups),
-                             schema=relation_format, check=check_relations_answer, repair=repair_relations_answer)
-        nodes = []
-        for group in groups:
-            first = local[group["members"][0]][1]
-            nodes.append(dict(id=group["id"], category=group["category"], sources=list(group["members"]),
-                              attributes=dict(color=first["color"], parts=first["parts"],
-                                              description=first["description"]),
-                              observations=[dict(view=local[m][0], horizontal=local[m][1]["horizontal"],
-                                                 distance=local[m][1]["distance"]) for m in group["members"]]))
+        matched = context.ask("match_objects", self.match_prompt(context, descriptions), schema=MATCH_FORMAT,
+                              check=lambda answer: duplicate_ids(answer["objects"], "global id"))
         (context.records_dir / "object_matching.json").write_text(
             json.dumps(matched, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        groups = matched["objects"]
+        answer = context.ask("merge_relations", self.relation_prompt(context, descriptions, groups),
+                             schema=RELATION_FORMAT)
+        nodes = []
+        for group in groups:
+            known = [local[m] for m in group["members"] if m in local]
+            node = dict(id=group["id"], category=group["category"], sources=list(group["members"]),
+                        observations=[dict(view=view, horizontal=o["horizontal"], distance=o["distance"])
+                                      for view, o in known])
+            if known:
+                first = known[0][1]
+                node["attributes"] = dict(color=first["color"], parts=first["parts"],
+                                          description=first["description"])
+            nodes.append(node)
         return nodes, make_edges(answer["relations"])

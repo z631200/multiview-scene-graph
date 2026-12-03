@@ -1,4 +1,4 @@
-"""Write 03_ground_truth/<truth_id>/: visible/<v>.json, full/<v>.json, object_lists/<v>.json."""
+"""Write 03_ground_truth/<truth_id>/: visible/<v>.json and full/<v>.json."""
 
 from pathlib import Path
 
@@ -7,7 +7,6 @@ from scene_graph.core.manifest import build_manifest, write_manifest
 from scene_graph.core.schemas import validate
 from scene_graph.core.storage import new_output_dir, write_json
 from scene_graph.s03_ground_truth.measurements import distance_bands, mask_stats
-from scene_graph.s03_ground_truth.oracle_inputs import object_list
 from scene_graph.s03_ground_truth.relation_rules import RULES_FILE, load_rules
 from scene_graph.s03_ground_truth.truth_graphs import full_truth, visible_truth
 
@@ -41,8 +40,6 @@ def build_truth(capture_dir, order_dir, rules, views=None, full_views=None):
         if view in views:
             files[f"visible/{view}.json"] = validate(
                 "scene_graph", visible_truth(capture["scene"], view, order, objects, stats, bands, rules))
-            files[f"object_lists/{view}.json"] = validate(
-                "object_list", object_list(capture["scene"], view, objects, stats, bands))
         if view in full_views:
             camera = scene_files.camera(capture, record)
             files[f"full/{view}.json"] = validate(

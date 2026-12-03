@@ -1,4 +1,9 @@
-"""Describe one view: description.json (shared format) and graph.json (single-view prediction)."""
+"""Describe one view in two requests: description.json (shared format) and graph.json (single-view prediction).
+
+Request 1 lists the objects, request 2 writes the relations between them. Each is asked once.
+If either cannot be stored (cut off, not JSON, wrong format), the view is a build failure:
+an empty graph, no description, and the cost is still logged.
+"""
 
 from pathlib import Path
 import struct
@@ -8,16 +13,28 @@ from scene_graph.core.manifest import build_manifest, write_manifest
 from scene_graph.core.schemas import SchemaError, validate
 from scene_graph.core.storage import new_output_dir, write_json
 from scene_graph.models.json_call import ModelError, ModelOutputError, ask_json
-from scene_graph.s04_describe.prompts import OUTPUT_FORMAT, describe_prompt
+from scene_graph.s04_describe.prompts import OBJECTS_FORMAT, RELATIONS_FORMAT, objects_prompt, relations_prompt
 
 METHOD = "describe"
 
 
-def to_description(answer, scene, view, model, width, height):
+def number_objects(view, objects):
+    """Ids <view>_o1, <view>_o2, ... in the order the model listed the objects."""
+    return [dict(id=f"{view}_o{index}", **{k: o[k] for k in ("category", "color", "parts", "horizontal",
+                                                                 "distance", "occlusion", "description")})
+            for index, o in enumerate(objects, 1)]
+
+
+def number_relations(view, relations):
+    return [dict(id=f"{view}_r{index}", **{k: r[k] for k in ("subject", "relation", "object", "certainty",
+                                                                 "evidence")})
+            for index, r in enumerate(relations, 1)]
+
+
+def to_description(objects, relations, scene, view, model, width, height):
     return dict(schema="description/v1", scene=scene, view=view,
                 model=dict(name=model.name, version=model.version, settings=model.settings.get("options", {})),
-                input_size=dict(width=width, height=height),
-                objects=answer.get("objects", []), relations=answer.get("relations", []))
+                input_size=dict(width=width, height=height), objects=objects, relations=relations)
 
 
 def description_graph(description, model_name):
@@ -46,7 +63,7 @@ def _png_size(data):
     return struct.unpack(">II", data[16:24])
 
 
-def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log, retries=2, think="auto"):
+def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log, think="auto"):
     """Return 'complete' or 'failed'. A failed view still gets a folder with an empty graph."""
     capture = scene_files.load_capture(capture_dir)
     order = scene_files.load_view_order(order_dir)
@@ -56,26 +73,23 @@ def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log,
     width, height = _png_size(image)
     scene = capture["scene"]
 
-    def check(answer):
-        try:
-            description = validate("description", to_description(answer, scene, view, model, width, height))
-            validate("scene_graph", description_graph(description, model.name))
-        except SchemaError as exc:
-            return exc.errors
-        return []
-
     status, error = "complete", None
     with new_output_dir(output_dir) as folder:
+        usage = lambda task: dict(stage="s04_describe", scene=scene, task=task, method=METHOD,
+                                  condition=dict(view=view))
         try:
-            answer = ask_json(model, describe_prompt(view), schema=OUTPUT_FORMAT, check=check, images=[image],
-                              usage_log=usage_log, records_dir=folder / "records", name="describe",
-                              retries=retries, think=think,
-                              usage=dict(stage="s04_describe", scene=scene, task="describe", method=METHOD,
-                                         condition=dict(view=view)))
-            description = to_description(answer, scene, view, model, width, height)
+            listed = ask_json(model, objects_prompt(view), schema=OBJECTS_FORMAT, images=[image],
+                              usage_log=usage_log, records_dir=folder / "records", name="describe_objects",
+                              think=think, usage=usage("describe_objects"))
+            objects = number_objects(view, listed["objects"])
+            related = ask_json(model, relations_prompt(view, objects), schema=RELATIONS_FORMAT, images=[image],
+                               usage_log=usage_log, records_dir=folder / "records", name="describe_relations",
+                               think=think, usage=usage("describe_relations"))
+            description = validate("description", to_description(
+                objects, number_relations(view, related["relations"]), scene, view, model, width, height))
+            graph = validate("scene_graph", description_graph(description, model.name))
             write_json(folder / scene_files.DESCRIPTION_FILE, description)
-            graph = description_graph(description, model.name)
-        except (ModelOutputError, ModelError) as exc:
+        except (ModelOutputError, ModelError, SchemaError) as exc:
             status, error = "failed", str(exc)
             graph = empty_graph(scene, view, model.name)
         write_json(folder / scene_files.GRAPH_FILE, validate("scene_graph", graph))
@@ -85,5 +99,5 @@ def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log,
                     "view_order.json": Path(order_dir) / scene_files.VIEW_ORDER_FILE},
             outputs=[scene_files.GRAPH_FILE] + ([scene_files.DESCRIPTION_FILE] if status == "complete" else []),
             settings=dict(view=view, capture_view=record["name"], model=model.describe(),
-                          options=model.settings.get("options", {}), think=think, retries=retries, camera=False)))
+                          options=model.settings.get("options", {}), think=think, camera=False)))
     return status

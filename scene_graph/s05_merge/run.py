@@ -28,22 +28,16 @@ def run_merge(method_name, output_dir, **context_args):
             status, error = "failed", str(exc)
             graph = validate("scene_graph", full_graph(context, [], [], status="failed"))
         write_json(folder / scene_files.GRAPH_FILE, graph)
-        write_json(context.records_dir / "repairs.json", context.repairs)
         inputs = {f"image/{v}": context.image_path(v) for v in context.inputs}
         if method.uses_descriptions:
-            inputs.update({f"description/{v}": Path(context.describe_dir) / v / scene_files.DESCRIPTION_FILE
-                           for v in context.inputs})
-        if method.uses_object_lists:
-            inputs.update({f"object_list/{v}": Path(context.truth_dir) / "object_lists" / f"{v}.json"
-                           for v in context.inputs})
+            paths = {v: Path(context.describe_dir) / v / scene_files.DESCRIPTION_FILE for v in context.inputs}
+            inputs.update({f"description/{v}": path for v, path in paths.items() if path.is_file()})
         write_manifest(folder, build_manifest(
             "s05_merge", method=method.name, status=status, error=error, inputs=inputs,
             outputs=[scene_files.GRAPH_FILE, "records/"],
-            repairs=sum(len(r["fixes"]) for r in context.repairs),
             settings=dict(scene=context.scene, n=context.n, reference_view=context.reference_view,
                           input_views=list(context.inputs), camera=context.camera, model=context.model.describe(),
                           options=context.model.settings.get("options", {}), think=context.think,
-                          retries=context.retries, view_order=order["method"],
-                          describe_dir=str(context.describe_dir) if method.uses_descriptions else None,
-                          truth_dir=str(context.truth_dir) if method.uses_object_lists else None)))
+                          view_order=order["method"],
+                          describe_dir=str(context.describe_dir) if method.uses_descriptions else None)))
     return status, graph

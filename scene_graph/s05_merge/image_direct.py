@@ -1,9 +1,11 @@
-"""image_direct: give the first N photos to one VLM request and ask for the full graph directly."""
+"""image_direct: give the first N photos to one VLM request and ask for the full graph directly.
+
+The answer is used as given; only repeated object ids make the build fail."""
 
 from scene_graph.core.registry import register
 from scene_graph.core.relations import DEFINITIONS
-from scene_graph.s05_merge.base import (RELATION_ITEM, RELATION_RULES, GLOBAL_ID, MergeMethod, check_relations,
-                                        make_edges, repair_objects, repair_relations, restrict)
+from scene_graph.models.json_call import duplicate_ids
+from scene_graph.s05_merge.base import RELATION_ITEM, RELATION_RULES, MergeMethod, make_edges
 
 OUTPUT_FORMAT = {
     "type": "object", "required": ["objects", "relations"],
@@ -48,29 +50,8 @@ Build one scene graph of the room as seen from reference view {context.reference
 {RELATION_RULES}"""
 
     def run(self, context):
-        inputs = set(context.inputs)
-
-        def check(answer):
-            errors, ids = [], [o["id"] for o in answer["objects"]]
-            errors += [f"object id {i} must look like g1, g2, ..." for i in ids if not GLOBAL_ID.fullmatch(i)]
-            errors += [f"object id {i} is used twice" for i in {i for i in ids if ids.count(i) > 1}]
-            for o in answer["objects"]:
-                if not o["category"].strip():
-                    errors.append(f"{o['id']}: category must not be empty")
-                views = [s["view"] for s in o["seen_in"]]
-                errors += [f"{o['id']}: unknown view {v}" for v in views if v not in inputs]
-                if len(views) != len(set(views)):
-                    errors.append(f"{o['id']}: list each view once in seen_in")
-            return errors + check_relations(answer["relations"], set(ids), context.camera)
-
-        def repair(answer):
-            objects, fixes, id_map = repair_objects(answer["objects"], inputs)
-            relations, more = repair_relations(answer["relations"], id_map, context.camera)
-            return dict(answer, objects=objects, relations=relations), fixes + more
-
-        schema = restrict(OUTPUT_FORMAT, (("properties", "objects", "items", "properties", "seen_in", "items",
-                                           "properties", "view"), list(context.inputs)))
-        answer = context.ask("image_merge", self.prompt(context), schema=schema, check=check, repair=repair,
+        answer = context.ask("image_merge", self.prompt(context), schema=OUTPUT_FORMAT,
+                             check=lambda answer: duplicate_ids(answer["objects"], "global id"),
                              images=[context.image(view) for view in context.inputs])
         nodes = [dict(id=o["id"], category=o["category"], attributes=dict(color=o["color"], parts=o["parts"]),
                       observations=[dict(view=s["view"], horizontal=s["horizontal"], distance=s["distance"])

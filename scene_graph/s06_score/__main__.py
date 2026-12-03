@@ -10,6 +10,7 @@ import sys
 
 from scene_graph.core.manifest import exit_code
 from scene_graph.core.storage import RUNS, ground_truth_dir
+from scene_graph.s06_score.metrics import RELATIONS
 from scene_graph.s06_score.score import CONFIG_FILE, write_scores
 
 
@@ -40,8 +41,9 @@ def main(argv=None):
     for output, score, status in written:
         p = score["prediction"]
         print(f"{p['method']} n={p['n']} ref={score['truth']['reference_view']}: "
-              f"object F1 {_number(score['objects']['f1'])}, "
-              f"relation mean F1 {_number(score['relations']['confirmed']['mean_f1'])}, "
+              f"object F1 {_number(score['objects']['f1'])}, relation F1 "
+              + ", ".join(f"{r} {_number(score['relations']['confirmed'][r]['f1'])}" for r in RELATIONS)
+              + ", "
               f"{len(score['review_tasks'])} review tasks -> {output}")
         worst = "needs_review" if status == "needs_review" else worst
     return exit_code(worst)

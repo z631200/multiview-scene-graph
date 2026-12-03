@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 SCHEMA_DIR = Path(__file__).resolve().parent
-KINDS = ("scene_graph", "description", "usage", "capture", "view_order", "object_list", "score")
+KINDS = ("scene_graph", "description", "usage", "capture", "view_order", "score")
 
 
 class SchemaError(ValueError):
@@ -66,14 +66,17 @@ def _check_scene_graph(graph):
     errors += [f"duplicate node id {i}" for i in _duplicates(node_ids)]
     errors += [f"duplicate edge id {i}" for i in _duplicates(edge_ids)]
     known = set(node_ids)
-    for edge in graph["edges"]:
-        for end in ("source", "target"):
-            if edge[end] not in known:
-                errors.append(f"edge {edge['id']}: {end} {edge[end]} is not a node")
-        if edge["source"] == edge["target"]:
-            errors.append(f"edge {edge['id']}: source and target are the same")
-    signatures = [(e["source"], e["relation"], e["target"]) for e in graph["edges"]]
-    errors += [f"repeated edge {s}" for s in _duplicates(signatures)]
+    if graph["graph_kind"].endswith("_truth"):
+        # Prediction graphs keep the model's edges as given: unknown ends, loops and repeats are
+        # scored as errors instead of being rejected here.
+        for edge in graph["edges"]:
+            for end in ("source", "target"):
+                if edge[end] not in known:
+                    errors.append(f"edge {edge['id']}: {end} {edge[end]} is not a node")
+            if edge["source"] == edge["target"]:
+                errors.append(f"edge {edge['id']}: source and target are the same")
+        signatures = [(e["source"], e["relation"], e["target"]) for e in graph["edges"]]
+        errors += [f"repeated edge {s}" for s in _duplicates(signatures)]
     if graph["reference_view"] not in graph["input_views"]:
         errors.append("reference_view must be one of input_views")
     for object_id in graph.get("measurements", {}):
@@ -90,15 +93,9 @@ def _check_description(description):
     object_ids = [item["id"] for item in description["objects"]]
     errors += [f"duplicate object id {i}" for i in _duplicates(object_ids)]
     errors += [f"object id {i} must start with {prefix}" for i in object_ids if not i.startswith(prefix)]
-    known = set(object_ids)
     relation_ids = [item["id"] for item in description["relations"]]
     errors += [f"duplicate relation id {i}" for i in _duplicates(relation_ids)]
-    for relation in description["relations"]:
-        for end in ("subject", "object"):
-            if relation[end] not in known:
-                errors.append(f"relation {relation['id']}: {end} {relation[end]} is not a listed object")
-        if relation["subject"] == relation["object"]:
-            errors.append(f"relation {relation['id']}: subject and object are the same")
+    # Relation ends are kept as the model wrote them, even when they name no listed object.
     return errors
 
 
@@ -126,21 +123,10 @@ def _check_view_order(order):
     return errors
 
 
-def _check_object_list(object_list):
-    prefix = object_list["view"] + "_o"
-    local_ids = [item["local_id"] for item in object_list["objects"]]
-    errors = [f"duplicate local id {i}" for i in _duplicates(local_ids)]
-    errors += [f"local id {i} must start with {prefix}" for i in local_ids if not i.startswith(prefix)]
-    errors += [f"object {i} is listed twice"
-               for i in _duplicates([item["object_id"] for item in object_list["objects"]])]
-    return errors
-
-
 _EXTRA_CHECKS = {
     "scene_graph": _check_scene_graph,
     "description": _check_description,
     "usage": _check_usage,
     "capture": _check_capture,
     "view_order": _check_view_order,
-    "object_list": _check_object_list,
 }

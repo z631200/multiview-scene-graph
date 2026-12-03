@@ -4,7 +4,7 @@ Three 20 x 20 views:
 - old view_1 sees CounterTop, Apple (left), Mug (right), Cabinet (right)  -> becomes v1
 - old view_2 sees CounterTop and Apple                                    -> becomes v3
 - old view_3 sees CounterTop, Sink and Plate (Plate's parent type Sink has no rule) -> v2
-Bowl is never seen.
+Bowl is never seen, so it is left out of the full truth.
 """
 
 import json
@@ -81,7 +81,8 @@ def _reply(data):
 
 
 class FakeModel(ChatModel):
-    """Answers each task from the prompt text; the first v2 description is invalid to test retries."""
+    """Answers each task from the prompt text. In v3 it also writes a relation to an object id
+    that is not in its list (v3_o9), an error the pipeline must keep and score."""
 
     provider = "fake"
 
@@ -89,37 +90,32 @@ class FakeModel(ChatModel):
         super().__init__("fake-vlm", {"options": {"seed": 1}})
         self.version = "test"
         self.calls = []
-        self._broken_once = False
 
     def chat(self, system, prompt, images=(), schema=None, think=False):
         self.calls.append(dict(prompt=prompt, images=len(images), think=think))
-        if "Describe it on its own" in prompt:
+        if "List every object you can recognize" in prompt:
             view = re.search(r"This photo is view (v\d)", prompt).group(1)
-            if view == "v2" and not self._broken_once:
-                self._broken_once = True
-                return _reply(dict(objects=[dict(id="x1", category="sink", color="", parts="", horizontal="left",
-                                                 distance="near", occlusion="", description="")], relations=[]))
-            objects = [dict(id=f"{view}_o{i}", category=c, color="white", parts="", horizontal=h, distance=d,
-                            occlusion="", description=c) for i, (c, h, d) in enumerate(DESCRIPTIONS[view], 1)]
-            ids = {o["category"]: o["id"] for o in objects}
+            return _reply(dict(objects=[dict(category=c, color="white", parts="", horizontal=h, distance=d,
+                                             occlusion="", description=c) for c, h, d in DESCRIPTIONS[view]]))
+        if "These objects were listed in it" in prompt:
+            view = re.search(r"This photo is view (v\d)", prompt).group(1)
+            ids = {c.strip(): i for i, c in re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)}
             relations = []
             if "apple" in ids:
-                relations.append(dict(id=f"{view}_r1", subject=ids["apple"], relation="on",
-                                      object=ids["counter top"], certainty="confirmed", evidence="rests on it"))
+                relations.append(dict(subject=ids["apple"], relation="on", object=ids["counter top"],
+                                      certainty="confirmed", evidence="rests on it"))
             if "mug" in ids:
-                relations.append(dict(id=f"{view}_r2", subject=ids["apple"], relation="image_left_of",
-                                      object=ids["mug"], certainty="confirmed", evidence="left"))
-            return _reply(dict(objects=objects, relations=relations))
+                relations.append(dict(subject=ids["apple"], relation="image_left_of", object=ids["mug"],
+                                      certainty="confirmed", evidence="left"))
+            if view == "v3":
+                relations.append(dict(subject="v3_o9", relation="on", object=ids["counter top"],
+                                      certainty="confirmed", evidence="an object it never listed"))
+            return _reply(dict(relations=relations))
         if "same physical object seen from different views" in prompt:
             return _reply(dict(objects=_group(re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)), unsure=[]))
         if "Write the relations between the global objects" in prompt:
             ids = dict((c, g) for g, c in re.findall(r"- (g\d+): ([^;]+); members", prompt))
             return _reply(dict(relations=_relations(ids, sources=True)))
-        if "These are all the objects visible" in prompt:
-            groups = _group(re.findall(r"- (v\d_o\d+): (\w+);", prompt))
-            ids = {g["category"].lower(): g["id"] for g in groups}
-            ids["counter top"] = ids.get("countertop")
-            return _reply(dict(objects=groups, relations=_relations(ids)))
         if "Build one scene graph" in prompt:
             objects = [dict(id="g1", category="apple", color="red", parts="",
                             seen_in=[dict(view="v1", horizontal="left", distance="near")]),
