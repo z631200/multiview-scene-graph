@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 SCHEMA_DIR = Path(__file__).resolve().parent
-KINDS = ("scene_graph", "description", "usage")
+KINDS = ("scene_graph", "description", "usage", "capture", "view_order", "object_list", "score")
 
 
 class SchemaError(ValueError):
@@ -108,8 +108,39 @@ def _check_usage(record):
     return []
 
 
+def _check_capture(capture):
+    names = [view["name"] for view in capture["views"]]
+    return [f"duplicate view name {name}" for name in _duplicates(names)]
+
+
+def _check_view_order(order):
+    errors = []
+    views = [item["view"] for item in order["views"]]
+    if views != [f"v{i}" for i in range(1, len(views) + 1)]:
+        errors.append("views must be v1, v2, ... in order")
+    errors += [f"capture view {name} is used twice"
+               for name in _duplicates([item["capture_view"] for item in order["views"]])]
+    known = set(views)
+    for object_id, seen in order["visible_in"].items():
+        errors += [f"visible_in {object_id}: unknown view {v}" for v in seen if v not in known]
+    return errors
+
+
+def _check_object_list(object_list):
+    prefix = object_list["view"] + "_o"
+    local_ids = [item["local_id"] for item in object_list["objects"]]
+    errors = [f"duplicate local id {i}" for i in _duplicates(local_ids)]
+    errors += [f"local id {i} must start with {prefix}" for i in local_ids if not i.startswith(prefix)]
+    errors += [f"object {i} is listed twice"
+               for i in _duplicates([item["object_id"] for item in object_list["objects"]])]
+    return errors
+
+
 _EXTRA_CHECKS = {
     "scene_graph": _check_scene_graph,
     "description": _check_description,
     "usage": _check_usage,
+    "capture": _check_capture,
+    "view_order": _check_view_order,
+    "object_list": _check_object_list,
 }

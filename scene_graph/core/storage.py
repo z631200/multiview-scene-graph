@@ -7,7 +7,7 @@ Layout (docs/architecture_plan.md §7):
     data/scenes/<scene>/03_ground_truth/<truth_id>/
     data/runs/<experiment>/<scene>/04_describe/<model>/
     data/runs/<experiment>/<scene>/05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
-    data/runs/<experiment>/<scene>/06_score/<same parts as 05_merge>/
+    data/runs/<experiment>/<scene>/06_score/<single_view|full>/<same parts as 05_merge>/
     data/runs/<experiment>/<scene>/07_questions/<method>/<model>/n<k>/
     data/runs/<experiment>/<scene>/08_report/
     data/runs/<experiment>/<scene>/usage.jsonl
@@ -106,9 +106,15 @@ def merge_dir(experiment, scene, method, model, camera, n, reference_view, root=
         STAGE_FOLDERS["s05_merge"], *condition_parts(method, model, camera, n, reference_view))
 
 
-def score_dir(experiment, scene, method, model, camera, n, reference_view, root=RUNS):
+SCORE_STEPS = ("single_view", "full")
+
+
+def score_dir(experiment, scene, step, method, model, camera, n, reference_view, root=RUNS):
+    """step: single_view (against visible truth) or full (against full truth)."""
+    if step not in SCORE_STEPS:
+        raise ValueError(f"step must be one of {SCORE_STEPS}")
     return run_scene_dir(experiment, scene, root).joinpath(
-        STAGE_FOLDERS["s06_score"], *condition_parts(method, model, camera, n, reference_view))
+        STAGE_FOLDERS["s06_score"], step, *condition_parts(method, model, camera, n, reference_view))
 
 
 def questions_dir(experiment, scene, method, model, n, root=RUNS):

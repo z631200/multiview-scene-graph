@@ -74,6 +74,20 @@
           }
         },
         "sources": {"type": "array", "items": {"type": "string"}, "description": "Local ids this node was built from."},
+        "observations": {
+          "type": "array",
+          "description": "Where the object was seen in each input view; used as position evidence when matching objects.",
+          "items": {
+            "type": "object",
+            "required": ["view", "horizontal"],
+            "additionalProperties": false,
+            "properties": {
+              "view": {"$ref": "#/$defs/view"},
+              "horizontal": {"enum": ["left", "center", "right", null]},
+              "distance": {"enum": ["near", "middle", "far", null]}
+            }
+          }
+        },
         "visibility": {"enum": ["reference_view", "other_input_view", "not_seen", null]}
       }
     },

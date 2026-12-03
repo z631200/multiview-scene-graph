@@ -16,9 +16,11 @@ class PathTests(unittest.TestCase):
         path = storage.merge_dir("exp 1", "FloorPlan1", "text_anchor", "qwen:8b", False, 4, "v1", root=root)
         self.assertEqual(path.as_posix(),
                          "runs/exp_1/FloorPlan1/05_merge/text_anchor/qwen_8b/camera-off/n4_ref-v1")
-        score = storage.score_dir("exp 1", "FloorPlan1", "text_anchor", "qwen:8b", False, 4, "v1", root=root)
+        score = storage.score_dir("exp 1", "FloorPlan1", "full", "text_anchor", "qwen:8b", False, 4, "v1", root=root)
         self.assertEqual(score.parts[-4:], path.parts[-4:])
-        self.assertEqual(score.parts[3], "06_score")
+        self.assertEqual(score.parts[3:5], ("06_score", "full"))
+        with self.assertRaises(ValueError):
+            storage.score_dir("e", "s", "overall", "m", "x", False, 1, "v1")
         self.assertEqual(storage.capture_dir("FloorPlan1", root=Path("s")).as_posix(), "s/FloorPlan1/01_capture")
         self.assertEqual(storage.questions_dir("e", "F", "m", "q", 8, root=root).name, "n8")
 

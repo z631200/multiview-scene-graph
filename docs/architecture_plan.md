@@ -50,66 +50,75 @@ s01_capture → s02_view_order → s03_ground_truth ─────────�
 
 ## 4. 目錄結構
 
+標 `*` 的檔案已實作（最小實驗範圍），其餘為規劃。
+
 ```text
 scene_graph/
 ├── core/
-│   ├── schemas/            各類資料的 JSON Schema
-│   ├── storage.py          依實驗條件決定路徑；不覆寫、原子寫入、記錄雜湊
-│   ├── manifest.py         每份輸出附 manifest：輸入、設定、程式版本、狀態
-│   ├── registry.py         方法註冊表
-│   ├── usage_log.py        成本紀錄：耗時、呼叫次數、token、費用、硬體
-│   ├── camera_math.py      相機座標轉換與投影
-│   └── config.py           讀取 YAML 設定
+│   ├── schemas/            * 各類資料的 JSON Schema 與跨欄位檢查
+│   ├── storage.py          * 依實驗條件決定路徑；不覆寫、原子寫入、記錄雜湊
+│   ├── manifest.py         * 每份輸出附 manifest：輸入、設定、程式版本、狀態
+│   ├── scene_files.py      * 依共同格式讀取各階段輸出（模組間不互相 import）
+│   ├── relations.py        * 四種關係與 prompt 共用的定義文字
+│   ├── registry.py         * 方法註冊表
+│   ├── usage_log.py        * 成本紀錄：耗時、呼叫次數、token、費用、硬體
+│   ├── camera_math.py      * 相機座標轉換與投影
+│   └── config.py           * 讀取 YAML 設定
 ├── models/                 模型呼叫的統一介面
-│   ├── base.py             chat(messages, images) -> 文字 + 用量
-│   ├── ollama.py
+│   ├── base.py             * chat(system, prompt, images, schema) -> 文字 + 用量
+│   ├── json_call.py        * 要求 JSON、檢查、帶錯誤重試，每次呼叫寫入成本紀錄
+│   ├── ollama.py           *
 │   └── openai_api.py       Qwen 服務與前沿模型 API
 ├── s01_capture/
+│   ├── import_old.py       * 匯入舊 capture-v2 資料
 │   ├── scene_list.py       三類房間各 30 間與分組
 │   ├── viewpoints.py       八方位選點
 │   ├── render.py           拍攝與匯出
-│   └── __main__.py
+│   └── __main__.py         *
 ├── s02_view_order/
-│   ├── greedy_order.py     依新增可見物件數排序
-│   ├── visibility.py       可見分組與覆蓋比例
-│   └── __main__.py
+│   ├── greedy_order.py     * 依新增可見物件數排序，輸出覆蓋比例與可見視角
+│   └── __main__.py         *
 ├── s03_ground_truth/
-│   ├── relation_rules.py   on/inside 規則、3% 門檻
-│   ├── visible_truth.py
-│   ├── full_truth.py
-│   ├── oracle_inputs.py    物件清單與跨視角配對表
-│   └── __main__.py
+│   ├── relation_rules.py   * on/inside 父物件類型規則
+│   ├── measurements.py     * 左右、遠近量值與左中右、近中遠分區
+│   ├── truth_graphs.py     * 可視物件真值、全物件真值
+│   ├── oracle_inputs.py    * 逐視角物件清單；跨視角配對表（未實作）
+│   ├── build.py            *
+│   └── __main__.py         *
 ├── s04_describe/
-│   ├── prompts/
-│   ├── parse.py            驗證並轉成結構化描述
-│   └── __main__.py
+│   ├── prompts.py          *
+│   ├── describe.py         * 單張描述與單視角圖
+│   └── __main__.py         *
 ├── s05_merge/
-│   ├── base.py             MergeMethod 介面
-│   ├── text_basic/
-│   ├── text_anchor/
-│   ├── image_oracle_model/
-│   ├── true_objects/
-│   ├── image_3d_yeo/
-│   └── __main__.py
+│   ├── base.py             * MergeContext、MergeMethod 與共用檢查
+│   ├── run.py              * 執行一個條件並寫出結果；失敗時寫空圖
+│   ├── methods.py          * 載入所有方法
+│   ├── text_basic.py       *
+│   ├── image_direct.py     * 多張圖直接給 VLM
+│   ├── true_objects.py     * Oracle 第一組（模型自行配對）
+│   ├── text_anchor.py
+│   ├── image_oracle_model.py
+│   ├── image_3d_yeo.py
+│   └── __main__.py         *
 ├── s06_score/
-│   ├── object_match.py     物件一對一配對
-│   ├── relation_check.py   四類關係核對
+│   ├── object_match.py     * 物件一對一配對
+│   ├── relation_check.py   * 四類關係核對
+│   ├── metrics.py          * P/R/F1
+│   ├── score.py            * 批次評分（共用左右與遠近的比對範圍）
 │   ├── closure.py          遞移補全
 │   ├── compare.py          補回、遺失、新增誤報
 │   ├── error_trace.py      錯誤來源追查
-│   ├── metrics.py          P/R/F1
-│   └── __main__.py
+│   └── __main__.py         *
 ├── s07_questions/
 │   ├── build_bank.py
 │   ├── answer.py
 │   ├── grade.py
 │   └── __main__.py
 ├── s08_report/
+│   ├── tables.py           * 品質與成本彙整表
 │   ├── coverage.py
 │   ├── plateau.py
-│   ├── cost.py
-│   ├── tables.py
-│   └── __main__.py
+│   └── __main__.py         *
 ├── pipeline/
 │   ├── plan.py             讀取流程計畫並展開條件組合
 │   └── runner.py           找出缺少的輸出並依序執行
@@ -117,13 +126,13 @@ scene_graph/
 
 configs/
 ├── scenes/                 scene_list.yaml（場景清單與分組）
-├── models/                 各模型的連線與生成設定
-├── stages/                 各模組的預設參數（s01_capture.yaml …）
+├── models/                 * 各模型的連線與生成設定（gemma4_e4b.yaml）
+├── stages/                 * s03_ground_truth.yaml（父物件規則）、s06_score.yaml（3% 門檻、同義詞）
 └── plans/                  pilot.yaml、main.yaml、score_only.yaml …
 
 tests/
-├── fixtures/               小型假資料，不需模擬器或模型
-└── s01_capture/ … s08_report/、core/、pipeline/
+├── scene_fixture.py        * 合成的小場景與假模型，不需模擬器或 Ollama
+└── test_core_*.py、test_stage_*.py   *
 
 legacy/                     原 Colab notebook，保持位元組一致
 ```
@@ -258,7 +267,7 @@ data/
 └── runs/<experiment_id>/<scene>/
     ├── 04_describe/<model>/v1.json … v8.json
     ├── 05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
-    ├── 06_score/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
+    ├── 06_score/<single_view|full>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
     ├── 07_questions/<method>/<model>/n<k>/
     ├── 08_report/
     └── usage.jsonl

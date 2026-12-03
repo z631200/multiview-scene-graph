@@ -5,7 +5,8 @@
 
 ## 文件
 
-- [新架構規劃](docs/architecture_plan.md)：重新模組化的架構；以下為舊程式文件，暫存於 `old_docs/`。
+- [新架構規劃](docs/architecture_plan.md)：重新模組化的架構（`scene_graph/`）。
+- [最小實驗](docs/minimal_experiment.md)：FloorPlan1 的執行步驟。以下為舊程式文件，暫存於 `old_docs/`。
 - [操作指南](old_docs/operation_guide.md)：依工作查指令、輸入及輸出。
 - [架構與遷移](old_docs/architecture.md)：目錄、模組對應及歷史成果。
 - [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、[Full GT](old_docs/full_ground_truth.md)。

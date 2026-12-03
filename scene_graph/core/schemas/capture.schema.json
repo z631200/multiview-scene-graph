@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "capture/v1",
+  "title": "Captured views of one scene (01_capture/capture.json)",
+  "description": "Views are named by where they were taken (north, corner_1, ...). The viewing order v1..v8 is decided later by s02_view_order.",
+  "type": "object",
+  "required": ["schema", "scene", "source", "ai2thor_version", "image_width", "image_height", "map_center", "objects", "views"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "capture/v1"},
+    "scene": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object",
+      "required": ["format", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"type": "string", "minLength": 1, "description": "ai2thor for a new capture, or the old format that was imported."},
+        "path": {"type": ["string", "null"]}
+      }
+    },
+    "ai2thor_version": {"type": ["string", "null"]},
+    "image_width": {"type": "integer", "minimum": 1},
+    "image_height": {"type": "integer", "minimum": 1},
+    "map_center": {
+      "type": "object",
+      "required": ["x", "z"],
+      "additionalProperties": false,
+      "properties": {"x": {"type": "number"}, "z": {"type": "number"}}
+    },
+    "objects": {"type": "string", "description": "Simulator object records, relative path."},
+    "views": {"type": "array", "items": {"$ref": "#/$defs/view"}, "minItems": 1, "maxItems": 8}
+  },
+  "$defs": {
+    "xyz": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "additionalProperties": false,
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}}
+    },
+    "view": {
+      "type": "object",
+      "required": ["name", "image", "depth", "masks", "metadata", "camera"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "image": {"type": "string"},
+        "depth": {"type": "string", "description": "float32 .npy in meters, rows x columns."},
+        "masks": {"type": "string", "description": ".npz with object_ids and mask_0000, mask_0001, ... in the same order."},
+        "metadata": {"type": "string"},
+        "camera": {
+          "type": "object",
+          "required": ["position", "yaw", "pitch", "vertical_fov"],
+          "additionalProperties": false,
+          "properties": {
+            "position": {"$ref": "#/$defs/xyz"},
+            "yaw": {"type": "number", "description": "Degrees; 0 faces +Z, 90 faces +X."},
+            "pitch": {"type": "number", "description": "Degrees; positive looks down."},
+            "vertical_fov": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180}
+          }
+        }
+      }
+    }
+  }
+}
