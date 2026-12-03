@@ -1,0 +1,6 @@
+- 從專案根目錄以 `python3 -m` 執行所有命令。
+- 拍攝後保持 `basic/` 不變，GT 輸出寫入 `gt/<gt_id>/`。
+- 使用新的 `--output-dir`，既有目錄不覆寫。
+- 保持原 Colab 範例原始檔位元組一致。
+- 結束碼 `2` 表示仍有人工待辦，結果已輸出。
+- 測試使用 `python3 -m unittest discover -s tests -v`。

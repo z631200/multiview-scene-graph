@@ -1,4 +1,6 @@
 # YAML configuration files; plain CLI flags and JSON-style snapshots need no YAML parser.
 PyYAML>=6,<7
+# Shared data formats in scene_graph/core/schemas.
+jsonschema>=4.18,<5
 # Optional pipelines: requirements-ground-truth.txt, requirements-capture.txt,
 # scene_capture/demo/requirements.txt.

@@ -239,7 +239,7 @@ class VisibleGTTests(unittest.TestCase):
 
 class CapturedSceneAcceptanceTests(unittest.TestCase):
     def test_20261105_scene(self):
-        scene = Path(__file__).resolve().parents[1] / "data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic"
+        scene = Path(__file__).resolve().parents[1] / "old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic"
         if not scene.is_dir():
             self.skipTest("Local captured scene is not installed")
         result = build_visible_gt(scene)

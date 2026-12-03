@@ -1,0 +1,175 @@
+"""Data locations built from experiment conditions, plus write-once file helpers.
+
+Layout (docs/architecture_plan.md §7):
+
+    data/scenes/<scene>/01_capture/
+    data/scenes/<scene>/02_view_order/<order_id>/
+    data/scenes/<scene>/03_ground_truth/<truth_id>/
+    data/runs/<experiment>/<scene>/04_describe/<model>/
+    data/runs/<experiment>/<scene>/05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
+    data/runs/<experiment>/<scene>/06_score/<same parts as 05_merge>/
+    data/runs/<experiment>/<scene>/07_questions/<method>/<model>/n<k>/
+    data/runs/<experiment>/<scene>/08_report/
+    data/runs/<experiment>/<scene>/usage.jsonl
+"""
+
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data"
+SCENES = DATA / "scenes"
+RUNS = DATA / "runs"
+
+STAGE_FOLDERS = {
+    "s01_capture": "01_capture",
+    "s02_view_order": "02_view_order",
+    "s03_ground_truth": "03_ground_truth",
+    "s04_describe": "04_describe",
+    "s05_merge": "05_merge",
+    "s06_score": "06_score",
+    "s07_questions": "07_questions",
+    "s08_report": "08_report",
+}
+
+VIEW_PATTERN = re.compile(r"v[1-8]")
+
+
+class OutputExistsError(FileExistsError):
+    """A finished output already exists; outputs are never overwritten."""
+
+
+def safe_name(value):
+    """Turn an identifier (scene, model, method) into one safe folder name."""
+    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(value)).strip("._")
+    if not name:
+        raise ValueError(f"Empty identifier: {value!r}")
+    return name
+
+
+def check_view(view):
+    if not isinstance(view, str) or not VIEW_PATTERN.fullmatch(view):
+        raise ValueError(f"View must be v1..v8: {view!r}")
+    return view
+
+
+def check_n(n):
+    if type(n) is not int or not 1 <= n <= 8:
+        raise ValueError(f"n must be an integer from 1 to 8: {n!r}")
+    return n
+
+
+# Scene-level data (shared by every experiment)
+
+def scene_dir(scene, root=SCENES):
+    return Path(root) / safe_name(scene)
+
+
+def capture_dir(scene, root=SCENES):
+    return scene_dir(scene, root) / STAGE_FOLDERS["s01_capture"]
+
+
+def view_order_dir(scene, order_id, root=SCENES):
+    return scene_dir(scene, root) / STAGE_FOLDERS["s02_view_order"] / safe_name(order_id)
+
+
+def ground_truth_dir(scene, truth_id, root=SCENES):
+    return scene_dir(scene, root) / STAGE_FOLDERS["s03_ground_truth"] / safe_name(truth_id)
+
+
+# Experiment-level data
+
+def run_scene_dir(experiment, scene, root=RUNS):
+    return Path(root) / safe_name(experiment) / safe_name(scene)
+
+
+def describe_dir(experiment, scene, model, root=RUNS):
+    return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s04_describe"] / safe_name(model)
+
+
+def condition_parts(method, model, camera, n, reference_view):
+    """Folder parts shared by 05_merge and 06_score for one experimental condition."""
+    if type(camera) is not bool:
+        raise ValueError("camera must be true or false")
+    return (safe_name(method), safe_name(model), "camera-on" if camera else "camera-off",
+            f"n{check_n(n)}_ref-{check_view(reference_view)}")
+
+
+def merge_dir(experiment, scene, method, model, camera, n, reference_view, root=RUNS):
+    return run_scene_dir(experiment, scene, root).joinpath(
+        STAGE_FOLDERS["s05_merge"], *condition_parts(method, model, camera, n, reference_view))
+
+
+def score_dir(experiment, scene, method, model, camera, n, reference_view, root=RUNS):
+    return run_scene_dir(experiment, scene, root).joinpath(
+        STAGE_FOLDERS["s06_score"], *condition_parts(method, model, camera, n, reference_view))
+
+
+def questions_dir(experiment, scene, method, model, n, root=RUNS):
+    return run_scene_dir(experiment, scene, root).joinpath(
+        STAGE_FOLDERS["s07_questions"], safe_name(method), safe_name(model), f"n{check_n(n)}")
+
+
+def report_dir(experiment, scene, root=RUNS):
+    return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s08_report"]
+
+
+def usage_log_path(experiment, scene, root=RUNS):
+    return run_scene_dir(experiment, scene, root) / "usage.jsonl"
+
+
+# File helpers
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def write_json(path, value):
+    """Write one JSON file atomically (temporary file, then rename)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+@contextmanager
+def new_output_dir(target):
+    """Yield an empty temporary folder; publish it as `target` only if the block succeeds.
+
+    Raises OutputExistsError when `target` already exists, so finished outputs are never
+    overwritten and a failed run never leaves a half-written folder at `target`.
+    """
+    target = Path(target).resolve()
+    if target.exists():
+        raise OutputExistsError(f"Output already exists; choose a new folder: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = Path(tempfile.mkdtemp(prefix=f".{target.name}.", dir=target.parent))
+    try:
+        yield temporary
+        if target.exists():
+            raise OutputExistsError(f"Output appeared while writing: {target}")
+        temporary.rename(target)
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary)

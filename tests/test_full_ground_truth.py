@@ -178,7 +178,7 @@ class FullGTTests(unittest.TestCase):
 
 class SceneAcceptanceTests(unittest.TestCase):
     def test_all_four_views(self):
-        scene = Path(__file__).resolve().parents[1] / "data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic"
+        scene = Path(__file__).resolve().parents[1] / "old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic"
         if not scene.is_dir(): self.skipTest("Local captured scene is not installed")
         result = build_full_gt(scene)
         expected = [(1889, 1035, 4853), (2344, 580, 5308), (2924, 0, 5888), (2848, 76, 5812)]

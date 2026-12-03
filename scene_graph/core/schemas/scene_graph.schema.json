@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scene_graph/v1",
+  "title": "Scene graph shared by ground truth and predictions",
+  "description": "Truth graphs store on/inside as edges and left/right and distance as per-object measurements. Prediction graphs store all four relations as edges.",
+  "type": "object",
+  "required": ["schema", "graph_kind", "scene", "reference_view", "input_views", "n", "method", "model", "status", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "scene_graph/v1"},
+    "graph_kind": {"enum": ["visible_truth", "full_truth", "visible_prediction", "full_prediction"]},
+    "scene": {"type": "string", "minLength": 1},
+    "reference_view": {"$ref": "#/$defs/view"},
+    "input_views": {"type": "array", "items": {"$ref": "#/$defs/view"}, "minItems": 1, "maxItems": 8, "uniqueItems": true},
+    "n": {"type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Number of input views; null for ground truth."},
+    "method": {"type": ["string", "null"], "description": "Merge or describe method; null for ground truth."},
+    "model": {"type": ["string", "null"], "description": "Model name and version; null for ground truth."},
+    "status": {"enum": ["complete", "needs_review", "failed"]},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "measurements": {
+      "type": "object",
+      "description": "Object id -> values from which image_left_of and closer_to_camera are derived at scoring time.",
+      "additionalProperties": {"$ref": "#/$defs/measurement"}
+    },
+    "unscorable": {"type": "array", "items": {"$ref": "#/$defs/unscorable"}},
+    "review_tasks": {"type": "array", "items": {"$ref": "#/$defs/review_task"}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"graph_kind": {"enum": ["visible_truth", "full_truth"]}}},
+      "then": {
+        "required": ["measurements"],
+        "properties": {
+          "n": {"const": null},
+          "method": {"const": null},
+          "model": {"const": null},
+          "edges": {"items": {"properties": {
+            "relation": {"enum": ["on", "inside"]},
+            "basis": {"const": "simulator"}
+          }}}
+        }
+      },
+      "else": {
+        "required": ["method", "model"],
+        "properties": {
+          "method": {"type": "string"},
+          "model": {"type": "string"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"graph_kind": {"const": "full_prediction"}}},
+      "then": {"properties": {"n": {"type": "integer"}}}
+    }
+  ],
+  "$defs": {
+    "view": {"type": "string", "pattern": "^v[1-8]$"},
+    "relation": {"enum": ["on", "inside", "image_left_of", "closer_to_camera"]},
+    "node": {
+      "type": "object",
+      "required": ["id", "category"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "description": "Simulator id for truth, global id (g1, g2, ...) or local id for predictions."},
+        "category": {"type": "string", "minLength": 1},
+        "attributes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": {"type": "string"},
+            "parts": {"type": "string"},
+            "description": {"type": "string"}
+          }
+        },
+        "sources": {"type": "array", "items": {"type": "string"}, "description": "Local ids this node was built from."},
+        "visibility": {"enum": ["reference_view", "other_input_view", "not_seen", null]}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "relation", "source", "target", "certainty", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "relation": {"$ref": "#/$defs/relation"},
+        "source": {"type": "string", "minLength": 1},
+        "target": {"type": "string", "minLength": 1},
+        "certainty": {"enum": ["confirmed", "tentative"]},
+        "basis": {
+          "enum": ["simulator", "observed", "cross_view_inference", "camera_inference", "transitive_closure"],
+          "description": "simulator: ground truth; observed: seen in one view; cross_view_inference / camera_inference: reasoned from other views or camera data; transitive_closure: added at scoring time."
+        },
+        "evidence": {"type": "string"},
+        "sources": {"type": "array", "items": {"type": "string"}, "description": "Local relation ids or edge ids this edge came from."}
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "required": ["horizontal_position", "horizontal_source", "distance", "distance_source"],
+      "additionalProperties": false,
+      "properties": {
+        "horizontal_position": {"type": ["number", "null"], "description": "Normalized by image width; null when on the camera plane or behind the camera."},
+        "horizontal_source": {"enum": ["mask_mean", "projection", null]},
+        "distance": {"type": ["number", "null"], "minimum": 0, "description": "Meters; null when a visible object has no valid depth."},
+        "distance_source": {"enum": ["mask_depth_median", "camera_distance", null]},
+        "image_region": {"enum": ["left", "center", "right", null]},
+        "distance_band": {"enum": ["near", "middle", "far", null]}
+      }
+    },
+    "unscorable": {
+      "type": "object",
+      "required": ["relation", "objects", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "relation": {"$ref": "#/$defs/relation"},
+        "objects": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "review_task": {
+      "type": "object",
+      "required": ["id", "objects", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "objects": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "relation": {"$ref": "#/$defs/relation"},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
