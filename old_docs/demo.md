@@ -1,6 +1,6 @@
 # 本機 AI2-THOR 任務示範
 
-本目錄是獨立的模擬器任務流程。根目錄的多視角建圖說明見 [專案 README](../README.md)，兩者的關係見 [架構文件](../docs/architecture.md)。所有指令均從專案根目錄執行，使用 `python3 -m scene_capture.demo`。
+本目錄是獨立的模擬器任務流程。根目錄的多視角建圖說明見 [專案 README](../README.md)，兩者的關係見 [架構文件](architecture.md)。所有指令均從專案根目錄執行，使用 `python3 -m scene_capture.demo`。
 
 以 AI2-THOR 場景 metadata 評估任務目標的 Python 原型。目前提供一個固定 `FloorPlan1` 示範：取得刀具、切馬鈴薯、裝碗、微波加熱，再將碗放回檯面。動作計畫是手寫腳本，尚未包含自動規劃器、多場景評測、成功率統計或完整 ALFRED benchmark。
 

@@ -100,7 +100,7 @@ python -m gt.full --scene-dir data/scenes/FloorPlan1/capture_002/basic
 從圖形桌面的使用者終端機執行、選擇可容納的 `--image-size 600`，或在具備 Vulkan
 的 Linux 使用 `--headless`。提高 timeout 無法修復顯示授權或螢幕尺寸。
 Vulkan 初始化失敗時，先檢查 GPU 驅動與 `vulkaninfo --summary`；相關說明也見
-[本機任務的 Linux 排錯](../docs/demo.md#linux-顯示環境排錯)。
+[本機任務的 Linux 排錯](demo.md#linux-顯示環境排錯)。
 
 Unity 日誌通常位於 `~/.ai2thor/log/unity.log` 或
 `~/.config/unity3d/Allen Institute for Artificial Intelligence/AI2-THOR/Player.log`。

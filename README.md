@@ -5,12 +5,13 @@
 
 ## 文件
 
-- [操作指南](docs/operation_guide.md)：依工作查指令、輸入及輸出。
-- [架構與遷移](docs/architecture.md)：目錄、模組對應及歷史成果。
-- [GT 輸出與檢視](docs/ground_truth_outputs.md)、[Visible GT](docs/ground_truth_relations.md)、[Full GT](docs/full_ground_truth.md)。
-- [本機拍攝](docs/local_capture.md)、[Colab 匯出](docs/colab_capture.md)。
-- [Ollama 推理](docs/ollama_guide.md)、[模型輸出格式](docs/output_format.md)、[研究設計](docs/research_design.md)。
-- [固定任務示範](docs/demo.md)。
+- [新架構規劃](docs/architecture_plan.md)：重新模組化的架構；以下為舊程式文件，暫存於 `old_docs/`。
+- [操作指南](old_docs/operation_guide.md)：依工作查指令、輸入及輸出。
+- [架構與遷移](old_docs/architecture.md)：目錄、模組對應及歷史成果。
+- [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、[Full GT](old_docs/full_ground_truth.md)。
+- [本機拍攝](old_docs/local_capture.md)、[Colab 匯出](old_docs/colab_capture.md)。
+- [Ollama 推理](old_docs/ollama_guide.md)、[模型輸出格式](old_docs/output_format.md)、[研究設計](old_docs/research_design.md)。
+- [固定任務示範](old_docs/demo.md)。
 
 ## 目錄
 
@@ -32,7 +33,7 @@ common/                        資料路徑、設定讀取與快照
 evaluate/                      評估模組預留，尚未實作
 data/scenes/                   場景與 GT
 data/runs/                     實驗、檢查器及歷史紀錄
-docs/、tests/                  文件與測試
+docs/、old_docs/、tests/       新架構文件、舊程式文件與測試
 ```
 
 所有命令從專案根目錄執行，使用 Python 3.10+。
@@ -42,7 +43,7 @@ docs/、tests/                  文件與測試
 ```sh
 # YAML 設定與 Visible GT 的依賴；Full GT 使用純 CLI 時只需標準函式庫。
 python3 -m pip install -r requirements.txt -r requirements-ground-truth.txt
-SCENE_DIR="data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic"
+SCENE_DIR="old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic"
 python3 -m gt.visible --scene-dir "$SCENE_DIR" --gt-id gt_example
 python3 -m gt.full --scene-dir "$SCENE_DIR" --gt-id gt_example
 ```
@@ -103,8 +104,8 @@ python3 -m reasoning --scene-dir "$SCENE_DIR" --dry-run
 
 ## Sample 與 Git
 
-`data/scenes/sample/`、`data/runs/sample/` 會被 Git 追蹤，可上傳 GitHub；
-其他場景與實驗預設忽略。`data/migration_manifest.json` 記錄舊位置到新位置的對應。
+既有範例暫存於 `old_data/scenes/sample/`、`old_data/runs/sample/`，由 Git 追蹤，可上傳 GitHub；
+其他場景與實驗預設忽略。`old_data/migration_manifest.json` 記錄舊位置到新位置的對應。
 原 Colab 範例原始檔保持位元組一致；歷史模型回答仍完整保存在 sample 實驗的 `legacy/`。
 原始來源場景缺失的歷史實驗以 `unidentified_scene` 標記，不推測它與目前 GT 的對應。
 
