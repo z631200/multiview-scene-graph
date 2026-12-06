@@ -7,7 +7,7 @@ from scene_graph.core import scene_files
 from scene_graph.core.config import read_config
 from scene_graph.core.manifest import build_manifest, read_manifest, write_manifest
 from scene_graph.core.schemas import validate
-from scene_graph.core.storage import ROOT, RUNS, new_output_dir, score_dir, write_json
+from scene_graph.core.storage import EXPERIMENTS, ROOT, new_output_dir, score_dir, write_json
 from scene_graph.s06_score.metrics import counts
 from scene_graph.s06_score.object_match import match_objects
 from scene_graph.s06_score.relation_check import check_relations, mapped_edges, scope_pairs
@@ -82,7 +82,7 @@ def _shown(path):
     return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
 
 
-def write_scores(step, experiment, truth_dir, prediction_dirs, rules_path=CONFIG_FILE, root=RUNS):
+def write_scores(step, experiment, truth_dir, prediction_dirs, rules_path=CONFIG_FILE, root=EXPERIMENTS):
     rules = load_rules(rules_path)
     written = []
     for folder, truth_path, score in score_batch(step, truth_dir, prediction_dirs, rules):

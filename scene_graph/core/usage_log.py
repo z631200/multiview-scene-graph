@@ -1,6 +1,6 @@
 """Append-only cost records (usage.jsonl): one line per model call or timed step.
 
-    log = UsageLog(storage.usage_log_path("exp_001", "FloorPlan1"))
+    log = UsageLog(storage.usage_log_path("261206_1700-full--capture-261206_1430-FloorPlan1"))
     with log.timed(stage="s04_describe", scene="FloorPlan1", task="describe",
                    condition=dict(view="v1"), model=dict(name="qwen-vl")) as record:
         response = model.chat(...)

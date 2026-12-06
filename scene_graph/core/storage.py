@@ -1,19 +1,26 @@
 """Data locations built from experiment conditions, plus write-once file helpers.
 
-Layout (docs/architecture_plan.md §7):
+Layout (folder times are Taiwan time, YYMMDD_HHmm):
 
-    data/scenes/<scene>/01_capture/
-    data/scenes/<scene>/02_view_order/<order_id>/
-    data/scenes/<scene>/03_ground_truth/<truth_id>/
-    data/runs/<experiment>/<scene>/04_describe/<model>/
-    data/runs/<experiment>/<scene>/05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
-    data/runs/<experiment>/<scene>/06_score/<single_view|full>/<same parts as 05_merge>/
-    data/runs/<experiment>/<scene>/07_questions/<method>/<model>/n<k>/
-    data/runs/<experiment>/<scene>/08_report/
-    data/runs/<experiment>/<scene>/usage.jsonl
+    outputs/ai2thor/<time>-<scope>/                         capture batch
+        manifest.json                                       scenes actually captured, settings
+        <scene>/01_capture/
+    outputs/experiments/<time>-<type>--capture-<batch>/     one experiment
+        manifest.json, run_summary.md, usage.jsonl          shared by all scenes
+        08_report/<time>/                                   tables over all scenes
+        <scene>/02_view_order/
+        <scene>/03_ground_truth/visible/<v>.json, full/<v>.json
+        <scene>/04_describe/<model>/<v>/
+        <scene>/05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
+        <scene>/06_score/<single_view|full>/<same parts as 05_merge>/
+        <scene>/07_questions/<method>/<model>/n<k>/
+
+<type> names the stages one run executed: full (s02 to s08), s05 (one stage),
+s03_to_05 (s03, s04, s05) or s03_05 (s03 and s05 only).
 """
 
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -23,9 +30,10 @@ import shutil
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data"
-SCENES = DATA / "scenes"
-RUNS = DATA / "runs"
+OUTPUTS = ROOT / "outputs"
+CAPTURES = OUTPUTS / "ai2thor"
+EXPERIMENTS = OUTPUTS / "experiments"
+TAIWAN = timezone(timedelta(hours=8), "Asia/Taipei")
 
 STAGE_FOLDERS = {
     "s01_capture": "01_capture",
@@ -39,6 +47,8 @@ STAGE_FOLDERS = {
 }
 
 VIEW_PATTERN = re.compile(r"v[1-8]")
+STAMP_PATTERN = re.compile(r"\d{6}_\d{4}(?:_\d{2})?")
+CAPTURE_MARK = "--capture-"
 
 
 class OutputExistsError(FileExistsError):
@@ -65,31 +75,78 @@ def check_n(n):
     return n
 
 
-# Scene-level data (shared by every experiment)
+# Names
 
-def scene_dir(scene, root=SCENES):
-    return Path(root) / safe_name(scene)
-
-
-def capture_dir(scene, root=SCENES):
-    return scene_dir(scene, root) / STAGE_FOLDERS["s01_capture"]
+def taiwan_now():
+    return datetime.now(TAIWAN)
 
 
-def view_order_dir(scene, order_id, root=SCENES):
-    return scene_dir(scene, root) / STAGE_FOLDERS["s02_view_order"] / safe_name(order_id)
+def stamp(moment=None):
+    """Folder time in Taiwan time: 261206_1530."""
+    return (moment or taiwan_now()).astimezone(TAIWAN).strftime("%y%m%d_%H%M")
 
 
-def ground_truth_dir(scene, truth_id, root=SCENES):
-    return scene_dir(scene, root) / STAGE_FOLDERS["s03_ground_truth"] / safe_name(truth_id)
+def check_stamp(value):
+    if not STAMP_PATTERN.fullmatch(str(value)):
+        raise ValueError(f"Time must look like 261206_1530 (optionally _02): {value!r}")
+    return value
+
+
+def capture_batch_name(scope, time):
+    return f"{check_stamp(time)}-{safe_name(scope)}"
+
+
+def experiment_name(kind, batch, time):
+    return f"{check_stamp(time)}-{safe_name(kind)}{CAPTURE_MARK}{batch}"
+
+
+def parse_experiment_name(name):
+    """'261206_1700-s03_05--capture-261206_1430-FloorPlan1' -> (time, kind, batch)."""
+    head, mark, batch = str(name).partition(CAPTURE_MARK)
+    time, dash, kind = head.partition("-")
+    if not (mark and dash and batch and kind) or not STAMP_PATTERN.fullmatch(time):
+        raise ValueError(f"Not an experiment folder name: {name!r}")
+    return time, kind, batch
+
+
+def unique_name(parent, make, time):
+    """make(time) with _02, _03 ... added to the time while that folder already exists."""
+    candidate, number = time, 1
+    while (Path(parent) / make(candidate)).exists():
+        number += 1
+        candidate = f"{time}_{number:02d}"
+    return make(candidate)
+
+
+# Capture batches (shared by every experiment)
+
+def capture_batch_dir(batch, root=CAPTURES):
+    return Path(root) / safe_name(batch)
+
+
+def capture_dir(batch, scene, root=CAPTURES):
+    return capture_batch_dir(batch, root) / safe_name(scene) / STAGE_FOLDERS["s01_capture"]
 
 
 # Experiment-level data
 
-def run_scene_dir(experiment, scene, root=RUNS):
-    return Path(root) / safe_name(experiment) / safe_name(scene)
+def experiment_dir(experiment, root=EXPERIMENTS):
+    return Path(root) / safe_name(experiment)
 
 
-def describe_dir(experiment, scene, model, root=RUNS):
+def run_scene_dir(experiment, scene, root=EXPERIMENTS):
+    return experiment_dir(experiment, root) / safe_name(scene)
+
+
+def view_order_dir(experiment, scene, root=EXPERIMENTS):
+    return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s02_view_order"]
+
+
+def ground_truth_dir(experiment, scene, root=EXPERIMENTS):
+    return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s03_ground_truth"]
+
+
+def describe_dir(experiment, scene, model, root=EXPERIMENTS):
     return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s04_describe"] / safe_name(model)
 
 
@@ -101,7 +158,7 @@ def condition_parts(method, model, camera, n, reference_view):
             f"n{check_n(n)}_ref-{check_view(reference_view)}")
 
 
-def merge_dir(experiment, scene, method, model, camera, n, reference_view, root=RUNS):
+def merge_dir(experiment, scene, method, model, camera, n, reference_view, root=EXPERIMENTS):
     return run_scene_dir(experiment, scene, root).joinpath(
         STAGE_FOLDERS["s05_merge"], *condition_parts(method, model, camera, n, reference_view))
 
@@ -109,7 +166,7 @@ def merge_dir(experiment, scene, method, model, camera, n, reference_view, root=
 SCORE_STEPS = ("single_view", "full")
 
 
-def score_dir(experiment, scene, step, method, model, camera, n, reference_view, root=RUNS):
+def score_dir(experiment, scene, step, method, model, camera, n, reference_view, root=EXPERIMENTS):
     """step: single_view (against visible truth) or full (against full truth)."""
     if step not in SCORE_STEPS:
         raise ValueError(f"step must be one of {SCORE_STEPS}")
@@ -117,17 +174,23 @@ def score_dir(experiment, scene, step, method, model, camera, n, reference_view,
         STAGE_FOLDERS["s06_score"], step, *condition_parts(method, model, camera, n, reference_view))
 
 
-def questions_dir(experiment, scene, method, model, n, root=RUNS):
+def questions_dir(experiment, scene, method, model, n, root=EXPERIMENTS):
     return run_scene_dir(experiment, scene, root).joinpath(
         STAGE_FOLDERS["s07_questions"], safe_name(method), safe_name(model), f"n{check_n(n)}")
 
 
-def report_dir(experiment, scene, root=RUNS):
-    return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s08_report"]
+def report_dir(experiment, root=EXPERIMENTS):
+    return experiment_dir(experiment, root) / STAGE_FOLDERS["s08_report"]
 
 
-def usage_log_path(experiment, scene, root=RUNS):
-    return run_scene_dir(experiment, scene, root) / "usage.jsonl"
+def usage_log_path(experiment, root=EXPERIMENTS):
+    return experiment_dir(experiment, root) / "usage.jsonl"
+
+
+def shown_path(path):
+    """Paths inside the project are stored relative to it, with forward slashes."""
+    path = Path(path).resolve()
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
 
 
 # File helpers

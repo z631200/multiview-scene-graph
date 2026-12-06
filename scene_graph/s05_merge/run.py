@@ -4,13 +4,15 @@ A failed build still writes its folder: an empty graph with status failed, score
 """
 
 from pathlib import Path
+import sys
 
-from scene_graph.core import registry, scene_files
-from scene_graph.core.manifest import build_manifest, write_manifest
+from scene_graph.core import registry, relations, scene_files
+from scene_graph.core.manifest import build_manifest, source_version, write_manifest
 from scene_graph.core.schemas import SchemaError, validate
-from scene_graph.core.storage import new_output_dir, write_json
+from scene_graph.core.storage import new_output_dir, shown_path, write_json
 from scene_graph.models.json_call import ModelError, ModelOutputError
 from scene_graph.s05_merge import methods  # noqa: F401
+from scene_graph.s05_merge import base
 from scene_graph.s05_merge.base import MergeContext, full_graph
 
 
@@ -39,5 +41,6 @@ def run_merge(method_name, output_dir, **context_args):
                           input_views=list(context.inputs), camera=context.camera, model=context.model.describe(),
                           options=context.model.settings.get("options", {}), think=context.think,
                           view_order=order["method"],
-                          describe_dir=str(context.describe_dir) if method.uses_descriptions else None)))
+                          describe_dir=shown_path(context.describe_dir) if method.uses_descriptions else None,
+                          prompt_version=source_version(base, relations, sys.modules[type(method).__module__]))))
     return status, graph

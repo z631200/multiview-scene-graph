@@ -1,62 +1,24 @@
-"""python3 -m scene_graph.s05_merge --method text_basic --experiment EXP --scene FloorPlan1 --n 4
+"""python3 -m scene_graph.s05_merge --experiment <experiment folder name> [--merge text_basic:2 image_direct:4]
 
-Methods: text_basic (needs s04 descriptions) and image_direct. One request each, never repeated.
+Stage 5: merge the first N views into one graph, with the experiment's model settings.
+Default conditions: the experiment's --merge setting. Methods: text_basic (needs s04
+descriptions) and image_direct. One request each, never repeated; existing outputs are skipped.
 """
 
 import argparse
-from pathlib import Path
-import sys
 
-from scene_graph.core import registry, scene_files
-from scene_graph.core.manifest import exit_code
-from scene_graph.core.storage import RUNS, capture_dir, describe_dir, merge_dir, usage_log_path, view_order_dir
-from scene_graph.core.usage_log import UsageLog
-from scene_graph.models import ModelError, load_model
-from scene_graph.s05_merge import methods  # noqa: F401
-from scene_graph.s05_merge.run import run_merge
+from scene_graph.run.single import add_arguments, run_single
+from scene_graph.run.stages import merge_conditions
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s05_merge",
                                      description="Stage 5: merge the first N views into one graph.")
-    parser.add_argument("--method", required=True, choices=registry.names("merge"))
-    parser.add_argument("--experiment", required=True)
-    parser.add_argument("--scene", required=True)
-    parser.add_argument("--n", type=int, required=True, help="Use the first N ordered views")
-    parser.add_argument("--ref", default="v1", help="Reference view (default: v1)")
-    parser.add_argument("--camera", choices=("on", "off"), default="on", help="Give camera positions (default: on)")
-    parser.add_argument("--model", default="qwen3_8_27b", help="Merge model: name in configs/models/ or a path")
-    parser.add_argument("--describe-model", help="Model whose s04 descriptions to read (default: --model)")
-    parser.add_argument("--order-id", default="greedy")
-    parser.add_argument("--think", choices=("auto", "on", "off"), default="on",
-                        help="on: reasoning mode for every request (level and token limit from the model config)")
-    parser.add_argument("--output-root", type=Path, default=RUNS)
+    add_arguments(parser)
+    parser.add_argument("--merge", nargs="+", help="Conditions, e.g. text_basic:2,3 image_direct:4")
     args = parser.parse_args(argv)
-    try:
-        order = scene_files.load_view_order(view_order_dir(args.scene, args.order_id))
-        inputs = scene_files.input_views(order, args.n)
-        if args.ref not in inputs:
-            raise ValueError(f"Reference view {args.ref} is not among the input views {inputs}")
-        model = load_model(args.model)
-        describe_model = load_model(args.describe_model) if args.describe_model else model
-        model_part = model.folder_name if describe_model.name == model.name \
-            else f"{describe_model.folder_name}__{model.folder_name}"
-        camera = args.camera == "on"
-        output = merge_dir(args.experiment, args.scene, args.method, model_part, camera, args.n, args.ref,
-                           root=args.output_root)
-        model.prepare()
-        status, graph = run_merge(
-            args.method, output, scene=args.scene, n=args.n, reference_view=args.ref, inputs=inputs,
-            camera=camera, model=model, think=args.think,
-            usage_log=UsageLog(usage_log_path(args.experiment, args.scene, root=args.output_root)),
-            capture_dir=capture_dir(args.scene), order=order,
-            describe_dir=describe_dir(args.experiment, args.scene, describe_model.folder_name, root=args.output_root))
-    except (OSError, ValueError, KeyError, ModelError) as exc:
-        print(f"Merge failed: {exc}", file=sys.stderr)
-        return 1
-    print(f"{args.method} n={args.n} ref={args.ref}: {status}, {len(graph['nodes'])} objects, "
-          f"{len(graph['edges'])} relations -> {output}")
-    return exit_code(status)
+    conditions = merge_conditions(args.merge) if args.merge else None
+    return run_single("s05", args.experiment, args.scene, conditions=conditions)
 
 
 if __name__ == "__main__":

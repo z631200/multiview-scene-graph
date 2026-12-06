@@ -33,7 +33,7 @@ class PipelineTests(unittest.TestCase):
         cls.truth_files, cls.truth_status = write_truth(cls.capture, cls.order_dir, cls.truth_dir)
         cls.runs = root / "runs"
         cls.model = FakeModel()
-        cls.log = UsageLog(storage.usage_log_path("exp", "Tiny", root=cls.runs))
+        cls.log = UsageLog(storage.usage_log_path("exp", root=cls.runs))
         cls.describe_root = storage.describe_dir("exp", "Tiny", cls.model.folder_name, root=cls.runs)
         cls.describe_status = {view: describe_view(capture_dir=cls.capture, order_dir=cls.order_dir, view=view,
                                                    model=cls.model, output_dir=cls.describe_root / view,
@@ -124,17 +124,17 @@ class PipelineTests(unittest.TestCase):
         by_method = {(s["prediction"]["method"], s["prediction"]["n"]): s for _, s, _ in written}
         self.assertNotIn("Bowl|1", by_method["describe", 1]["unmatched_truth"])
         self.assertEqual(by_method["describe", 1]["relations"]["confirmed"]["on"]["false_negatives"], 0)
-        rows = build_rows(load_scores("exp", "Tiny", self.runs), self.log.read())
+        rows = build_rows(load_scores("exp", self.runs), self.log.read())
         self.assertEqual(len(rows), 3 + 4)
         text_row = next(r for r in rows if r["method"] == "text_basic" and r["n"] == 3)
         self.assertEqual(text_row["calls"], 3 * 2 + 2)  # two requests per description, two merge requests
         self.assertTrue(text_row["camera"])
         image_row = next(r for r in rows if r["method"] == "image_direct")
         self.assertEqual(image_row["calls"], 1)
-        markdown = to_markdown(rows, batch_totals(self.log.read()), "Tiny", "exp")
+        markdown = to_markdown(rows, batch_totals(self.log.read()), "exp")
         for title in ("## Objects", "## on", "## inside", "## image_left_of", "## closer_to_camera", "## Cost"):
             self.assertIn(title, markdown)
-        self.assertIn("| full | image_direct | 3 |", markdown)
+        self.assertIn("| Tiny | full | image_direct | 3 |", markdown)
         self.assertNotIn("mean f1", markdown.lower())
         self.assertNotIn("average", markdown.lower())
 

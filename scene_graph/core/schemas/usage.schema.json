@@ -40,6 +40,7 @@
     "shared_with": {"type": "array", "items": {"type": "string"}, "description": "Other conditions that reuse this output, so batch totals count it once."},
     "status": {"enum": ["ok", "failed"]},
     "note": {"type": ["string", "null"]},
+    "reused_from": {"type": ["string", "null"], "description": "Experiment this call was made in, when its output was copied into this experiment."},
     "hardware": {"type": ["string", "null"]},
     "concurrency": {"type": ["integer", "null"], "minimum": 1}
   }

@@ -18,7 +18,7 @@
 - 套件名稱：`scene_graph`。
 - 實驗階段模組：`sNN_<name>`，`NN` 為兩位數排序編號，`s` 代表 stage。
   Python 模組名稱不能以數字開頭，所以加上字母 `s`；用兩位數讓檔案總管依編號正確排序。
-- 共用模組（`core`、`models`、`pipeline`）不屬於某個階段，不加編號。
+- 共用模組（`core`、`models`、`run`）不屬於某個階段，不加編號。
 - 資料目錄使用相同的編號與名稱，但省略 `s`（例如 `01_capture/`），讓資料夾也依階段排序。
 - 名稱一律使用簡單英文單字，不用縮寫。
 
@@ -55,7 +55,8 @@ s01_capture → s02_view_order → s03_ground_truth ─────────�
 scene_graph/
 ├── core/
 │   ├── schemas/            * 各類資料的 JSON Schema 與跨欄位檢查
-│   ├── storage.py          * 依實驗條件決定路徑；不覆寫、原子寫入、記錄雜湊
+│   ├── storage.py          * 依實驗條件決定路徑、台灣時間命名；不覆寫、原子寫入、記錄雜湊
+│   ├── experiment.py       * 拍攝批次與實驗資料夾：命名、manifest、模組選擇、沿用複製
 │   ├── manifest.py         * 每份輸出附 manifest：輸入、設定、程式版本、狀態
 │   ├── scene_files.py      * 依共同格式讀取各階段輸出（模組間不互相 import）
 │   ├── relations.py        * 四種關係與 prompt 共用的定義文字
@@ -116,13 +117,14 @@ scene_graph/
 │   ├── coverage.py
 │   ├── plateau.py
 │   └── __main__.py         *
-├── pipeline/
-│   ├── plan.py             讀取流程計畫並展開條件組合
-│   └── runner.py           找出缺少的輸出並依序執行
-└── run.py                  python3 -m scene_graph.run --plan ...
+└── run/
+    ├── __main__.py         * python3 -m scene_graph.run：一次指令建立一個實驗資料夾並依序執行
+    ├── stages.py           * 在實驗資料夾內執行一個模組；已有輸出就略過（可接續）
+    ├── single.py           * 各模組自己的指令：在既有實驗內執行單一模組
+    └── summary.py          * 由 manifest 與 usage.jsonl 彙整 run_summary.md
 
 configs/
-├── scenes/                 scene_list.yaml（場景清單與分組）
+├── scene_sets/             場景範圍清單：<名稱>.yaml（scenes: [...]），名稱即批次的場景範圍
 ├── models/                 * 各模型的連線與生成設定（qwen3_8_27b.yaml、gemma4_e4b.yaml）
 ├── stages/                 * s03_ground_truth.yaml（父物件規則）、s06_score.yaml（3% 門檻、同義詞）
 └── plans/                  pilot.yaml、main.yaml、score_only.yaml …
@@ -265,49 +267,56 @@ class MergeMethod:
 
 ## 7. 資料存放
 
+資料夾時間一律使用台灣時間 `YYMMDD_HHmm`；同一分鐘重名時在時間後加流水號，例如 `261206_1700_02`。
+
 ```text
-data/
-├── scenes/<scene>/
-│   ├── 01_capture/
-│   ├── 02_view_order/<order_id>/
-│   └── 03_ground_truth/<truth_id>/
-└── runs/<experiment_id>/<scene>/
-    ├── 04_describe/<model>/v1.json … v8.json
-    ├── 05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
-    ├── 06_score/<single_view|full>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
-    ├── 07_questions/<method>/<model>/n<k>/
-    ├── 08_report/
-    └── usage.jsonl
+outputs/
+├── ai2thor/<時間>-<場景範圍>/                    拍攝批次，例如 261105_2003-FloorPlan1
+│   ├── manifest.json                             實際拍攝的場景清單與拍攝設定
+│   └── <場景>/01_capture/                        RGB、深度、實例遮罩、相機參數、模擬器物件
+└── experiments/<時間>-<實驗類型>--capture-<批次>/  例如 261206_1700-s03_05--capture-261105_2003-FloorPlan1
+    ├── manifest.json                             設定、場景、執行的模組、沿用來源、每次執行紀錄
+    ├── run_summary.md                            自動彙整（每次執行後重建）
+    ├── usage.jsonl                               所有場景的模型呼叫；沿用的呼叫標記 reused_from
+    ├── 08_report/<時間>/                         跨場景的報表
+    └── <場景>/
+        ├── 02_view_order/
+        ├── 03_ground_truth/visible/<v>.json、full/<v>.json
+        ├── 04_describe/<model>/<v>/
+        ├── 05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
+        ├── 06_score/<single_view|full>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/
+        └── 07_questions/<method>/<model>/n<k>/
 ```
 
-- 路徑由實驗條件組成，同一條件的輸出已存在時直接略過。
-- 每個輸出目錄都有 `manifest.json`，記錄它使用的輸入、設定與程式版本。
-- 使用新的 `--output-dir` 或 `<experiment_id>`，既有目錄不覆寫。
+- **場景範圍**：單一場景名稱（`FloorPlan1`），或 `configs/scene_sets/<名稱>.yaml` 定義的清單（例如 `living_rooms`、`full_scene`）。
+- **實驗類型**：`full`（s02～s08）、`s05`（單一模組）、`s03_to_05`（連續）、`s03_05`（不連續）。
+  `--capture-` 之後是拍攝批次的完整名稱。
+- **拍攝批次**一律參照，不複製；實驗需要但本次不執行的模組輸出（例如 `s05` 需要 s02、s04），
+  用 `--reuse <實驗>` 從同一拍攝批次的另一個實驗**複製**進來，manifest 記錄來源；
+  複製來的呼叫紀錄保留在 usage.jsonl 並標記 `reused_from`：各條件的成本包含它們，整批總量不計。
+- 每個輸出目錄都有 `manifest.json`，記錄它使用的輸入、設定（s04、s05 含提示詞版本）與程式版本。
+- 已存在的輸出不覆寫；中斷的實驗用 `--resume` 接續，已完成的輸出會略過。
+- 舊流程的輸出在 `old_data/outputs/`。
 
 ## 8. 執行方式
 
-單獨執行一個模組：
+一次指令建立一個實驗資料夾，依序執行指定模組：
 
 ```sh
-python3 -m scene_graph.s05_merge --method text_anchor --scene FloorPlan1 --n 4 --ref v1 --describe-model qwen-vl --camera off
+python3 -m scene_graph.s01_capture import --source <舊 basic 資料夾> --time 261105_2003
+python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1
+python3 -m scene_graph.run --stages s05 --capture 261105_2003-FloorPlan1     --reuse 261204_0023-full--capture-261105_2003-FloorPlan1 --merge image_direct:4
+python3 -m scene_graph.run --resume <實驗資料夾名稱>
 ```
 
-依流程計畫執行：
+主要參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
+`--merge text_basic:2,3,4 image_direct:4`、`--scenes`（場景或場景範圍）。
+
+除錯時可在既有實驗內單獨執行一個模組，使用實驗儲存的設定：
 
 ```sh
-python3 -m scene_graph.run --plan configs/plans/main.yaml
+python3 -m scene_graph.s05_merge --experiment <實驗資料夾名稱> --merge text_basic:2
 ```
-
-```yaml
-scenes: configs/scenes/scene_list.yaml#test
-stages: [s02_view_order, s03_ground_truth, s04_describe, s05_merge, s06_score, s07_questions, s08_report]
-matrix:
-  s05_merge.method: [text_basic, text_anchor, image_oracle_model, image_3d_yeo]
-  n: [1, 2, 3, 4, 5, 6, 7, 8]
-  reference_view: {default: v1, rotate_at: [4, 8]}
-```
-
-只評分時，把 `stages` 改成 `[s06_score, s08_report]`，其餘輸入讀現有輸出。
 
 ## 9. 測試
 
@@ -318,7 +327,7 @@ matrix:
 ## 10. 專案規則
 
 - 從專案根目錄以 `python3 -m` 執行所有命令。
-- `01_capture/` 拍完不再改動；真值寫入 `03_ground_truth/<truth_id>/`。
+- `01_capture/` 拍完不再改動；真值寫入實驗內的 `<場景>/03_ground_truth/`。
 - 既有輸出目錄不覆寫。
 - 原 Colab notebook 放在 `legacy/`，保持位元組一致。
 - 結束碼 `2` 表示仍有人工待辦，但結果已輸出。

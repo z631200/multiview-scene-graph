@@ -8,14 +8,15 @@ Cost of a condition = model calls that produced it:
 - describe (single view): both requests of that view's description;
 - text methods: descriptions of the input views plus the merge requests;
 - image methods: the merge request only.
-Descriptions are shared by several conditions, so the batch total counts each once.
+Descriptions are shared by several conditions, so the batch total counts each once. Calls copied
+from another experiment (reused_from) count in the rows that use them but not in the batch total.
 """
 
 import csv
 import io
 
 from scene_graph.core.schemas import validate
-from scene_graph.core.storage import STAGE_FOLDERS, read_json, run_scene_dir
+from scene_graph.core.storage import STAGE_FOLDERS, experiment_dir, read_json
 
 TEXT_METHODS = ("text_basic", "text_anchor")
 RELATION_COLUMNS = ("on", "inside", "image_left_of", "closer_to_camera")
@@ -23,10 +24,11 @@ COUNT_KEYS = ("precision", "recall", "f1", "hits", "false_positives", "false_neg
 VARIANTS = ("confirmed", "all", "confirmed_conditional", "all_conditional")
 
 
-def load_scores(experiment, scene, root):
-    folder = run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s06_score"]
+def load_scores(experiment, root):
+    """Every score of the experiment, over all scenes."""
+    folder = experiment_dir(experiment, root)
     scores = []
-    for path in sorted(folder.glob("**/score.json")):
+    for path in sorted(folder.glob(f"*/{STAGE_FOLDERS['s06_score']}/**/score.json")):
         # The score folder name carries the camera setting: .../camera-on/n4_ref-v1/score.json
         scores.append((validate("score", read_json(path)), "camera-on" in path.parts))
     return scores
@@ -39,6 +41,8 @@ def _records_for(score, camera, usage):
     describe_views = set(prediction["input_views"]) if uses_descriptions else set()
     chosen = []
     for record in usage:
+        if record["scene"] != score["scene"]:
+            continue
         condition = record["condition"]
         if record["stage"] == "s04_describe":
             if condition.get("view") in describe_views and (record["model"] or {}).get("name") == prediction["model"]:
@@ -60,7 +64,7 @@ def build_rows(scores, usage):
     for score, camera in scores:
         prediction = score["prediction"]
         records = _records_for(score, camera, usage)
-        row = dict(step=score["step"], method=prediction["method"], model=prediction["model"], n=prediction["n"],
+        row = dict(scene=score["scene"], step=score["step"], method=prediction["method"], model=prediction["model"], n=prediction["n"],
                    reference_view=score["truth"]["reference_view"], camera=camera,
                    input_views=" ".join(prediction["input_views"]),
                    **{f"object_{k}": score["objects"][k] for k in COUNT_KEYS if k != "unscorable"},
@@ -76,14 +80,16 @@ def build_rows(scores, usage):
                    input_tokens=_total(records, "input_tokens"), output_tokens=_total(records, "output_tokens"))
         rows.append(row)
     order = {"single_view": 0, "full": 1}
-    rows.sort(key=lambda r: (order[r["step"]], r["n"], r["method"], r["reference_view"]))
+    rows.sort(key=lambda r: (r["scene"], order[r["step"]], r["n"], r["method"], r["reference_view"]))
     return rows
 
 
 def batch_totals(usage):
-    return dict(calls=len(usage), seconds=_total(usage, "wall_seconds"),
-                input_tokens=_total(usage, "input_tokens"), output_tokens=_total(usage, "output_tokens"),
-                failed_calls=sum(r["status"] == "failed" for r in usage))
+    """Calls made in this experiment, each once; calls copied from another experiment are counted apart."""
+    own = [r for r in usage if not r.get("reused_from")]
+    return dict(calls=len(own), seconds=_total(own, "wall_seconds"),
+                input_tokens=_total(own, "input_tokens"), output_tokens=_total(own, "output_tokens"),
+                failed_calls=sum(r["status"] == "failed" for r in own), reused_calls=len(usage) - len(own))
 
 
 def to_csv(rows):
@@ -103,16 +109,16 @@ def _fmt(value, digits=3):
 
 
 def _table(title, columns, rows, cells):
-    head = ["step", "method", "N", "ref", "camera"] + columns
+    head = ["scene", "step", "method", "N", "ref", "camera"] + columns
     lines = [f"## {title}", "", "| " + " | ".join(head) + " |", "|" + "|".join(["---"] * len(head)) + "|"]
     for r in rows:
-        key = [r["step"], r["method"], str(r["n"]), r["reference_view"], "on" if r["camera"] else "off"]
+        key = [r["scene"], r["step"], r["method"], str(r["n"]), r["reference_view"], "on" if r["camera"] else "off"]
         lines.append("| " + " | ".join(key + cells(r)) + " |")
     return lines + [""]
 
 
-def to_markdown(rows, totals, scene, experiment):
-    lines = [f"# {experiment} / {scene}", "",
+def to_markdown(rows, totals, experiment):
+    lines = [f"# {experiment}", "",
              "P = TP / (TP + FP), R = TP / (TP + FN), F1 = 2PR / (P + R). — means undefined (a zero "
              "denominator). Relation tables use confirmed edges only; each relation is scored on its own.", ""]
     lines += _table("Objects", ["P", "R", "F1", "hits", "FP", "FN", "review"], rows, lambda r: [
@@ -129,5 +135,7 @@ def to_markdown(rows, totals, scene, experiment):
               "more than once. A failed call is a build failure (the condition is scored as an empty graph).", "",
               f"Batch total (each call once): {totals['calls']} calls, {_fmt(totals['seconds'], 1)} s, "
               f"{_fmt(totals['input_tokens'])} input tokens, {_fmt(totals['output_tokens'])} output tokens, "
-              f"{totals['failed_calls']} failed calls.", ""]
+              f"{totals['failed_calls']} failed calls."
+              + (f" {totals['reused_calls']} calls copied from other experiments are left out of this total."
+                 if totals.get("reused_calls") else ""), ""]
     return "\n".join(lines)

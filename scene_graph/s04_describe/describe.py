@@ -9,10 +9,11 @@ from pathlib import Path
 import struct
 
 from scene_graph.core import scene_files
-from scene_graph.core.manifest import build_manifest, write_manifest
+from scene_graph.core.manifest import build_manifest, source_version, write_manifest
 from scene_graph.core.schemas import SchemaError, validate
 from scene_graph.core.storage import new_output_dir, write_json
 from scene_graph.models.json_call import ModelError, ModelOutputError, ask_json
+from scene_graph.s04_describe import prompts
 from scene_graph.s04_describe.prompts import OBJECTS_FORMAT, RELATIONS_FORMAT, objects_prompt, relations_prompt
 
 METHOD = "describe"
@@ -99,5 +100,6 @@ def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log,
                     "view_order.json": Path(order_dir) / scene_files.VIEW_ORDER_FILE},
             outputs=[scene_files.GRAPH_FILE] + ([scene_files.DESCRIPTION_FILE] if status == "complete" else []),
             settings=dict(view=view, capture_view=record["name"], model=model.describe(),
+                          prompt_version=source_version(prompts),
                           options=model.settings.get("options", {}), think=think, camera=False)))
     return status

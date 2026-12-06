@@ -1,45 +1,87 @@
 # Multiview Scene Graph
 
-從 AI2-THOR 收集多視角場景，分別執行 VLM 推理與 Ground Truth 計算。
-程式碼按功能分組，拍攝資料、GT 與實驗結果集中於 `data/`。
+從 AI2-THOR 收集多視角場景，比較 VLM 由單張與多張圖片建立場景圖的能力，並與模擬器產生的真值比對。
+新流程在 `scene_graph/`，輸出在 `outputs/`；舊程式仍保留，說明見文末「舊流程」。
 
 ## 文件
 
-- [新架構規劃](docs/architecture_plan.md)：重新模組化的架構（`scene_graph/`）。
-- [最小實驗](docs/minimal_experiment.md)：FloorPlan1 的執行步驟。以下為舊程式文件，暫存於 `old_docs/`。
-- [操作指南](old_docs/operation_guide.md)：依工作查指令、輸入及輸出。
-- [架構與遷移](old_docs/architecture.md)：目錄、模組對應及歷史成果。
-- [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、[Full GT](old_docs/full_ground_truth.md)。
-- [本機拍攝](old_docs/local_capture.md)、[Colab 匯出](old_docs/colab_capture.md)。
-- [Ollama 推理](old_docs/ollama_guide.md)、[模型輸出格式](old_docs/output_format.md)、[研究設計](old_docs/research_design.md)。
-- [固定任務示範](old_docs/demo.md)。
+- [新架構規劃](docs/architecture_plan.md)：模組、目錄、資料存放與執行方式。
+- [最小實驗](docs/minimal_experiment.md)：FloorPlan1 的條件、規則與指令。
+- [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點模組或箭頭查看輸入、方法與輸出。
+- 舊程式文件暫存於 `old_docs/`：[操作指南](old_docs/operation_guide.md)、[架構與遷移](old_docs/architecture.md)、
+  [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、
+  [Full GT](old_docs/full_ground_truth.md)、[本機拍攝](old_docs/local_capture.md)、[Colab 匯出](old_docs/colab_capture.md)、
+  [Ollama 推理](old_docs/ollama_guide.md)、[模型輸出格式](old_docs/output_format.md)、
+  [研究設計](old_docs/research_design.md)、[固定任務示範](old_docs/demo.md)。
 
 ## 目錄
 
 ```text
-configs/                       拍攝、GT、實驗的 YAML 設定
-scene_capture/colab/            獨立 Colab Notebook
-scene_capture/local/            本機拍攝 CLI
-scene_capture/demo/             固定機器人任務示範
-reasoning/visible/              單視角觀察與 JSON 匯出
-reasoning/full/methods/         跨視角方法，目前提供 central_llm
-reasoning/pipeline.py          模型流程、重試、續跑與紀錄
-reasoning/ollama_client.py     Ollama 通訊
-reasoning/prompts.py           提示模板
-reasoning/validation.py        模型回答驗證與正規化
-gt/visible/、gt/full/           兩種 GT 產生器
-gt/common.py                   GT 共用規則、輸出及 CLI
-visualization/                 HTML 檢查器
-common/                        資料路徑、設定讀取與快照
-evaluate/                      評估模組預留，尚未實作
-data/scenes/                   場景與 GT
-data/runs/                     實驗、檢查器及歷史紀錄
-docs/、old_docs/、tests/       新架構文件、舊程式文件與測試
+scene_graph/
+├── core/                      共用：路徑與命名、實驗資料夾、manifest、成本紀錄、格式
+├── models/                    模型介面與 Ollama 實作
+├── s01_capture/ … s08_report/ 各模組（s07 問答尚未實作）
+└── run/                       python3 -m scene_graph.run：建立實驗並依序執行模組
+configs/                       模型（models/）、各模組規則（stages/）、場景範圍（scene_sets/，尚未建立）
+outputs/ai2thor/               拍攝批次
+outputs/experiments/           實驗
+docs/、tests/                  新架構文件與測試
+old_data/、old_docs/           舊流程的資料與文件
+scene_capture/、gt/、reasoning/、visualization/、common/、evaluate/   舊流程程式
 ```
 
-所有命令從專案根目錄執行，使用 Python 3.10+。
+所有命令從專案根目錄以 `python3 -m` 執行，使用 Python 3.10+。
 
-## 產生 GT
+## 新流程
+
+| 模組 | 功能 | 用模型 |
+|---|---|---|
+| s01 匯入拍攝 | 把舊 capture-v2 資料轉成拍攝批次 | 否 |
+| s02 視角順序 | 依新增可見物件數排定 v1～v4 | 否 |
+| s03 真值 | 由模擬器資料建立可視與全物件真值 | 否 |
+| s04 單張描述 | 每個視角各建一張場景圖 | 是 |
+| s05 多視角融合 | 文字融合 `text_basic`、多張圖直接輸入 `image_direct` | 是 |
+| s06 評分 | 物件與 on、inside、左右、遠近關係的 P、R、F1 | 否 |
+| s08 報告 | 彙整分數與成本 | 否 |
+
+```sh
+python3 -m pip install -r requirements.txt -r requirements-ground-truth.txt
+# 1. 匯入舊拍攝資料，建立拍攝批次 outputs/ai2thor/261105_2003-FloorPlan1/
+python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic --time 261105_2003
+# 2. 建立實驗並執行 s02～s08（需要 Ollama 與 configs/models/ 中的模型）
+python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1
+# 中斷後接續；已有的輸出會略過
+python3 -m scene_graph.run --resume <實驗資料夾名稱>
+```
+
+- `--stages`：`full`（s02～s08）、單一模組 `s05`、連續 `s03_to_05`、不連續 `s03_05`。
+- 本次不執行但需要的模組輸出，用 `--reuse <實驗>` 從同一拍攝批次的實驗複製，來源記在 manifest。
+- 其他參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
+  `--merge text_basic:2,3,4 image_direct:4`、`--scenes`。
+- 結束碼：`0` 完成、`2` 結果已輸出但有人工待辦、`1` 錯誤。
+
+輸出結構（資料夾時間為台灣時間 `YYMMDD_HHmm`，同一分鐘重名加 `_02`）：
+
+```text
+outputs/
+├── ai2thor/<時間>-<場景範圍>/
+│   ├── manifest.json                 實際拍攝的場景與拍攝設定
+│   └── <場景>/01_capture/
+└── experiments/<時間>-<實驗類型>--capture-<批次>/
+    ├── manifest.json                 設定、場景、模組、沿用來源、執行紀錄
+    ├── run_summary.md                實驗資訊、各模組設定與完成／失敗／待核對數、模型用量
+    ├── usage.jsonl                   每次模型呼叫的耗時與 token
+    ├── 08_report/<時間>/summary.md   分數與成本報表
+    └── <場景>/02_view_order/、03_ground_truth/、04_describe/、05_merge/、06_score/
+```
+
+拍攝批次建立後不再改動；已存在的輸出不覆寫。
+
+## 舊流程
+
+以下程式與文件來自重新模組化之前，仍可執行，預設輸出到 `data/`（Git 忽略）。
+
+### 產生 GT
 
 ```sh
 # YAML 設定與 Visible GT 的依賴；Full GT 使用純 CLI 時只需標準函式庫。
@@ -77,7 +119,7 @@ data/scenes/[sample/]<scene>/<capture_id>/
 python3 -m visualization --run-dir "$SCENE_DIR/../gt/gt_v1/full" --view view_3 --types Apple Bowl CounterTop
 ```
 
-## 拍攝資料
+### 拍攝資料
 
 ```sh
 python3 -m pip install -r requirements.txt -r requirements-capture.txt
@@ -88,7 +130,7 @@ python3 -m scene_capture.local --config configs/capture.yaml --scene FloorPlan1 
 預設保存到 `data/scenes/<scene>/<UTC capture_id>/basic/`，設定快照在同一 capture 目錄。
 Colab 使用 `scene_capture/colab/AI2_THOR_Scene_Capture.ipynb`，下載後解壓縮至相同的 basic 結構。
 
-## 模型推理
+### 模型推理
 
 ```sh
 # 準備 Ollama 服務及已安裝的影像模型後執行。
@@ -103,7 +145,7 @@ python3 -m reasoning --scene-dir "$SCENE_DIR" --dry-run
 同一實驗可用 `--experiment-id exp_001` 加入不同場景；相同場景不得覆寫。
 單視角的自然語言關係忠實保留，尚未新增自動的四關係語意轉換。
 
-## Sample 與 Git
+### Sample 與 Git
 
 既有範例暫存於 `old_data/scenes/sample/`、`old_data/runs/sample/`，由 Git 追蹤，可上傳 GitHub；
 其他場景與實驗預設忽略。`old_data/migration_manifest.json` 記錄舊位置到新位置的對應。

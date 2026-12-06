@@ -196,6 +196,7 @@
   table.kv { border-collapse: collapse; width: 100%; font-size: 13px; margin: 4px 0; }
   table.kv th, table.kv td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
   table.kv th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  table.kv code { word-break: normal; white-space: nowrap; }
   .ok { color: var(--ok); font-weight: 600; } .fail { color: var(--fail); font-weight: 600; }
   .hint { color: var(--muted); font-size: 12.5px; }
 
@@ -210,13 +211,13 @@
 <body>
 <header>
   <h1>多視角場景圖：流程檢視</h1>
-  <span class="meta">分支 <code>modular-architecture</code>（2ab474e）・場景 FloorPlan1・範例取自實驗 <code>minimal_fp1_qwen_8k</code></span>
+  <span class="meta">分支 <code>modular-architecture</code>（2ab474e）・場景 FloorPlan1・範例取自實驗 <code>261204_1616-s05_06_08--capture-261105_2003-FloorPlan1</code></span>
 </header>
 <main>
   <section class="canvas">
     <div class="legend">
-      <span><i class="swatch" style="background:var(--prep);border-color:var(--prep-line)"></i>準備：不用模型，所有實驗共用</span>
-      <span><i class="swatch" style="background:var(--exp);border-color:var(--exp-line)"></i>實驗：每個實驗名各跑一次</span>
+      <span><i class="swatch" style="background:var(--prep);border-color:var(--prep-line)"></i>準備：拍攝批次，所有實驗參照</span>
+      <span><i class="swatch" style="background:var(--exp);border-color:var(--exp-line)"></i>實驗：每次執行建立一個實驗資料夾</span>
       <span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--edge)" stroke-width="1.6"/></svg>檔案傳遞</span>
       <span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--edge)" stroke-width="1.6" stroke-dasharray="5 4"/></svg>成本紀錄</span>
       <span><i class="swatch" style="background:var(--model-soft);border-color:var(--model)"></i>呼叫模型</span>
@@ -227,12 +228,12 @@
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
         <marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
       </defs>
-      <rect class="zone-prep" x="10" y="14" width="566" height="466" rx="14"/>
+      <rect class="zone-prep" x="10" y="14" width="378" height="466" rx="14"/>
       <text class="zone-title" x="28" y="40" fill="var(--prep-ink)">準備</text>
-      <text class="zone-sub" x="68" y="40">data/scenes/FloorPlan1/</text>
-      <rect class="zone-exp" x="590" y="14" width="536" height="466" rx="14"/>
-      <text class="zone-title" x="608" y="40" fill="var(--exp-ink)">實驗</text>
-      <text class="zone-sub" x="648" y="40">data/runs/&lt;實驗名&gt;/FloorPlan1/</text>
+      <text class="zone-sub" x="68" y="40">outputs/ai2thor/&lt;批次&gt;/FloorPlan1/</text>
+      <rect class="zone-exp" x="396" y="14" width="730" height="466" rx="14"/>
+      <text class="zone-title" x="414" y="40" fill="var(--exp-ink)">實驗</text>
+      <text class="zone-sub" x="454" y="40">outputs/experiments/&lt;實驗&gt;/FloorPlan1/</text>
       <g id="edges"></g>
       <g id="nodes"></g>
     </svg>
@@ -277,7 +278,8 @@ const NODES = {
       "`manifest.json`：狀態、來源、程式版本",
     ],
     notes: [
-      "指令：`python3 -m scene_graph.s01_capture import --source <basic 資料夾>`",
+      "指令：`python3 -m scene_graph.s01_capture import --source <basic 資料夾> [--time YYMMDD_HHmm]`",
+      "輸出成拍攝批次 `outputs/ai2thor/261105_2003-FloorPlan1/`，批次 `manifest.json` 記錄實際拍攝的場景與拍攝設定；實驗只參照批次，不複製",
       "目前只支援匯入既有資料，還不能直接拍攝。",
       "程式：`scene_graph/s01_capture/import_old.py`",
       "修正：無。",
@@ -294,12 +296,12 @@ const NODES = {
       "同分時依序比：單獨可見數多者優先，再依拍攝順序；新增 0 個也照樣加入",
     ],
     output: [
-      "`02_view_order/greedy/view_order.json`：v1～v4 對應的 corner、新增數、累計覆蓋率",
+      "`02_view_order/view_order.json`：v1～v4 對應的 corner、新增數、累計覆蓋率",
       "同檔的 `visible_in`：每個物件被哪些視角看到",
       "`manifest.json`",
     ],
     notes: [
-      "指令：`python3 -m scene_graph.s02_view_order --scene FloorPlan1`",
+      "單獨執行：`python3 -m scene_graph.s02_view_order --experiment <實驗>`",
       "FloorPlan1 結果見下表；之後的「N=3」就是用 v1、v2、v3。",
       { table: [["視角", "corner", "單獨可見", "新增", "累計"],
                 ["v1", "corner_3", "56", "56", "56（84%）"],
@@ -311,7 +313,7 @@ const NODES = {
   },
   s03: {
     num: "S03", name: "真值", sub: "s03_ground_truth", x: 410, y: 380, w: 150, h: 72,
-    lead: "只用模擬器資料建立評分用的真值場景圖（目前使用 `truth_v2`）。",
+    lead: "只用模擬器資料建立評分用的真值場景圖。",
     input: [
       "`01_capture`：物件與其直接父容器（`parentReceptacles`）、mask、深度、相機",
       "`02_view_order`：視角順序、`visible_in`",
@@ -327,15 +329,15 @@ const NODES = {
       "**全物件真值** `full/<v>.json`：以 v 為參考視角，只含至少一個拍攝視角看得到的物件",
     ],
     output: [
-      "`03_ground_truth/truth_v2/visible/v1～v4.json`",
-      "`03_ground_truth/truth_v2/full/v1～v4.json`",
+      "`03_ground_truth/visible/v1～v4.json`",
+      "`03_ground_truth/full/v1～v4.json`",
       "`manifest.json`（含人工核對項目數）",
     ],
     notes: [
       "`full/v1.json`：67 個物件、30 條關係，**全部是 on**；`visible/v1.json`：56 個物件、29 條關係。",
       "inside 為 0 條：層架物件改成 on，其餘 inside 物件沒有任何視角看得到 → FloorPlan1 的 inside 無法評分。",
       "修正：Shelf 改為 on；排除 4 個視角都看不到的物件；刪除 oracle 用的真實物件清單。",
-      "指令：`python3 -m scene_graph.s03_ground_truth --scene FloorPlan1 --truth-id truth_v2`",
+      "單獨執行：`python3 -m scene_graph.s03_ground_truth --experiment <實驗>`",
       "結束碼 `2`：結果已寫出，但仍有人工核對項目。",
     ],
   },
@@ -362,13 +364,14 @@ const NODES = {
     ],
     notes: [
       "模型 `qwen3.8:27b`，每個請求都推理（等級 `low`），temperature 0.2、seed 42。",
-      "這份範例的 s04 是在推理上限 2,048 時跑的（`minimal_fp1_qwen`），再複製到 `minimal_fp1_qwen_8k`；最多只用了 1,506 token，未受上限影響。",
+      "這份範例的 s04 是在推理上限 2,048 時跑的（原實驗已刪除），以 `--reuse` 方式沿用，manifest 記錄來源；最多只用了 1,506 token，未受上限影響。",
       { table: [["視角", "耗時", "推理 token（物件／關係）", "物件 F1"],
                 ["v1", "617 秒", "683 / 1,506", "0.283"],
                 ["v2", "569 秒", "614 / 1,482", "0.329"],
                 ["v3", "486 秒", "369 / 1,078", "0.520"],
                 ["v4", "315 秒", "346 / 690", "0.429"]] },
-      "指令：`python3 -m scene_graph.s04_describe --experiment EXP --scene FloorPlan1`（已有輸出的視角會略過）",
+      "單獨執行：`python3 -m scene_graph.s04_describe --experiment <實驗> [--views v1 v2]`（已有輸出的視角會略過）",
+      "`manifest.json` 記錄提示詞版本：提示詞原始檔的 8 碼雜湊",
       "程式：`describe.py`、`prompts.py`",
     ],
   },
@@ -403,7 +406,7 @@ const NODES = {
                 ["text_basic N=4", "<span class=fail>超過上限</span>", "978 秒", "8,193"],
                 ["image_direct N=4", "<span class=ok>26 物件、26 關係</span>", "879 秒", "2,185"]] },
       "文字融合的配對要逐一比對約 60～100 個物件，N=2 被中止時已做到 v1 第 34 個（共 36 個）。",
-      "指令：`python3 -m scene_graph.s05_merge --method text_basic --experiment EXP --scene FloorPlan1 --n 2`",
+      "單獨執行：`python3 -m scene_graph.s05_merge --experiment <實驗> --merge text_basic:2,3,4 image_direct:4`（已有輸出的條件會略過）",
       "修正：刪除 oracle 方法、`--truth-id`、`--retries`、所有事後修正與 id enum。",
     ],
   },
@@ -416,26 +419,59 @@ const NODES = {
       "`configs/stages/s06_score.yaml`：同義詞表、左右最小間距 0.03",
     ],
     method: [
-      "**① 物件配對**（一對一）",
-      "  用同義詞表統一類別（例如 refrigerator → Fridge）",
-      "  同類別只有一個候選且沒有矛盾 → 直接配對",
-      "  否則以「預測所在視角的左／中／右區域是否一致」計分；有矛盾的候選排除",
-      "  同分無法決定 → 人工核對項目",
+      "**⓪ 決定對照的真值**",
+      "  `single_view`：s04 的 v1～v4 單視角圖，各自對照 `visible/<v>.json`（v1 有 56 個物件）",
+      "  `full`：v1 單視角圖（當作 N=1）與所有 s05 融合圖，對照 `full/v1.json`（67 個物件）",
+      "**① 物件配對**（一對一；預測用模型自己的 id，真值用模擬器 id）",
+      "  統一類別：轉小寫、去掉空白、連字號與結尾複數 s，再查同義詞表（`refrigerator` → Fridge、`kitchen island` → CounterTop）",
+      "  整個名稱查不到時，從前面逐字去掉再查（`white ceramic plate` → `plate`）",
+      "  對不到真值裡任何類型（例如 pendant light）→ 直接算誤報",
+      "  同類別只有一個預測、一個真值，且位置沒有矛盾 → 直接配對（`single_candidate`）",
+      "  同類別有多個：預測記錄的各視角左／中／右，和真值在該視角的區域相同 → 這一對得 1 分",
+      "  真值區域：物件 mask 平均橫向位置 < 1/3 為 left、< 2/3 為 center、其餘為 right",
+      "  任一視角區域不同，或真值物件在該視角看不到 → 矛盾，這一對排除",
+      "  取配成對數最多、其次總分最高的組合（`position_score`）",
+      "  多種組合一樣好 → 有爭議的物件先不配，列為人工核對（外觀要看原圖判斷）",
+      "  計分：TP = 配成對數；FP = 沒配到的預測物件；FN = 沒配到的真值物件",
       "**② 關係比對**",
-      "  邊的兩端換成配到的真值 id；碰到未配對物件 → 誤報；重複邊只算一次",
-      "  on／inside 比對真值的直接父容器邊",
-      "  image_left_of／closer_to_camera 由量測值換算；同一批預測共用比對範圍；方向錯 = 1 誤報＋1 漏報",
-      "**③ 計分**：P = TP/(TP+FP)、R = TP/(TP+FN)、F1 = 2PR/(P+R)；分母為 0 → 不可計算（—）；不取平均",
+      "  先把預測邊的兩端換成配到的真值 id；一端沒配到或兩端配到同一物件 → 誤報；完全相同的邊只算一次",
+      "  **on／inside**：真值中有這條直接父容器邊 → 命中，否則 → 誤報；沒被命中的真值邊 → 漏報",
+      "  **image_left_of**：比較兩物件在參考視角的橫向位置；**closer_to_camera**：比較到相機的距離",
+      "  方向對 → 命中；方向錯 → 1 個誤報＋1 個漏報",
+      "  不可評分（不計對錯）：橫向差距小於影像寬度 3%、數值相同、物件在相機後方或沒有有效深度",
+      "  左右與遠近的漏報只從「比對範圍」計算：同一批評分中任一張預測圖提到過的物件對",
+      "**③ 計分**",
+      "  P = TP / (TP + FP)、R = TP / (TP + FN)、F1 = 2PR / (P + R)",
+      "  分母為 0 → 不可計算（—）；P、R 都是 0 → F1 = 0；P 或 R 不可計算 → F1 也不可計算",
+      "  物件與四種關係各自報告，不取平均",
     ],
     output: [
       "`06_score/<single_view|full>/…/score.json`：配對結果、未配對清單、人工核對、各項分數",
       "`manifest.json`",
     ],
     notes: [
-      "兩組評分：`single_view`（v1～v4 對照各自的可視真值）、`full`（N=1 與所有融合結果對照 V1 全物件真值）。",
-      "full 的 5 組要一起評分，才會共用左右與遠近的比對範圍。",
-      "image_direct N=4：物件 P 0.346、R 0.134、F1 0.194；on F1 0.098；image_left_of F1 0.444。",
+      "**實例**：image_direct N=4（full）",
+      { table: [["項目", "命中", "誤報", "漏報", "P", "R", "F1"],
+                ["物件", "9", "17", "58", "0.346", "0.134", "0.194"],
+                ["on", "2", "9", "28", "0.182", "0.067", "0.098"],
+                ["inside", "0", "0", "0", "—", "—", "—"],
+                ["image_left_of", "2", "5", "0", "0.286", "1.000", "0.444"],
+                ["closer_to_camera", "0", "5", "0", "0.000", "—", "—"]] },
+      "預測 26 個物件、配成 9 對；另有 1 個人工核對項目（兩個花瓶分不出來）。",
+      "**四種變體**",
+      { table: [["變體", "內容", "報告位置"],
+                ["`confirmed`", "只算模型標為 confirmed 的邊", "主要結果，`summary.md`"],
+                ["`all`", "confirmed 加上 tentative 的邊", "`summary.csv`"],
+                ["`*_conditional`", "只看兩端物件都配到的部分：誤報不計端點沒配到的邊，漏報只計兩端都配到的真值關係", "`summary.csv`"]] },
+      "conditional 用來區分「物件沒找到」和「物件找到了但關係錯」。",
+      "**解讀時要注意**",
+      "  左右與遠近的召回率偏高：模型沒提到的物件對不會變成漏報，所以 R = 1.0 只代表「提到的物件對方向沒有被判錯」；這兩種關係主要看精確率。",
+      "  物件配對錯誤會連帶影響關係：物件沒配到，連到它的關係全部算誤報。",
+      "  inside 目前無法評分：真值沒有 inside 邊。",
+      "  full 的 5 組要一起評分，才會共用左右與遠近的比對範圍，召回率的分母才一致。",
       "結束碼 `2`：分數已寫出，但有同分配對要人工核對。",
+      "單獨執行：`python3 -m scene_graph.s06_score --experiment <實驗>`：自動找出所有描述與融合結果，single_view 與 full 各評一次",
+      "程式：`object_match.py`（物件配對）、`relation_check.py`（關係）、`metrics.py`（公式）、`score.py`（整批）",
       "修正：改用正式 F1 公式，移除平均 F1。",
     ],
   },
@@ -445,10 +481,11 @@ const NODES = {
     lead: "每次模型呼叫寫一行，失敗的呼叫也記。s08 用它計算成本。",
     input: ["s04、s05 的每一次請求（`models/json_call.py` 的 `ask_json`）"],
     method: ["請求前後計時；從 Ollama 回覆讀 token 數；推理 token 由串流片段計數"],
-    output: ["`data/runs/<實驗名>/FloorPlan1/usage.jsonl`"],
+    output: ["`outputs/experiments/<實驗>/usage.jsonl`（實驗根目錄，所有場景共用一檔）"],
     notes: [
       "欄位：stage、task、method、condition、attempt、started_at、finished_at、wall_seconds、input_tokens、output_tokens、thinking_tokens、images、status、note。",
       "被推理上限中止的請求拿不到 Ollama 最後一個片段，所以 `input_tokens` 為空值。",
+      "`--reuse` 複製來的輸出，其呼叫紀錄一起複製並標記 `reused_from`：各列成本包含它們，整批總量不計。",
       "格式：`scene_graph/core/schemas/usage.schema.json`",
     ],
   },
@@ -467,7 +504,8 @@ const NODES = {
       "`manifest.json`",
     ],
     notes: [
-      "指令：`python3 -m scene_graph.s08_report --experiment EXP --scene FloorPlan1`",
+      "單獨執行：`python3 -m scene_graph.s08_report --experiment <實驗>`；報表在實驗根目錄的 `08_report/`，表格含場景欄",
+      "實驗根目錄另有 `run_summary.md`（每次執行後重建）：批次、場景、各模組設定與完成／失敗／待核對數、模型用量",
       "主要結果只用 confirmed 的關係；— 表示分母為 0。",
       "修正：表格依物件與每種關係分開，沒有平均；成本加入失敗呼叫數。",
     ],
@@ -614,7 +652,7 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
    "evidence": "The clear glass bottle sits on the upper shelf ..."},
   ...
 ]`,
-    extra: `// match_objects 的回答格式（取自 gemma 實驗 minimal_fp1_v2，qwen 尚無成功例）
+    extra: `// match_objects 的回答格式（取自 gemma 實驗 261204_0023-full--capture-261105_2003-FloorPlan1，qwen 尚無成功例）
 "objects": [
   {"id": "g1", "category": "island", "members": ["v1_o10", "v2_o1"],
    "evidence": "Both views show a large brown kitchen island ..."},
@@ -769,12 +807,14 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
 ];
 
 const OVERVIEW = {
-  lead: "從舊拍攝資料到報告，共 7 個模組。s01～s03 不用模型，結果放在場景資料夾，所有實驗共用；s04 起每個實驗名各跑一次。",
+  lead: "從舊拍攝資料到報告，共 7 個模組。s01 建立拍攝批次（`outputs/ai2thor/`），所有實驗參照；s02 起在實驗資料夾內執行。`python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1` 一次建立一個實驗並依序執行 s02～s08。",
   rules: [
     "每個請求只問一次：不重問、不修正答案、不限制可填的 id；模型的錯誤原樣保留，評分時計為錯誤。",
     "無法存成場景圖（推理超過上限、截斷、非 JSON、缺欄位、全域 id 重複）→ 建圖失敗：空圖、`status: failed`，以空圖評分，成本照記。",
     "每個請求都開推理（`think: low`），推理超過 8,192 token 就中止。",
-    "輸出資料夾已存在時拒絕執行，不覆寫；要重跑請換實驗名稱。",
+    "輸出資料夾已存在時略過，不覆寫；中斷用 `--resume <實驗>` 接續，新條件就建立新實驗。",
+    "實驗不執行但需要的模組輸出（例如只跑 s05 時的 s02、s04），用 `--reuse <實驗>` 從同批次實驗複製，來源記在 manifest。",
+    "資料夾名稱用台灣時間 `YYMMDD_HHmm`，同一分鐘重名加 `_02`。",
     "每個輸出資料夾都附 `manifest.json`；每次模型呼叫都寫入 `usage.jsonl`。",
   ],
   calls: [["s04 單張描述", "4 視角 × 2", "8"], ["s05 文字融合", "N=2、3、4 × 2", "6"], ["s05 圖片直接輸入", "N=4", "1"], ["合計", "", "15"]],

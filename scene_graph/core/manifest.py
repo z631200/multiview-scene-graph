@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 
-from scene_graph.core.storage import ROOT, read_json, sha256_file, write_json
+from scene_graph.core.storage import ROOT, read_json, sha256_file, shown_path, write_json
 
 MANIFEST_NAME = "manifest.json"
 MANIFEST_SCHEMA = "manifest/v1"
@@ -38,10 +38,18 @@ def describe_inputs(inputs):
     """{name: path} -> {name: {path, sha256}}; paths inside the project are stored relative."""
     result = {}
     for name, path in sorted(inputs.items()):
-        path = Path(path).resolve()
-        shown = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
-        result[name] = dict(path=shown, sha256=sha256_file(path))
+        result[name] = dict(path=shown_path(path), sha256=sha256_file(path))
     return result
+
+
+def source_version(*modules):
+    """Short hash of the source files holding prompts and answer formats, used as a prompt version."""
+    import hashlib
+
+    digest = hashlib.sha256()
+    for module in modules:
+        digest.update(Path(module.__file__).read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()[:8]
 
 
 def build_manifest(stage, *, inputs=None, settings=None, method=None, status="complete",

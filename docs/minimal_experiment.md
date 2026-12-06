@@ -33,57 +33,51 @@ python3 -m pip install -r requirements.txt -r requirements-ground-truth.txt
 ollama pull qwen3.8:27b
 ```
 
-## 1. 不需模型的步驟
+## 1. 拍攝批次
 
 ```sh
-python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic
-python3 -m scene_graph.s02_view_order --scene FloorPlan1
-python3 -m scene_graph.s03_ground_truth --scene FloorPlan1 --truth-id truth_v2
+python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic --time 261105_2003
 ```
 
-輸出在 `data/scenes/FloorPlan1/` 的 `01_capture/`、`02_view_order/greedy/`、`03_ground_truth/truth_v2/`。
-舊資料夾只會被讀取，不會修改；已存在的輸出不會覆寫。
+建立拍攝批次 `outputs/ai2thor/261105_2003-FloorPlan1/`（`manifest.json` 與 `FloorPlan1/01_capture/`）。
+舊資料夾只會被讀取，不會修改。這個批次已經存在，不需重做。
 
-## 2. 模型呼叫
+## 2. 執行實驗
 
 ```sh
-EXP=minimal_fp1_qwen_8k
-python3 -m scene_graph.s04_describe --experiment $EXP --scene FloorPlan1
-for N in 2 3 4; do
-  python3 -m scene_graph.s05_merge --method text_basic --experiment $EXP --scene FloorPlan1 --n $N
-done
-python3 -m scene_graph.s05_merge --method image_direct --experiment $EXP --scene FloorPlan1 --n 4
+python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1
 ```
 
-- 預設提供相機座標（`--camera on`）；所有請求開啟推理模式（`--think on`），
-  等級與上限在模型設定的 `think_level`、`think_token_limit`。
-- 每次請求在 `usage.jsonl` 另記 `thinking_tokens`；回覆檔 `records/*.reply.json` 含推理文字與 `stop_reason`
-  （`stop`、`length`＝輸出上限、`thinking_limit`＝推理上限、`incomplete`）。
+建立 `outputs/experiments/<時間>-full--capture-261105_2003-FloorPlan1/`，依序執行 s02～s08（s07 尚未實作，略過）。
+預設值即為本實驗的條件：`--model qwen3_8_27b --think on --camera on --ref v1 --merge text_basic:2,3,4 image_direct:4`。
+
+- 所有請求開啟推理模式，等級與上限在模型設定的 `think_level`、`think_token_limit`。
+- 每次請求記在實驗根目錄的 `usage.jsonl`（含 `thinking_tokens`）；回覆檔 `records/*.reply.json`
+  含推理文字與 `stop_reason`（`stop`、`length`＝輸出上限、`thinking_limit`＝推理上限、`incomplete`）。
 - 每次請求的 prompt 與原始回覆存在各輸出資料夾的 `records/`。
-- s04 會略過已有輸出的視角。
-
-## 3. 評分與彙整
+- 中斷後用 `python3 -m scene_graph.run --resume <實驗資料夾名稱>` 接續，已有的輸出會略過。
+- 只重跑融合與評分時，從同一批次的實驗複製 s02～s04（s06 需要 s03 真值），複製來源記在 manifest 與 `run_summary.md`：
 
 ```sh
-RUN=data/runs/$EXP/FloorPlan1
-D=$RUN/04_describe/qwen3.8_27b
-M=$RUN/05_merge
-python3 -m scene_graph.s06_score --step single_view --experiment $EXP --scene FloorPlan1 --truth-id truth_v2 \
-  --predictions $D/v1 $D/v2 $D/v3 $D/v4
-python3 -m scene_graph.s06_score --step full --experiment $EXP --scene FloorPlan1 --truth-id truth_v2 \
-  --predictions $D/v1 \
-  $M/text_basic/qwen3.8_27b/camera-on/n2_ref-v1 \
-  $M/text_basic/qwen3.8_27b/camera-on/n3_ref-v1 \
-  $M/text_basic/qwen3.8_27b/camera-on/n4_ref-v1 \
-  $M/image_direct/qwen3.8_27b/camera-on/n4_ref-v1
-python3 -m scene_graph.s08_report --experiment $EXP --scene FloorPlan1
+python3 -m scene_graph.run --stages s05_06_08 --capture 261105_2003-FloorPlan1 --reuse <同批次的實驗資料夾名稱>
 ```
 
-- 同一次 `s06_score` 的預測共用左右與遠近的比對範圍，所以 full 的 5 組要一起評分。
+## 3. 結果
+
+- 實驗根目錄的 `run_summary.md`：批次、場景、各模組的設定與完成／失敗／待核對數、模型用量。
+- 評分（s06）把每個視角的單張描述對照各自的可視物件真值，把 V1 描述與所有融合結果一起對照 V1 全物件真值；
+  同一次評分的預測共用左右與遠近的比對範圍。
 - 結束碼 `2` 表示同類物件有同分的配對，需人工核對；分數已寫出。
 - `08_report/<時間>/summary.md` 分別列出物件、on、inside、image_left_of、closer_to_camera 的
   P、R、F1 與命中、誤報、漏報、不可評分數，以及每組的耗時、呼叫次數、失敗次數與 token。
-  每列成本包含它用到的描述，所以共用描述的列會重複計入；表下方另列整批只計一次的總量。
+  每列成本包含它用到的描述，所以共用描述的列會重複計入；表下方另列整批只計一次的總量（沿用的呼叫不計入）。
+
+## 現有結果
+
+| 實驗 | 模型 | 說明 |
+|---|---|---|
+| `261204_0023-full--capture-261105_2003-FloorPlan1` | gemma4:e4b | 推理 auto |
+| `261204_1616-s05_06_08--capture-261105_2003-FloorPlan1` | qwen3.8:27b | s05 推理上限 8,192；s04 描述在上限 2,048 時產生（沿用） |
 
 ## 這次未做
 
