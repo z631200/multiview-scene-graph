@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多視角場景圖：流程檢視</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f0f2f5;
+    --text: #1d2330;
+    --muted: #5d6676;
+    --line: #d5dae2;
+    --edge: #8a93a3;
+    --accent: #2f6fdb;
+    --accent-soft: #e3ecfc;
+    --prep: #eef6f1;
+    --prep-line: #b9dcc6;
+    --prep-ink: #2e7d4f;
+    --exp: #eef2fb;
+    --exp-line: #bccbeb;
+    --exp-ink: #3559a8;
+    --model: #a8590f;
+    --model-soft: #fbeedd;
+    --fail: #c0392b;
+    --ok: #2e7d4f;
+    --code-bg: #f4f5f8;
+    --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 2px 8px rgba(20, 30, 50, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --surface: #1c2027;
+      --surface-2: #232832;
+      --text: #e4e7ec;
+      --muted: #9aa3b2;
+      --line: #343a46;
+      --edge: #7d8698;
+      --accent: #6c9cf0;
+      --accent-soft: #233150;
+      --prep: #17231c;
+      --prep-line: #2d4a38;
+      --prep-ink: #7cc79a;
+      --exp: #181e2b;
+      --exp-line: #2e3a58;
+      --exp-ink: #8eaaf0;
+      --model: #e9a25a;
+      --model-soft: #3a2a18;
+      --fail: #ef7a6c;
+      --ok: #7cc79a;
+      --code-bg: #161a20;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 2px 8px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 24px 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 20px;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    min-height: 0;
+  }
+  .canvas {
+    padding: 16px 20px 20px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    color: var(--muted);
+    font-size: 12.5px;
+    align-items: center;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend svg { overflow: visible; }
+  .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid; display: inline-block; }
+  svg#flow { width: 100%; height: auto; min-width: 900px; display: block; flex: none; }
+
+  /* zones */
+  .zone-prep { fill: var(--prep); stroke: var(--prep-line); }
+  .zone-exp { fill: var(--exp); stroke: var(--exp-line); }
+  .zone-title { font-size: 13px; font-weight: 650; }
+  .zone-sub { font-size: 11.5px; fill: var(--muted); }
+
+  /* nodes */
+  .node { cursor: pointer; outline: none; }
+  .node rect.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; transition: stroke .15s, fill .15s; filter: drop-shadow(0 1px 2px rgba(20,30,50,.08)); }
+  .node .num { font-size: 11px; font-weight: 700; fill: var(--muted); letter-spacing: .04em; }
+  .node .name { font-size: 14px; font-weight: 650; fill: var(--text); }
+  .node .sub { font-size: 11px; fill: var(--muted); }
+  .node .badge rect { fill: var(--model-soft); }
+  .node .badge text { font-size: 10.5px; fill: var(--model); font-weight: 600; }
+  .node.source rect.box { stroke-dasharray: 4 3; }
+  .node.store rect.box { fill: var(--surface-2); }
+  .node:hover rect.box, .node:focus-visible rect.box { stroke: var(--accent); }
+  .node.selected rect.box { stroke: var(--accent); stroke-width: 2.4; fill: var(--accent-soft); }
+
+  /* edges */
+  .edge { cursor: pointer; outline: none; }
+  .edge path.hit { stroke: transparent; stroke-width: 16; fill: none; }
+  .edge path.line { stroke: var(--edge); stroke-width: 1.6; fill: none; transition: stroke .15s, stroke-width .15s; }
+  .edge.cost path.line { stroke-dasharray: 5 4; }
+  .edge .label rect { fill: var(--surface); stroke: var(--line); }
+  .edge .label text { font-size: 10.5px; fill: var(--muted); }
+  .edge:hover path.line, .edge:focus-visible path.line { stroke: var(--accent); stroke-width: 2.4; }
+  .edge.related path.line { stroke: var(--accent); stroke-width: 2.2; }
+  .edge.selected path.line { stroke: var(--accent); stroke-width: 3; }
+  .edge.selected .label rect, .edge.related .label rect { stroke: var(--accent); }
+  .edge.selected .label text, .edge.related .label text { fill: var(--accent); }
+  #arrow path { fill: var(--edge); }
+  #arrow-on path { fill: var(--accent); }
+
+  svg.focus .node:not(.selected):not(.related) { opacity: .35; }
+  svg.focus .edge:not(.selected):not(.related) { opacity: .2; }
+  .node, .edge { transition: opacity .15s; }
+
+  /* panel */
+  aside {
+    border-left: 1px solid var(--line);
+    background: var(--surface);
+    overflow-y: auto;
+    padding: 20px 22px 32px;
+  }
+  .panel-kind { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--accent); text-transform: uppercase; }
+  aside h2 { font-size: 19px; margin: 4px 0 4px; font-weight: 680; }
+  .lead { color: var(--muted); margin: 0 0 14px; }
+  aside h3 {
+    font-size: 13px;
+    margin: 18px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px;
+  }
+  aside h3 .tag { font-size: 10.5px; font-weight: 700; color: #fff; border-radius: 4px; padding: 1px 6px; }
+  .t-in { background: #5a7fc4; } .t-method { background: #8a63c7; } .t-out { background: #3c9a68; } .t-note { background: #8b8f98; }
+  .t-pass { background: #5a7fc4; } .t-fields { background: #8a63c7; } .t-example { background: #3c9a68; }
+  aside ul { margin: 4px 0; padding-left: 20px; }
+  aside li { margin: 3px 0; }
+  aside ol { margin: 4px 0; padding-left: 22px; }
+  code {
+    font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: 12.5px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0 4px;
+    word-break: break-all;
+  }
+  pre {
+    font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    margin: 6px 0;
+    white-space: pre;
+  }
+  .caption { font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
+  .route {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 6px 0 12px;
+  }
+  .chip {
+    border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px;
+    font-size: 12.5px; background: var(--surface-2); cursor: pointer; color: var(--text);
+    font-family: inherit;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  table.kv { border-collapse: collapse; width: 100%; font-size: 13px; margin: 4px 0; }
+  table.kv th, table.kv td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  table.kv th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .ok { color: var(--ok); font-weight: 600; } .fail { color: var(--fail); font-weight: 600; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 1100px) {
+    html, body { height: auto; }
+    main { display: block; }
+    .canvas { overflow-x: auto; overflow-y: visible; }
+    aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>多視角場景圖：流程檢視</h1>
+  <span class="meta">分支 <code>modular-architecture</code>（2ab474e）・場景 FloorPlan1・範例取自實驗 <code>minimal_fp1_qwen_8k</code></span>
+</header>
+<main>
+  <section class="canvas">
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--prep);border-color:var(--prep-line)"></i>準備：不用模型，所有實驗共用</span>
+      <span><i class="swatch" style="background:var(--exp);border-color:var(--exp-line)"></i>實驗：每個實驗名各跑一次</span>
+      <span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--edge)" stroke-width="1.6"/></svg>檔案傳遞</span>
+      <span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--edge)" stroke-width="1.6" stroke-dasharray="5 4"/></svg>成本紀錄</span>
+      <span><i class="swatch" style="background:var(--model-soft);border-color:var(--model)"></i>呼叫模型</span>
+      <span class="hint">點模組或箭頭查看細節；點空白處回到總覽。</span>
+    </div>
+    <svg id="flow" viewBox="0 0 1135 490" role="group" aria-label="流程圖">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="zone-prep" x="10" y="14" width="566" height="466" rx="14"/>
+      <text class="zone-title" x="28" y="40" fill="var(--prep-ink)">準備</text>
+      <text class="zone-sub" x="68" y="40">data/scenes/FloorPlan1/</text>
+      <rect class="zone-exp" x="590" y="14" width="536" height="466" rx="14"/>
+      <text class="zone-title" x="608" y="40" fill="var(--exp-ink)">實驗</text>
+      <text class="zone-sub" x="648" y="40">data/runs/&lt;實驗名&gt;/FloorPlan1/</text>
+      <g id="edges"></g>
+      <g id="nodes"></g>
+    </svg>
+  </section>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+
+<script>
+/* ---------------------------------------------------------------------------
+   內容資料：流程有改動時，只需要修改 NODES 與 EDGES。
+   文字中的 `x` 會顯示成程式碼，**x** 會顯示成粗體。
+--------------------------------------------------------------------------- */
+
+const NODES = {
+  src: {
+    num: "來源", name: "舊拍攝資料", sub: "capture-v2（只讀）", kind: "source",
+    x: 20, y: 240, w: 140, h: 72,
+    lead: "先前用 AI2-THOR 拍好的 FloorPlan1，不屬於新流程，只被 s01 讀取。",
+    input: ["AI2-THOR 5.0.0 模擬器拍攝（舊程式），4 個視角，1600 × 1600"],
+    method: ["無：新流程不修改它（專案規則：拍攝後保持 `basic/` 不變）"],
+    output: [
+      "`old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic/`",
+      "`views.json`、`view_01～04.png`、`depth_01～04.npy`、`instance_masks_01～04.npz`",
+      "`metadata_01～04.json`、`objects.json`、`segmentation_mapping_0X.json` 等",
+    ],
+    notes: ["舊視角在可走區域四個角落拍攝，s01 依拍攝順序命名為 `corner_1～4`。"],
+  },
+  s01: {
+    num: "S01", name: "匯入拍攝", sub: "s01_capture", x: 215, y: 240, w: 150, h: 72,
+    lead: "把舊的 capture-v2 資料夾轉成新格式 `capture/v1`。",
+    input: ["舊拍攝資料夾 `basic/`（只讀）"],
+    method: [
+      "檢查來源是完整的 capture-v2（`capture_complete: true`）",
+      "4 個視角依拍攝順序命名為 `corner_1～4`",
+      "整理每個視角的相機：位置（公尺）、yaw、pitch、垂直視野 90°",
+      "複製照片、深度、instance mask、metadata 與全場景物件清單",
+    ],
+    output: [
+      "`01_capture/capture.json`：場景、影像大小、各視角檔案與相機",
+      "`objects.json`：77 個模擬器物件（位置、父容器等）",
+      "`images/corner_N.png`、`depth/corner_N.npy`、`masks/corner_N.npz`、`metadata/corner_N.json`",
+      "`manifest.json`：狀態、來源、程式版本",
+    ],
+    notes: [
+      "指令：`python3 -m scene_graph.s01_capture import --source <basic 資料夾>`",
+      "目前只支援匯入既有資料，還不能直接拍攝。",
+      "程式：`scene_graph/s01_capture/import_old.py`",
+      "修正：無。",
+    ],
+  },
+  s02: {
+    num: "S02", name: "視角順序", sub: "s02_view_order", x: 410, y: 110, w: 150, h: 72,
+    lead: "決定視角加入的順序，把 4 個 corner 排成 v1～v4。",
+    input: ["`01_capture/capture.json` 與各視角 `masks/corner_N.npz`"],
+    method: [
+      "由 instance mask 判定每個視角看得到哪些物件（有可見像素即算）",
+      "貪婪覆蓋：v1 是單獨看到最多物件的視角",
+      "之後每一步加入「新增最多未見物件」的視角",
+      "同分時依序比：單獨可見數多者優先，再依拍攝順序；新增 0 個也照樣加入",
+    ],
+    output: [
+      "`02_view_order/greedy/view_order.json`：v1～v4 對應的 corner、新增數、累計覆蓋率",
+      "同檔的 `visible_in`：每個物件被哪些視角看到",
+      "`manifest.json`",
+    ],
+    notes: [
+      "指令：`python3 -m scene_graph.s02_view_order --scene FloorPlan1`",
+      "FloorPlan1 結果見下表；之後的「N=3」就是用 v1、v2、v3。",
+      { table: [["視角", "corner", "單獨可見", "新增", "累計"],
+                ["v1", "corner_3", "56", "56", "56（84%）"],
+                ["v2", "corner_4", "43", "10", "66（99%）"],
+                ["v3", "corner_2", "23", "1", "67（100%）"],
+                ["v4", "corner_1", "11", "0", "67（100%）"]] },
+      "程式：`scene_graph/s02_view_order/greedy_order.py`",
+    ],
+  },
+  s03: {
+    num: "S03", name: "真值", sub: "s03_ground_truth", x: 410, y: 380, w: 150, h: 72,
+    lead: "只用模擬器資料建立評分用的真值場景圖（目前使用 `truth_v2`）。",
+    input: [
+      "`01_capture`：物件與其直接父容器（`parentReceptacles`）、mask、深度、相機",
+      "`02_view_order`：視角順序、`visible_in`",
+      "`configs/stages/s03_ground_truth.yaml`：容器類型 → 關係",
+    ],
+    method: [
+      "**on／inside**：依物件的直接父容器類型決定",
+      "  CounterTop、Floor、Shelf → `on`；Cabinet、Fridge、Drawer → `inside`；其他類型 → 人工核對",
+      "**左右、遠近**：只存每個物件的量測值，評分時才換算成關係",
+      "  看得到的物件：mask 平均橫向位置、有效深度中位數",
+      "  看不到的物件：投影位置、到相機的直線距離",
+      "**可視真值** `visible/<v>.json`：該視角看得到的物件與關係",
+      "**全物件真值** `full/<v>.json`：以 v 為參考視角，只含至少一個拍攝視角看得到的物件",
+    ],
+    output: [
+      "`03_ground_truth/truth_v2/visible/v1～v4.json`",
+      "`03_ground_truth/truth_v2/full/v1～v4.json`",
+      "`manifest.json`（含人工核對項目數）",
+    ],
+    notes: [
+      "`full/v1.json`：67 個物件、30 條關係，**全部是 on**；`visible/v1.json`：56 個物件、29 條關係。",
+      "inside 為 0 條：層架物件改成 on，其餘 inside 物件沒有任何視角看得到 → FloorPlan1 的 inside 無法評分。",
+      "修正：Shelf 改為 on；排除 4 個視角都看不到的物件；刪除 oracle 用的真實物件清單。",
+      "指令：`python3 -m scene_graph.s03_ground_truth --scene FloorPlan1 --truth-id truth_v2`",
+      "結束碼 `2`：結果已寫出，但仍有人工核對項目。",
+    ],
+  },
+  s04: {
+    num: "S04", name: "單張描述", sub: "s04_describe", x: 610, y: 110, w: 150, h: 72,
+    badge: "模型 ×2／視角",
+    lead: "每個視角單獨描述，分兩次請求，產出描述與單視角預測圖。",
+    input: [
+      "`01_capture/images/corner_N.png`（依 s02 對應成 v1～v4）",
+      "模型設定 `configs/models/qwen3_8_27b.yaml`",
+    ],
+    method: [
+      "**① 列物件** `describe_objects`：只給照片，要模型盡可能列出所有物件；程式依序編號 `v1_o1, v1_o2…`",
+      "**② 建關係** `describe_relations`：照片＋編好號的物件清單，寫出 on、inside、image_left_of、closer_to_camera；程式編號 `v1_r1…`",
+      "每個請求只問一次：不重問、不修正答案、不限制可填的 id",
+      "模型的錯誤原樣保留，例如關係指向清單中沒有的物件",
+      "任一次無法存成圖（推理超過上限、截斷、非 JSON、缺欄位）→ 該視角建圖失敗：空圖、成本照記",
+    ],
+    output: [
+      "`04_describe/qwen3.8_27b/v1～v4/description.json`：給文字融合用的共用描述",
+      "`graph.json`：單視角預測圖（`visible_prediction`）",
+      "`records/`：兩次請求的 prompt 與原始回覆（含推理文字、`stop_reason`）",
+      "`manifest.json`",
+    ],
+    notes: [
+      "模型 `qwen3.8:27b`，每個請求都推理（等級 `low`），temperature 0.2、seed 42。",
+      "這份範例的 s04 是在推理上限 2,048 時跑的（`minimal_fp1_qwen`），再複製到 `minimal_fp1_qwen_8k`；最多只用了 1,506 token，未受上限影響。",
+      { table: [["視角", "耗時", "推理 token（物件／關係）", "物件 F1"],
+                ["v1", "617 秒", "683 / 1,506", "0.283"],
+                ["v2", "569 秒", "614 / 1,482", "0.329"],
+                ["v3", "486 秒", "369 / 1,078", "0.520"],
+                ["v4", "315 秒", "346 / 690", "0.429"]] },
+      "指令：`python3 -m scene_graph.s04_describe --experiment EXP --scene FloorPlan1`（已有輸出的視角會略過）",
+      "程式：`describe.py`、`prompts.py`",
+    ],
+  },
+  s05: {
+    num: "S05", name: "多視角融合", sub: "s05_merge", x: 810, y: 110, w: 150, h: 72,
+    badge: "模型 ×1～2",
+    lead: "把前 N 個視角融合成以 v1 為參考的全物件場景圖。兩種方法。",
+    input: [
+      "**text_basic**：s04 的 `description.json`（不看照片）＋相機座標",
+      "**image_direct**：前 N 張照片＋相機座標",
+      "s02 的視角順序決定「前 N 個」",
+    ],
+    method: [
+      "**text_basic**（2 次呼叫）",
+      "  ① `match_objects`：判斷哪些本地物件是同一個實體，給全域 id `g1, g2…`",
+      "  ② `merge_relations`：以 v1 視角寫出全域物件之間的關係",
+      "**image_direct**（1 次呼叫）：直接要模型產出全物件場景圖",
+      "答案原樣使用：配錯、漏列、同視角併成一個、指向不存在的物件、自己指向自己、重複關係都保留",
+      "建圖失敗：推理超過上限、截斷、非 JSON、缺欄位、全域 id 重複 → 空圖、`status: failed`",
+      "s04 失敗的視角在文字融合中視為沒有物件",
+    ],
+    output: [
+      "`05_merge/<方法>/qwen3.8_27b/camera-on/n<N>_ref-v1/graph.json`（`full_prediction`）",
+      "`records/`：prompt、回覆；text_basic 另有 `object_matching.json`",
+      "`manifest.json`：輸入檔與雜湊、模型設定、狀態",
+    ],
+    notes: [
+      "推理上限 8,192 token 時的結果：",
+      { table: [["條件", "結果", "耗時", "推理 token"],
+                ["text_basic N=2", "<span class=fail>超過上限</span>", "816 秒", "8,193"],
+                ["text_basic N=3", "<span class=fail>超過上限</span>", "922 秒", "8,193"],
+                ["text_basic N=4", "<span class=fail>超過上限</span>", "978 秒", "8,193"],
+                ["image_direct N=4", "<span class=ok>26 物件、26 關係</span>", "879 秒", "2,185"]] },
+      "文字融合的配對要逐一比對約 60～100 個物件，N=2 被中止時已做到 v1 第 34 個（共 36 個）。",
+      "指令：`python3 -m scene_graph.s05_merge --method text_basic --experiment EXP --scene FloorPlan1 --n 2`",
+      "修正：刪除 oracle 方法、`--truth-id`、`--retries`、所有事後修正與 id enum。",
+    ],
+  },
+  s06: {
+    num: "S06", name: "評分", sub: "s06_score", x: 810, y: 380, w: 150, h: 72,
+    lead: "把預測圖對照真值，計算物件與四種關係各自的 P、R、F1。",
+    input: [
+      "預測：s04 的 `graph.json`（單視角、N=1）與 s05 的 `graph.json`",
+      "真值：s03 的 `visible/<v>.json`（single_view）或 `full/v1.json`（full）",
+      "`configs/stages/s06_score.yaml`：同義詞表、左右最小間距 0.03",
+    ],
+    method: [
+      "**① 物件配對**（一對一）",
+      "  用同義詞表統一類別（例如 refrigerator → Fridge）",
+      "  同類別只有一個候選且沒有矛盾 → 直接配對",
+      "  否則以「預測所在視角的左／中／右區域是否一致」計分；有矛盾的候選排除",
+      "  同分無法決定 → 人工核對項目",
+      "**② 關係比對**",
+      "  邊的兩端換成配到的真值 id；碰到未配對物件 → 誤報；重複邊只算一次",
+      "  on／inside 比對真值的直接父容器邊",
+      "  image_left_of／closer_to_camera 由量測值換算；同一批預測共用比對範圍；方向錯 = 1 誤報＋1 漏報",
+      "**③ 計分**：P = TP/(TP+FP)、R = TP/(TP+FN)、F1 = 2PR/(P+R)；分母為 0 → 不可計算（—）；不取平均",
+    ],
+    output: [
+      "`06_score/<single_view|full>/…/score.json`：配對結果、未配對清單、人工核對、各項分數",
+      "`manifest.json`",
+    ],
+    notes: [
+      "兩組評分：`single_view`（v1～v4 對照各自的可視真值）、`full`（N=1 與所有融合結果對照 V1 全物件真值）。",
+      "full 的 5 組要一起評分，才會共用左右與遠近的比對範圍。",
+      "image_direct N=4：物件 P 0.346、R 0.134、F1 0.194；on F1 0.098；image_left_of F1 0.444。",
+      "結束碼 `2`：分數已寫出，但有同分配對要人工核對。",
+      "修正：改用正式 F1 公式，移除平均 F1。",
+    ],
+  },
+  usage: {
+    num: "紀錄", name: "usage.jsonl", sub: "成本紀錄", kind: "store",
+    x: 995, y: 226, w: 120, h: 72,
+    lead: "每次模型呼叫寫一行，失敗的呼叫也記。s08 用它計算成本。",
+    input: ["s04、s05 的每一次請求（`models/json_call.py` 的 `ask_json`）"],
+    method: ["請求前後計時；從 Ollama 回覆讀 token 數；推理 token 由串流片段計數"],
+    output: ["`data/runs/<實驗名>/FloorPlan1/usage.jsonl`"],
+    notes: [
+      "欄位：stage、task、method、condition、attempt、started_at、finished_at、wall_seconds、input_tokens、output_tokens、thinking_tokens、images、status、note。",
+      "被推理上限中止的請求拿不到 Ollama 最後一個片段，所以 `input_tokens` 為空值。",
+      "格式：`scene_graph/core/schemas/usage.schema.json`",
+    ],
+  },
+  s08: {
+    num: "S08", name: "報告", sub: "s08_report", x: 995, y: 380, w: 120, h: 72,
+    lead: "彙整同一實驗的所有分數與成本。",
+    input: ["`06_score` 的所有 `score.json`", "`usage.jsonl`"],
+    method: [
+      "每個分數一列",
+      "成本 = 產生該圖的所有呼叫：單張描述是該視角 2 次；文字融合是輸入視角的描述加融合請求；圖片直接輸入是 1 次",
+      "表格下方另列整批總量，每次呼叫只計一次",
+    ],
+    output: [
+      "`08_report/<時間>/summary.md`：物件、on、inside、image_left_of、closer_to_camera、成本各一表",
+      "`summary.csv`：另含 tentative、conditional 變體",
+      "`manifest.json`",
+    ],
+    notes: [
+      "指令：`python3 -m scene_graph.s08_report --experiment EXP --scene FloorPlan1`",
+      "主要結果只用 confirmed 的關係；— 表示分母為 0。",
+      "修正：表格依物件與每種關係分開，沒有平均；成本加入失敗呼叫數。",
+    ],
+  },
+};
+
+const EDGES = [
+  {
+    id: "src-s01", from: "src", to: "s01", label: null,
+    d: "M160 276 L213 276", lx: 0, ly: 0,
+    pass: ["整個 `basic/` 資料夾（只讀）"],
+    fields: ["`views.json`：格式版本、視角數、影像大小、單位", "`metadata_0X.json`：相機位置與朝向、每個物件的狀態", "照片、深度、instance mask"],
+    example: `// views.json
+{
+  "schema_version": "capture-v2",
+  "capture_complete": true,
+  "scene": "FloorPlan1",
+  "num_views": 4,
+  "ai2thor_version": "5.0.0",
+  "image_size": 1600,
+  "depth_unit": "meter"
+}`,
+  },
+  {
+    id: "s01-s02", from: "s01", to: "s02", label: "各視角 mask",
+    d: "M330 240 C330 185 360 146 408 146", lx: 348, ly: 190,
+    pass: ["`capture.json`（視角清單）", "`masks/corner_N.npz`：每個物件的像素 mask"],
+    fields: ["mask 以物件 id 為鍵；有可見像素就算該視角看得到"],
+    example: `// capture.json（節錄）
+"views": [
+  {
+    "name": "corner_1",
+    "image": "images/corner_1.png",
+    "depth": "depth/corner_1.npy",
+    "masks": "masks/corner_1.npz",
+    "metadata": "metadata/corner_1.json",
+    "camera": {"position": {"x": -1.25, "y": 1.576, "z": -1.75},
+               "yaw": 38.66, "pitch": 0.0, "vertical_fov": 90.0}
+  },
+  ...
+]`,
+  },
+  {
+    id: "s01-s03", from: "s01", to: "s03", label: "物件、mask、深度",
+    d: "M330 312 C330 375 360 416 408 416", lx: 340, ly: 368,
+    pass: ["`objects.json`：物件與直接父容器", "`masks/`、`depth/`：算橫向位置與距離", "`capture.json`：相機參數（給看不到的物件做投影）"],
+    fields: ["`parentReceptacles`：直接父容器 → 決定 on／inside", "深度單位為公尺"],
+    example: `// objects.json（節錄，共 77 個）
+{
+  "name": "Apple_3fef4551",
+  "position": {"x": -0.465, "y": 1.151, "z": 0.476},
+  "visible": true,
+  "receptacle": false,
+  ...
+}`,
+  },
+  {
+    id: "s02-s03", from: "s02", to: "s03", label: "視角順序",
+    d: "M485 182 L485 378", lx: 485, ly: 250,
+    pass: ["`view_order.json`：v1～v4 對應哪個 corner", "`visible_in`：每個物件被哪些視角看到"],
+    fields: ["決定參考視角 v1", "全物件真值只保留 `visible_in` 不為空的物件"],
+    example: `// view_order.json（節錄）
+"views": [
+  {"view": "v1", "capture_view": "corner_3",
+   "alone_count": 56, "added_count": 56, "coverage": 0.836},
+  {"view": "v2", "capture_view": "corner_4",
+   "alone_count": 43, "added_count": 10, "coverage": 0.985},
+  ...
+],
+"visible_in": {
+  "Apple|-00.47|+01.15|+00.48": ["v1", "v2", "v3", "v4"],
+  "Bottle|+01.54|+00.89|-02.54": ["v1", "v2"],
+  ...
+}`,
+  },
+  {
+    id: "s02-s04", from: "s02", to: "s04", label: null,
+    d: "M560 146 L608 146", lx: 0, ly: 0,
+    pass: ["`view_order.json`：v1～v4 各用哪張照片"],
+    fields: ["v1 = corner_3、v2 = corner_4、v3 = corner_2、v4 = corner_1"],
+    example: `// s04 的輸出資料夾以 v 命名，照片來自對應的 corner
+04_describe/qwen3.8_27b/v1/  ← images/corner_3.png
+04_describe/qwen3.8_27b/v2/  ← images/corner_4.png
+04_describe/qwen3.8_27b/v3/  ← images/corner_2.png
+04_describe/qwen3.8_27b/v4/  ← images/corner_1.png`,
+  },
+  {
+    id: "s01-s04", from: "s01", to: "s04", label: "照片",
+    d: "M365 270 C470 270 600 250 640 184", lx: 545, ly: 254,
+    pass: ["`images/corner_N.png`（1600 × 1600），一次一張"],
+    fields: ["兩次請求都附同一張照片", "s04 不給相機座標"],
+    example: `// 第 ① 次請求的 prompt（describe_objects.prompt.txt，節錄）
+List every object you can recognize, as many as you can ...
+
+// 第 ② 次請求另外附上編好號的物件清單
+These objects were listed in it:
+- v1_o1: shelving unit
+- v1_o2: bottle
+...`,
+  },
+  {
+    id: "s01-s05", from: "s01", to: "s05", label: "照片＋相機座標",
+    d: "M365 292 C540 305 830 305 845 184", lx: 720, ly: 300,
+    pass: ["image_direct：前 N 張照片", "兩種方法都會收到相機座標（`--camera on`）"],
+    fields: ["相機：位置（公尺）、yaw、pitch、垂直視野"],
+    example: `// prompt 中的相機段落（兩種方法相同）
+Camera coordinates are in meters in one shared world frame:
+Y points up, X and Z are horizontal.
+yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
+- v1: position (x=2.00, y=1.58, z=2.00), yaw 223.0, pitch 0.0, vertical field of view 90
+- v2: position (x=-1.50, y=1.58, z=2.00), yaw 137.0, pitch -0.0, vertical field of view 90`,
+  },
+  {
+    id: "s02-s05", from: "s02", to: "s05", label: "前 N 個視角",
+    d: "M485 110 C485 86 505 80 530 80 L850 80 C875 80 885 90 885 108", lx: 700, ly: 80,
+    pass: ["`view_order.json`：取前 N 個視角作為輸入，v1 為參考視角"],
+    fields: ["N=2 → v1、v2；N=3 → v1～v3；N=4 → v1～v4"],
+    example: `// s05 manifest.json（image_direct N=4，節錄）
+"inputs": {
+  "image/v1": {"path": ".../images/corner_3.png", "sha256": "dc0b85c2..."},
+  "image/v2": {"path": ".../images/corner_4.png", "sha256": "e2ec06c6..."},
+  "image/v3": {"path": ".../images/corner_2.png", "sha256": "9aa8f7e4..."},
+  "image/v4": {"path": ".../images/corner_1.png", "sha256": "0b30ea79..."}
+},
+"settings": {"n": 4, "reference_view": "v1", "camera": true, "think": "on"}`,
+  },
+  {
+    id: "s04-s05", from: "s04", to: "s05", label: null,
+    d: "M760 146 L808 146", lx: 0, ly: 0,
+    pass: ["text_basic 使用：前 N 個視角的 `description.json`（不給照片）"],
+    fields: ["`objects[]`：id、category、color、parts、horizontal、distance、occlusion、description", "`relations[]`：id、subject、relation、object、certainty、evidence", "描述失敗的視角：prompt 寫明「沒有描述」"],
+    example: `// description.json（v1，節錄：36 個物件、30 條關係）
+"objects": [
+  {"id": "v1_o1", "category": "shelving unit", "color": "brown",
+   "parts": "four horizontal shelves, open frame",
+   "horizontal": "left", "distance": "middle", "occlusion": "",
+   "description": "A tall open wooden shelf unit stands against the left wall."},
+  {"id": "v1_o2", "category": "bottle", "color": "clear", ...},
+  ...
+],
+"relations": [
+  {"id": "v1_r1", "subject": "v1_o2", "relation": "on", "object": "v1_o1",
+   "certainty": "confirmed",
+   "evidence": "The clear glass bottle sits on the upper shelf ..."},
+  ...
+]`,
+    extra: `// match_objects 的回答格式（取自 gemma 實驗 minimal_fp1_v2，qwen 尚無成功例）
+"objects": [
+  {"id": "g1", "category": "island", "members": ["v1_o10", "v2_o1"],
+   "evidence": "Both views show a large brown kitchen island ..."},
+  ...
+],
+"unsure": [
+  {"local_id": "v1_o12", "could_be": ["g3"], "reason": "..."}
+]`,
+  },
+  {
+    id: "s04-s06", from: "s04", to: "s06", label: "單視角預測圖",
+    d: "M700 182 C700 330 740 398 808 398", lx: 712, ly: 345,
+    pass: ["`04_describe/…/v1～v4/graph.json`（`visible_prediction`）"],
+    fields: ["single_view：v1～v4 各自對照可視真值", "full：v1 的圖當作 N=1，對照全物件真值"],
+    example: `// graph.json（v1，節錄）
+{
+  "graph_kind": "visible_prediction", "method": "describe", "n": 1,
+  "reference_view": "v1", "status": "complete",
+  "nodes": [
+    {"id": "v1_o1", "category": "shelving unit", "sources": ["v1_o1"],
+     "attributes": {"color": "brown", ...},
+     "observations": [{"view": "v1", "horizontal": "left", "distance": "middle"}]},
+    ...
+  ],
+  "edges": [
+    {"id": "v1_r1", "relation": "on", "source": "v1_o2", "target": "v1_o1",
+     "certainty": "confirmed", "basis": "observed", ...},
+    ...
+  ]
+}`,
+  },
+  {
+    id: "s05-s06", from: "s05", to: "s06", label: "融合預測圖",
+    d: "M915 182 L915 378", lx: 915, ly: 220,
+    pass: ["`05_merge/…/graph.json`（`full_prediction`）", "建圖失敗時是空圖，照樣評分"],
+    fields: ["`nodes[].observations`：在各視角的左中右與遠近，供物件配對使用", "`edges[]`：relation、source、target、certainty、basis、evidence"],
+    example: `// graph.json（image_direct N=4，節錄：26 個物件、26 條關係）
+{
+  "graph_kind": "full_prediction", "method": "image_direct", "n": 4,
+  "status": "complete",
+  "nodes": [
+    {"id": "g1", "category": "kitchen island",
+     "attributes": {"color": "dark brown base with speckled granite/marble countertop", ...},
+     "observations": [{"view": "v1", "horizontal": "center", "distance": "middle"},
+                      {"view": "v2", "horizontal": "center", "distance": "near"}, ...]},
+    ...
+  ],
+  "edges": [
+    {"id": "e1", "relation": "on", "source": "g11", "target": "g1",
+     "certainty": "confirmed", "basis": "observed",
+     "evidence": "red apple rests on island countertop in v1"},
+    ...
+  ]
+}
+
+// 建圖失敗時（text_basic N=2）
+{"graph_kind": "full_prediction", "status": "failed", "nodes": [], "edges": []}`,
+  },
+  {
+    id: "s03-s06", from: "s03", to: "s06", label: "可視／全物件真值",
+    d: "M560 434 L808 434", lx: 684, ly: 434,
+    pass: ["`visible/<v>.json`（single_view 用）", "`full/v1.json`（full 用）"],
+    fields: ["`nodes[]`：模擬器物件 id、類別、可見性", "`edges[]`：on／inside", "`measurements`：每個物件的橫向位置與距離，用來換算左右、遠近"],
+    example: `// full/v1.json（節錄：67 個物件、30 條關係）
+"nodes": [
+  {"id": "Apple|-00.47|+01.15|+00.48", "category": "Apple",
+   "visibility": "reference_view"},
+  ...
+],
+"edges": [
+  {"id": "e1", "relation": "on",
+   "source": "Apple|-00.47|+01.15|+00.48",
+   "target": "CounterTop|-00.08|+01.15|00.00",
+   "certainty": "confirmed", "basis": "simulator",
+   "evidence": "direct parent is CounterTop"},
+  ...
+],
+"measurements": {
+  "Apple|-00.47|+01.15|+00.48": {
+    "horizontal_position": 0.636, "horizontal_source": "mask_mean",
+    "distance": 2.761, "distance_source": "mask_depth_median",
+    "image_region": "center", "distance_band": "near"},
+  ...
+}`,
+  },
+  {
+    id: "s06-s08", from: "s06", to: "s08", label: null,
+    d: "M960 416 L993 416", lx: 0, ly: 0,
+    pass: ["所有 `score.json`"],
+    fields: ["`objects`：hits、false_positives、false_negatives、precision、recall、f1", "`relations.confirmed.<關係>`：同上，四種關係各自一組", "`object_matches`、`unmatched_*`、`review_tasks`"],
+    example: `// score.json（full，image_direct N=4，節錄）
+"object_matches": [
+  {"prediction": "g11", "truth": "Apple|-00.47|+01.15|+00.48",
+   "rule": "single_candidate", "score": 1},
+  {"prediction": "g1", "truth": "CounterTop|-00.08|+01.15|00.00",
+   "rule": "position_score", "score": 1},
+  ...
+],
+"review_tasks": [
+  {"id": "m1", "objects": ["g17", "Vase|+01.56|+00.56|-02.50", ...],
+   "reason": "Vase: equally good matches; check appearance in the original images"}
+],
+"objects": {"hits": 9, "false_positives": 17, "false_negatives": 58,
+            "precision": 0.346, "recall": 0.134, "f1": 0.194},
+"relations": {"confirmed": {
+  "on":               {"hits": 2, "false_positives": 9, "false_negatives": 28, "f1": 0.098},
+  "inside":           {"hits": 0, "false_positives": 0, "false_negatives": 0, "f1": null},
+  "image_left_of":    {"hits": 2, "false_positives": 5, "false_negatives": 0, "f1": 0.444},
+  "closer_to_camera": {"hits": 0, "false_positives": 5, "false_negatives": 0, "f1": null}
+}}`,
+  },
+  {
+    id: "s04-usage", from: "s04", to: "usage", label: null, cost: true,
+    d: "M760 172 C800 225 900 262 993 262", lx: 0, ly: 0,
+    pass: ["s04 每次請求一行（每個視角 2 行）"],
+    fields: ["task：`describe_objects`、`describe_relations`", "condition：`{\"view\": \"v1\"}`"],
+    example: `{"stage": "s04_describe", "task": "describe_objects", "method": "describe",
+ "condition": {"view": "v1"}, "attempt": 1, "wall_seconds": 294,
+ "input_tokens": 2747, "output_tokens": 3492, "thinking_tokens": 683,
+ "images": 1, "status": "ok", "note": null}`,
+  },
+  {
+    id: "s05-usage", from: "s05", to: "usage", label: null, cost: true,
+    d: "M960 160 C1010 165 1055 185 1055 224", lx: 0, ly: 0,
+    pass: ["s05 每次請求一行"],
+    fields: ["task：`match_objects`、`merge_relations`、`image_merge`", "condition：n、reference_view、camera", "失敗時 `status: failed`，`note` 寫原因"],
+    example: `// 被推理上限中止的請求
+{"stage": "s05_merge", "task": "match_objects", "method": "text_basic",
+ "condition": {"n": 2, "reference_view": "v1", "camera": true},
+ "wall_seconds": 816, "input_tokens": null,
+ "output_tokens": 8193, "thinking_tokens": 8193, "status": "failed",
+ "note": "build failure: reasoning passed the thinking token limit; the request was stopped"}
+
+// 成功的請求
+{"stage": "s05_merge", "task": "image_merge", "method": "image_direct",
+ "condition": {"n": 4, "reference_view": "v1", "camera": true},
+ "wall_seconds": 879, "input_tokens": 10749,
+ "output_tokens": 6538, "thinking_tokens": 2185, "images": 4, "status": "ok"}`,
+  },
+  {
+    id: "usage-s08", from: "usage", to: "s08", label: null, cost: true,
+    d: "M1055 298 L1055 378", lx: 0, ly: 0,
+    pass: ["整份 `usage.jsonl`"],
+    fields: ["依 stage、method、condition 把呼叫歸到報告的每一列", "每列成本包含它用到的描述，所以共用描述的列會重複計入"],
+    example: `// summary.md 的成本表（節錄）
+| step   | method       | N | seconds | calls | failed calls | tokens in | tokens out |
+|--------|--------------|---|---------|-------|--------------|-----------|------------|
+| full   | describe     | 1 |   617.3 |     2 |            0 |      7170 |       7090 |
+| full   | text_basic   | 2 |  2003.1 |     5 |            1 |     14102 |      22052 |
+| full   | image_direct | 4 |   879.3 |     1 |            0 |     10749 |       6538 |`,
+  },
+];
+
+const OVERVIEW = {
+  lead: "從舊拍攝資料到報告，共 7 個模組。s01～s03 不用模型，結果放在場景資料夾，所有實驗共用；s04 起每個實驗名各跑一次。",
+  rules: [
+    "每個請求只問一次：不重問、不修正答案、不限制可填的 id；模型的錯誤原樣保留，評分時計為錯誤。",
+    "無法存成場景圖（推理超過上限、截斷、非 JSON、缺欄位、全域 id 重複）→ 建圖失敗：空圖、`status: failed`，以空圖評分，成本照記。",
+    "每個請求都開推理（`think: low`），推理超過 8,192 token 就中止。",
+    "輸出資料夾已存在時拒絕執行，不覆寫；要重跑請換實驗名稱。",
+    "每個輸出資料夾都附 `manifest.json`；每次模型呼叫都寫入 `usage.jsonl`。",
+  ],
+  calls: [["s04 單張描述", "4 視角 × 2", "8"], ["s05 文字融合", "N=2、3、4 × 2", "6"], ["s05 圖片直接輸入", "N=4", "1"], ["合計", "", "15"]],
+};
+
+/* ---------------------------------------------------------------------------
+   繪圖與互動
+--------------------------------------------------------------------------- */
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("flow");
+const panel = document.getElementById("panel");
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function rich(s) {
+  // 表格儲存格允許少量內嵌 HTML（狀態顏色），其他文字先跳脫
+  if (s.includes("<span class=")) return s;
+  return escapeHtml(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+function list(items) {
+  // 字串以兩個空白開頭時，成為上一項的子項；{table: [...]} 會插入表格
+  const blocks = [];
+  for (const item of items) {
+    if (typeof item === "object") { blocks.push({ table: item.table }); continue; }
+    const last = blocks[blocks.length - 1];
+    if (item.startsWith("  ") && last && last.items) last.items[last.items.length - 1].sub.push(item.trim());
+    else if (last && last.items) last.items.push({ text: item, sub: [] });
+    else blocks.push({ items: [{ text: item, sub: [] }] });
+  }
+  return blocks.map(b => b.table ? table(b.table) :
+    "<ul>" + b.items.map(i => "<li>" + rich(i.text) +
+      (i.sub.length ? "<ul>" + i.sub.map(s => "<li>" + rich(s) + "</li>").join("") + "</ul>" : "") +
+      "</li>").join("") + "</ul>").join("");
+}
+function table(rows) {
+  const [head, ...body] = rows;
+  return "<table class=kv><thead><tr>" + head.map(h => "<th>" + rich(h) + "</th>").join("") +
+    "</tr></thead><tbody>" + body.map(r => "<tr>" + r.map(c => "<td>" + rich(c) + "</td>").join("") + "</tr>").join("") +
+    "</tbody></table>";
+}
+function chip(id) {
+  const n = NODES[id];
+  return `<button class="chip" data-node="${id}">${escapeHtml(n.num === "來源" || n.num === "紀錄" ? n.name : n.num + " " + n.name)}</button>`;
+}
+function edgeChip(e) {
+  return `<button class="chip" data-edge="${e.id}">${escapeHtml(NODES[e.from].name)} → ${escapeHtml(NODES[e.to].name)}</button>`;
+}
+
+/* edges */
+const edgeLayer = document.getElementById("edges");
+const edgeEls = {};
+for (const e of EDGES) {
+  const g = el("g", { class: "edge" + (e.cost ? " cost" : ""), tabindex: 0, role: "button",
+                      "aria-label": `${NODES[e.from].name} 到 ${NODES[e.to].name}` }, edgeLayer);
+  el("title", {}, g).textContent = `${NODES[e.from].name} → ${NODES[e.to].name}`;
+  el("path", { class: "hit", d: e.d }, g);
+  el("path", { class: "line", d: e.d, "marker-end": "url(#arrow)" }, g);
+  if (e.label) {
+    const lg = el("g", { class: "label" }, g);
+    const t = el("text", { x: e.lx, y: e.ly + 3.5, "text-anchor": "middle" }, lg);
+    t.textContent = e.label;
+    requestAnimationFrame(() => {
+      const b = t.getBBox();
+      const r = el("rect", { x: b.x - 6, y: b.y - 3, width: b.width + 12, height: b.height + 6, rx: 9 });
+      lg.insertBefore(r, t);
+    });
+  }
+  g.addEventListener("click", ev => { ev.stopPropagation(); select("edge", e.id); });
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select("edge", e.id); } });
+  edgeEls[e.id] = g;
+}
+
+/* nodes */
+const nodeLayer = document.getElementById("nodes");
+const nodeEls = {};
+for (const [id, n] of Object.entries(NODES)) {
+  const g = el("g", { class: "node" + (n.kind ? " " + n.kind : ""), tabindex: 0, role: "button",
+                      "aria-label": n.name }, nodeLayer);
+  el("rect", { class: "box", x: n.x, y: n.y, width: n.w, height: n.h, rx: 10 }, g);
+  el("text", { class: "num", x: n.x + 12, y: n.y + 20 }, g).textContent = n.num;
+  el("text", { class: "name", x: n.x + 12, y: n.y + 41 }, g).textContent = n.name;
+  el("text", { class: "sub", x: n.x + 12, y: n.y + 59 }, g).textContent = n.sub;
+  if (n.badge) {
+    const bg = el("g", { class: "badge" }, g);
+    const t = el("text", { x: n.x + n.w - 10, y: n.y + 20, "text-anchor": "end" }, bg);
+    t.textContent = n.badge;
+    requestAnimationFrame(() => {
+      const b = t.getBBox();
+      bg.insertBefore(el("rect", { x: b.x - 6, y: b.y - 2, width: b.width + 12, height: b.height + 4, rx: 4 }), t);
+    });
+  }
+  g.addEventListener("click", ev => { ev.stopPropagation(); select("node", id); });
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select("node", id); } });
+  nodeEls[id] = g;
+}
+
+/* selection */
+function clearMarks() {
+  svg.classList.remove("focus");
+  document.querySelectorAll(".selected, .related").forEach(x => x.classList.remove("selected", "related"));
+  document.querySelectorAll(".edge path.line").forEach(p => p.setAttribute("marker-end", "url(#arrow)"));
+}
+function markEdge(id, cls) {
+  edgeEls[id].classList.add(cls);
+  edgeEls[id].querySelector("path.line").setAttribute("marker-end", "url(#arrow-on)");
+}
+
+function select(kind, id) {
+  clearMarks();
+  if (!kind) { renderOverview(); history.replaceState(null, "", location.pathname); return; }
+  svg.classList.add("focus");
+  if (kind === "node") {
+    nodeEls[id].classList.add("selected");
+    for (const e of EDGES) {
+      if (e.from === id || e.to === id) {
+        markEdge(e.id, "related");
+        nodeEls[e.from === id ? e.to : e.from].classList.add("related");
+      }
+    }
+    renderNode(id);
+  } else {
+    const e = EDGES.find(x => x.id === id);
+    markEdge(id, "selected");
+    nodeEls[e.from].classList.add("related");
+    nodeEls[e.to].classList.add("related");
+    renderEdge(e);
+  }
+  history.replaceState(null, "", "#" + kind + "=" + id);
+  panel.scrollTop = 0;
+}
+
+function renderOverview() {
+  panel.innerHTML = `
+    <div class="panel-kind">總覽</div>
+    <h2>目前的運作流程</h2>
+    <p class="lead">${rich(OVERVIEW.lead)}</p>
+    <h3><span class="tag t-method">規則</span>所有模型呼叫共通</h3>
+    ${list(OVERVIEW.rules)}
+    <h3><span class="tag t-note">次數</span>一次完整實驗的模型呼叫</h3>
+    ${table([["模組", "條件", "呼叫"], ...OVERVIEW.calls])}
+    <h3><span class="tag t-in">模組</span>點選查看</h3>
+    <div class="links">${Object.keys(NODES).map(chip).join("")}</div>
+    <p class="caption">使用方式：點模組看輸入、方法、輸出與補充資訊；點箭頭看兩個模組間傳遞的檔案、欄位與實際範例。也可以用 Tab 鍵移動、Enter 選取。</p>`;
+}
+
+function renderNode(id) {
+  const n = NODES[id];
+  const ins = EDGES.filter(e => e.to === id), outs = EDGES.filter(e => e.from === id);
+  panel.innerHTML = `
+    <div class="panel-kind">模組</div>
+    <h2>${escapeHtml(n.num === "來源" || n.num === "紀錄" ? n.name : n.num + " " + n.name)}</h2>
+    <p class="lead">${rich(n.lead)}</p>
+    <h3><span class="tag t-in">輸入</span></h3>${list(n.input)}
+    ${ins.length ? `<div class="links">${ins.map(edgeChip).join("")}</div>` : ""}
+    <h3><span class="tag t-method">方法</span></h3>${list(n.method)}
+    <h3><span class="tag t-out">輸出</span></h3>${list(n.output)}
+    ${outs.length ? `<div class="links">${outs.map(edgeChip).join("")}</div>` : ""}
+    <h3><span class="tag t-note">補充</span></h3>${list(n.notes)}`;
+}
+
+function renderEdge(e) {
+  panel.innerHTML = `
+    <div class="panel-kind">${e.cost ? "成本紀錄" : "資料傳遞"}</div>
+    <h2>${escapeHtml(NODES[e.from].name)} → ${escapeHtml(NODES[e.to].name)}</h2>
+    <div class="route">${chip(e.from)}<span aria-hidden="true">→</span>${chip(e.to)}</div>
+    <h3><span class="tag t-pass">傳遞內容</span></h3>${list(e.pass)}
+    <h3><span class="tag t-fields">重點欄位</span></h3>${list(e.fields)}
+    <h3><span class="tag t-example">實際範例</span></h3>
+    <pre>${escapeHtml(e.example)}</pre>
+    ${e.extra ? `<p class="caption">補充範例</p><pre>${escapeHtml(e.extra)}</pre>` : ""}`;
+}
+
+panel.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-node],[data-edge]");
+  if (!b) return;
+  if (b.dataset.node) select("node", b.dataset.node); else select("edge", b.dataset.edge);
+});
+svg.addEventListener("click", () => select(null));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") select(null); });
+
+const m = location.hash.match(/^#(node|edge)=(.+)$/);
+if (m && (m[1] === "node" ? NODES[m[2]] : EDGES.some(e => e.id === m[2]))) select(m[1], m[2]);
+else renderOverview();
+</script>
+</body>
+</html>
