@@ -91,7 +91,7 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue((folder / "describe_objects.prompt.txt").is_file())
         relations_prompt = (folder / "describe_relations.prompt.txt").read_text(encoding="utf-8")
         self.assertIn("- v1_o1: apple", relations_prompt)
-        self.assertFalse(any(c["think"] for c in self.model.calls if c["images"]))
+        self.assertTrue(all(c["think"] for c in self.model.calls))  # reasoning on for every request by default
 
     def test_model_errors_are_kept(self):
         # v3 named an object it never listed: the edge stays in the graph as the model wrote it

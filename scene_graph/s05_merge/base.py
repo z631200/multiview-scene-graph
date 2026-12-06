@@ -25,7 +25,7 @@ class MergeContext:
     capture_dir: Path
     order: dict
     describe_dir: Path | None = None
-    think: str = "auto"
+    think: str = "on"
     method: str = ""
     _capture: dict = field(default=None, repr=False)
 

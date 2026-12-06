@@ -63,7 +63,7 @@ def _png_size(data):
     return struct.unpack(">II", data[16:24])
 
 
-def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log, think="auto"):
+def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log, think="on"):
     """Return 'complete' or 'failed'. A failed view still gets a folder with an empty graph."""
     capture = scene_files.load_capture(capture_dir)
     order = scene_files.load_view_order(order_dir)

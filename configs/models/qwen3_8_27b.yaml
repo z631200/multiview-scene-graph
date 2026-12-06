@@ -1,0 +1,14 @@
+provider: ollama
+name: qwen3.8:27b
+url: http://localhost:11434
+timeout: 900
+keep_alive: 10m
+# Reasoning mode: Ollama `think` level when --think is on. qwen3.8 offers low / medium / xhigh.
+think_level: low
+# Hard limit on reasoning tokens per request; passing it stops the request (build failure).
+think_token_limit: 8192
+options:
+  temperature: 0.2
+  seed: 42
+  num_ctx: 32768
+  num_predict: 16384

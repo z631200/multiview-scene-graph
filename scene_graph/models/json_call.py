@@ -22,8 +22,15 @@ class ModelOutputError(RuntimeError):
 
 
 def think_for(mode, images):
-    """auto: reason only for text-only tasks (merging), not for image tasks."""
+    """on: reasoning for every request; auto: only for text-only tasks; off: never."""
     return mode == "on" or (mode == "auto" and not images)
+
+
+STOP_MESSAGES = {
+    "length": "the answer was cut off at the output limit (num_predict)",
+    "thinking_limit": "reasoning passed the thinking token limit; the request was stopped",
+    "incomplete": "the reply stream ended before the answer finished",
+}
 
 
 def format_errors(answer, schema):
@@ -43,13 +50,14 @@ def ask_json(model, prompt, *, schema, usage_log, usage, records_dir, name, imag
     (records_dir / f"{name}.prompt.txt").write_text(prompt, encoding="utf-8")
     with usage_log.timed(model=model.describe(), attempt=1, **usage) as record:
         reply = model.chat(SYSTEM, prompt, images=images, schema=schema, think=think_for(think, images))
-        record.update(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, images=len(images))
+        record.update(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, images=len(images),
+                      thinking_tokens=reply.thinking_tokens)
         raw = dict(reply.raw)
         raw.pop("context", None)
         write_json(records_dir / f"{name}.reply.json", raw)
         answer = None
         if not reply.finished:
-            errors = ["the answer was cut off before it finished"]
+            errors = [STOP_MESSAGES.get(reply.stop_reason, "the answer was cut off before it finished")]
         else:
             try:
                 answer = reply.json()

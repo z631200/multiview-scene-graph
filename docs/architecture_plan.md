@@ -123,7 +123,7 @@ scene_graph/
 
 configs/
 ├── scenes/                 scene_list.yaml（場景清單與分組）
-├── models/                 * 各模型的連線與生成設定（gemma4_e4b.yaml）
+├── models/                 * 各模型的連線與生成設定（qwen3_8_27b.yaml、gemma4_e4b.yaml）
 ├── stages/                 * s03_ground_truth.yaml（父物件規則）、s06_score.yaml（3% 門檻、同義詞）
 └── plans/                  pilot.yaml、main.yaml、score_only.yaml …
 

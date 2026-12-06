@@ -25,11 +25,11 @@ def main(argv=None):
     parser.add_argument("--n", type=int, required=True, help="Use the first N ordered views")
     parser.add_argument("--ref", default="v1", help="Reference view (default: v1)")
     parser.add_argument("--camera", choices=("on", "off"), default="on", help="Give camera positions (default: on)")
-    parser.add_argument("--model", default="gemma4_e4b", help="Merge model: name in configs/models/ or a path")
+    parser.add_argument("--model", default="qwen3_8_27b", help="Merge model: name in configs/models/ or a path")
     parser.add_argument("--describe-model", help="Model whose s04 descriptions to read (default: --model)")
     parser.add_argument("--order-id", default="greedy")
-    parser.add_argument("--think", choices=("auto", "on", "off"), default="auto",
-                        help="auto: reasoning mode only for text-only requests")
+    parser.add_argument("--think", choices=("auto", "on", "off"), default="on",
+                        help="on: reasoning mode for every request (level and token limit from the model config)")
     parser.add_argument("--output-root", type=Path, default=RUNS)
     args = parser.parse_args(argv)
     try:

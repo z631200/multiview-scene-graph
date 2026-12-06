@@ -36,7 +36,7 @@ class UsageLog:
         """Measure wall-clock time; the record is written even when the block fails."""
         record = dict(stage=stage, scene=scene, task=task, method=method, model=model,
                       condition=condition or {}, attempt=attempt, started_at=now(),
-                      input_tokens=None, output_tokens=None, images=0, cost_usd=None,
+                      input_tokens=None, output_tokens=None, thinking_tokens=None, images=0, cost_usd=None,
                       shared_with=[], status="ok", note=None)
         start = time.perf_counter()
         try:

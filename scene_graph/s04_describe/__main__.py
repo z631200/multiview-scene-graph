@@ -1,4 +1,4 @@
-"""python3 -m scene_graph.s04_describe --experiment EXP --scene FloorPlan1 [--views v1 v2] [--model gemma4_e4b]
+"""python3 -m scene_graph.s04_describe --experiment EXP --scene FloorPlan1 [--views v1 v2] [--model qwen3_8_27b]
 
 Views that already have an output folder are skipped, so a run can be repeated to fill gaps.
 """
@@ -21,10 +21,10 @@ def main(argv=None):
     parser.add_argument("--experiment", required=True)
     parser.add_argument("--scene", required=True)
     parser.add_argument("--views", nargs="+", help="Default: every ordered view")
-    parser.add_argument("--model", default="gemma4_e4b", help="Name in configs/models/ or a config path")
+    parser.add_argument("--model", default="qwen3_8_27b", help="Name in configs/models/ or a config path")
     parser.add_argument("--order-id", default="greedy")
-    parser.add_argument("--think", choices=("auto", "on", "off"), default="auto",
-                        help="auto: no reasoning mode for image description")
+    parser.add_argument("--think", choices=("auto", "on", "off"), default="on",
+                        help="on: reasoning mode for every request (level and token limit from the model config)")
     parser.add_argument("--output-root", type=Path, default=RUNS)
     args = parser.parse_args(argv)
     try:

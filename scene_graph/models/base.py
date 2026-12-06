@@ -3,9 +3,11 @@
 A model config (configs/models/<name>.yaml) names the provider and its settings:
 
     provider: ollama
-    name: gemma4:e4b
+    name: qwen3.8:27b
     url: http://localhost:11434
-    options: {temperature: 0.2, seed: 42, num_ctx: 32768, num_predict: 8192}
+    think_level: low
+    think_token_limit: 2048
+    options: {temperature: 0.2, seed: 42, num_ctx: 32768, num_predict: 16384}
 """
 
 from dataclasses import dataclass, field
@@ -30,6 +32,8 @@ class ModelReply:
     output_tokens: int | None = None
     finished: bool = True
     raw: dict = field(default_factory=dict)
+    thinking_tokens: int | None = None
+    stop_reason: str = "stop"  # stop, length (output limit), thinking_limit, incomplete
 
     def json(self):
         try:
