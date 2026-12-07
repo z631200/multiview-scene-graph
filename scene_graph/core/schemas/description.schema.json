@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "description/v1",
+  "title": "One view described by a vision-language model in two requests",
+  "description": "Object list (request 1) plus the single-view graph (request 2) for one photo. Ids are numbered by the program in the order the model listed them: objects v<view>_o<k>, relations v<view>_r<k>. Relation ends are kept as the model wrote them.",
+  "type": "object",
+  "required": ["schema", "scene", "view", "model", "input_size", "objects", "relations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "description/v1"},
+    "scene": {"type": "string", "minLength": 1},
+    "view": {"type": "string", "pattern": "^v[1-8]$"},
+    "model": {
+      "type": "object",
+      "required": ["name", "version", "settings"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "version": {"type": ["string", "null"], "description": "Exact model version or digest when available."},
+        "settings": {"type": "object", "description": "Generation settings such as temperature and seed."}
+      }
+    },
+    "input_size": {
+      "type": "object",
+      "required": ["width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      }
+    },
+    "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}}
+  },
+  "$defs": {
+    "object": {
+      "type": "object",
+      "required": ["id", "category", "color", "parts", "horizontal", "distance", "occlusion", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^v[1-8]_o[1-9][0-9]*$"},
+        "category": {"type": "string"},
+        "color": {"type": "string", "description": "Empty when no color can be seen."},
+        "parts": {"type": "string", "description": "Recognizable parts: shape, counts or markings. Empty when none."},
+        "horizontal": {"enum": ["left", "center", "right"]},
+        "distance": {"enum": ["near", "middle", "far"]},
+        "occlusion": {"type": "string", "description": "What hides the object, or empty when it is fully visible."},
+        "description": {"type": "string"}
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["id", "subject", "relation", "object", "certainty", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^v[1-8]_r[1-9][0-9]*$"},
+        "subject": {"type": "string"},
+        "relation": {"enum": ["on", "inside", "image_left_of", "closer_to_camera"]},
+        "object": {"type": "string"},
+        "certainty": {"enum": ["confirmed", "tentative"]},
+        "evidence": {"type": "string"}
+      }
+    }
+  }
+}

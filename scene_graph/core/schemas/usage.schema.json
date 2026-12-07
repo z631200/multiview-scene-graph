@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "usage/v1",
+  "title": "One cost record (one line of usage.jsonl)",
+  "description": "One model call or one timed step. Token fields are null when not applicable, for example pure geometry.",
+  "type": "object",
+  "required": ["schema", "stage", "scene", "task", "method", "model", "condition", "attempt",
+               "started_at", "finished_at", "wall_seconds", "input_tokens", "output_tokens",
+               "images", "cost_usd", "shared_with", "status", "note"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "usage/v1"},
+    "stage": {"type": "string", "pattern": "^s0[1-8]_[a-z_]+$"},
+    "scene": {"type": "string", "minLength": 1},
+    "task": {"type": "string", "minLength": 1, "description": "Step name, for example describe, match_objects, merge_relations, answer."},
+    "method": {"type": ["string", "null"]},
+    "model": {
+      "type": ["object", "null"],
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "version": {"type": ["string", "null"]}
+      }
+    },
+    "condition": {
+      "type": "object",
+      "description": "Experimental condition, for example view, n, reference_view, camera.",
+      "additionalProperties": {"type": ["string", "integer", "boolean", "null"]}
+    },
+    "attempt": {"type": "integer", "minimum": 1, "description": "1 for the first try; retries count up."},
+    "started_at": {"type": "string", "minLength": 1},
+    "finished_at": {"type": "string", "minLength": 1},
+    "wall_seconds": {"type": "number", "minimum": 0},
+    "input_tokens": {"type": ["integer", "null"], "minimum": 0},
+    "output_tokens": {"type": ["integer", "null"], "minimum": 0, "description": "All generated tokens, reasoning included."},
+    "thinking_tokens": {"type": ["integer", "null"], "minimum": 0, "description": "Reasoning tokens (streamed chunks), when known."},
+    "images": {"type": "integer", "minimum": 0},
+    "cost_usd": {"type": ["number", "null"], "minimum": 0},
+    "shared_with": {"type": "array", "items": {"type": "string"}, "description": "Other conditions that reuse this output, so batch totals count it once."},
+    "status": {"enum": ["ok", "failed"]},
+    "note": {"type": ["string", "null"]},
+    "reused_from": {"type": ["string", "null"], "description": "Experiment this call was made in, when its output was copied into this experiment."},
+    "hardware": {"type": ["string", "null"]},
+    "concurrency": {"type": ["integer", "null"], "minimum": 1}
+  }
+}

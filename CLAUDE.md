@@ -1,0 +1,7 @@
+- 從專案根目錄以 `python3 -m` 執行所有命令。
+- 拍攝批次 `outputs/ai2thor/<批次>/` 建立後不再改動；實驗以 `python3 -m scene_graph.run` 寫入 `outputs/experiments/<實驗>/`，資料夾時間用台灣時間 `YYMMDD_HHmm`。
+- 既有輸出不覆寫：新實驗建立新資料夾，中斷的實驗用 `--resume` 接續；沿用其他實驗的輸出用 `--reuse` 複製並記錄來源。
+- 舊流程（`gt`、`reasoning` 等）：拍攝後保持 `basic/` 不變，GT 輸出寫入 `gt/<gt_id>/`，使用新的 `--output-dir`。
+- 保持原 Colab 範例原始檔位元組一致。
+- 結束碼 `2` 表示仍有人工待辦，結果已輸出。
+- 測試使用 `python3 -m unittest discover -s tests -v`。

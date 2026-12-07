@@ -1,0 +1,40 @@
+# Scoring rules (實驗步驟 §6). Fixed before formal scoring.
+
+# Left/right is unscorable when two horizontal positions differ by less than this
+# fraction of the image width.
+min_horizontal_gap: 0.03
+
+# Simulator object type -> other names a model may use. Names are compared in lower
+# case without spaces, hyphens or a trailing plural "s". Each type also matches its
+# own name (CounterTop matches "counter top"). One name maps to one type only.
+synonyms:
+  ButterKnife: [butter knife, table knife]
+  Cabinet: [cupboard, kitchen cabinet, wall cabinet, cabinet door]
+  CoffeeMachine: [coffee maker, espresso machine]
+  CounterTop: [counter, kitchen counter, worktop, kitchen island, island]
+  CreditCard: [card]
+  DishSponge: [sponge]
+  Drawer: [kitchen drawer]
+  Faucet: [tap, kitchen faucet]
+  Fridge: [refrigerator]
+  GarbageCan: [trash can, trash bin, bin, garbage bin, waste bin]
+  HousePlant: [plant, potted plant]
+  Kettle: [teapot, tea kettle]
+  LightSwitch: [switch, light switch]
+  Microwave: [microwave oven]
+  Mug: [coffee mug]
+  Pan: [frying pan, skillet]
+  PaperTowelRoll: [paper towel, paper towels, paper towel roll]
+  PepperShaker: [pepper, pepper grinder]
+  Pot: [cooking pot, saucepan]
+  SaltShaker: [salt, salt grinder]
+  Shelf: [shelves]
+  ShelvingUnit: [shelving, bookshelf, shelf unit]
+  Sink: [kitchen sink]
+  SoapBottle: [soap, dish soap, soap dispenser]
+  Statue: [figurine, sculpture]
+  Stool: [bar stool, chair]
+  StoveBurner: [burner, stove, stovetop, cooktop]
+  StoveKnob: [knob, stove knob]
+  Vase: [flower vase]
+  WineBottle: [wine]

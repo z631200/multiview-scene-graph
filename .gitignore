@@ -15,7 +15,9 @@ __pycache__/
 /data/runs/*
 !/data/runs/sample/
 
-# Old commands must not accidentally add regenerated legacy output.
+# Capture batches and experiments (scene_graph pipeline); generated, never versioned.
 /outputs/
+# Output of the old commands, moved aside.
+/old_data/outputs/
 /colab/scene_output/
 *.egg-info/

@@ -396,7 +396,7 @@ def main(argv=None):
         return 1
     except (OSError, RuntimeError, ValueError) as exc:
         print(f'Capture failed: {exc}', file=sys.stderr)
-        print('For Linux display/driver errors see docs/local_capture.md. '
+        print('For Linux display/driver errors see old_docs/local_capture.md. '
               'Unity logs: ~/.ai2thor/log/unity.log or '
               '~/.config/unity3d/Allen Institute for Artificial Intelligence/AI2-THOR/Player.log',
               file=sys.stderr)

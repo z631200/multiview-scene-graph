@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "score/v1",
+  "title": "One prediction graph scored against one truth graph",
+  "type": "object",
+  "required": ["schema", "scene", "step", "truth", "prediction", "object_matches", "unmatched_predictions",
+               "unmatched_truth", "review_tasks", "objects", "relations", "relation_records"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "score/v1"},
+    "scene": {"type": "string", "minLength": 1},
+    "step": {"enum": ["single_view", "full"], "description": "single_view: against visible truth; full: against full truth."},
+    "truth": {
+      "type": "object",
+      "required": ["path", "graph_kind", "reference_view"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string"},
+        "graph_kind": {"enum": ["visible_truth", "full_truth"]},
+        "reference_view": {"type": "string", "pattern": "^v[1-8]$"}
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "required": ["path", "graph_kind", "method", "model", "n", "input_views"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string"},
+        "graph_kind": {"enum": ["visible_prediction", "full_prediction"]},
+        "method": {"type": "string"},
+        "model": {"type": "string"},
+        "n": {"type": "integer", "minimum": 1, "maximum": 8},
+        "input_views": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "object_matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["prediction", "truth", "rule", "score"],
+        "additionalProperties": false,
+        "properties": {
+          "prediction": {"type": "string"},
+          "truth": {"type": "string"},
+          "rule": {"enum": ["single_candidate", "position_score"]},
+          "score": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "unmatched_predictions": {"type": "array", "items": {"type": "string"}},
+    "unmatched_truth": {"type": "array", "items": {"type": "string"}},
+    "review_tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "objects", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "objects": {"type": "array", "items": {"type": "string"}},
+          "reason": {"type": "string"}
+        }
+      }
+    },
+    "objects": {"$ref": "#/$defs/counts"},
+    "relations": {
+      "type": "object",
+      "description": "confirmed: confirmed edges only (main result); all: confirmed plus tentative. *_conditional: only truth items whose two objects were matched.",
+      "required": ["confirmed", "all", "confirmed_conditional", "all_conditional"],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(confirmed|all)(_conditional)?$": {
+          "type": "object",
+          "required": ["on", "inside", "image_left_of", "closer_to_camera"],
+          "additionalProperties": false,
+          "properties": {
+            "on": {"$ref": "#/$defs/counts"},
+            "inside": {"$ref": "#/$defs/counts"},
+            "image_left_of": {"$ref": "#/$defs/counts"},
+            "closer_to_camera": {"$ref": "#/$defs/counts"}
+          }
+        }
+      }
+    },
+    "relation_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["relation", "result", "prediction_edge", "truth_source", "truth_target", "certainty", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "relation": {"enum": ["on", "inside", "image_left_of", "closer_to_camera"]},
+          "result": {"enum": ["hit", "false_positive", "false_negative", "unscorable"]},
+          "prediction_edge": {"type": ["string", "null"]},
+          "truth_source": {"type": ["string", "null"]},
+          "truth_target": {"type": ["string", "null"]},
+          "certainty": {"enum": ["confirmed", "tentative", null]},
+          "reason": {"type": ["string", "null"]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "required": ["hits", "false_positives", "false_negatives", "unscorable", "precision", "recall", "f1"],
+      "additionalProperties": false,
+      "properties": {
+        "hits": {"type": "integer", "minimum": 0},
+        "false_positives": {"type": "integer", "minimum": 0},
+        "false_negatives": {"type": "integer", "minimum": 0},
+        "unscorable": {"type": "integer", "minimum": 0},
+        "precision": {"type": ["number", "null"]},
+        "recall": {"type": ["number", "null"]},
+        "f1": {"type": ["number", "null"]}
+      }
+    }
+  }
+}

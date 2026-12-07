@@ -1,0 +1,11 @@
+# Ollama gemma4:e4b, used for every model call in the minimal FloorPlan1 experiment.
+provider: ollama
+name: gemma4:e4b
+url: http://localhost:11434
+timeout: 900
+keep_alive: 10m
+options:
+  temperature: 0.2
+  seed: 42
+  num_ctx: 32768
+  num_predict: 8192
