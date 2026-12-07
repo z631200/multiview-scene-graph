@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-10-21T16:14:50.549982+00:00",
+  "status": "complete",
+  "scene_dir": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\colab\\scene_output\\20261021T030626_636386Z",
+  "input_hashes": {
+    "views.json": "182347e1979f44e2fd9a7c298e4b44e103c5f481d849c290676ffe239a3eff95",
+    "view_01.png": "c1391c259a7b765db749153959d5aa2e2c228048b6c9d2610ec8cbc50ffa2760",
+    "view_02.png": "d52076d6ae3932146a31686b26fcf9ce83c9833e57754e1cc649de604cb9cab0",
+    "view_03.png": "d005e4cfe332cfb07a7eb21eedd15dabb25b938c5863ca4d1d26e481916abe88",
+    "view_04.png": "30b017d4a6b8159391c55e29278c72b11bfa9af6ea7eff0ea45d9ecbee1570ae"
+  },
+  "config": {
+    "model": "gemma4:e4b",
+    "ollama_url": "http://localhost:11434",
+    "thinking": "on",
+    "options": {
+      "temperature": 0.2,
+      "seed": 42,
+      "num_ctx": 32768,
+      "num_predict": 8192
+    },
+    "verification_budget": 4,
+    "source_hashes": {
+      "scene_prompts.py": "23bb25c659c1da9b45ec7b5e9b68ddc83093936dc036ee525431272e5395639d",
+      "scene_validation.py": "a8c17308ade81b7eab8067f885bbce84f37cd402a35006a97b35ae8b2f1165ab",
+      "run_scene_graph.py": "01aec81b7c9b2fbc9000290838d65898e9d24739cfb65e24d7c8121b47db06fb",
+      "ollama_client.py": "bb58cb87dadb556c857f002616a44d2ad4600e364ac586eee9b50e5b349ac840"
+    }
+  },
+  "completed": {
+    "view_1": {
+      "path": "observations/view_1.md",
+      "sha256": "b7fcec6b0fd8a2fdf9f643c04b806c56de312c019fdb5f612a911a28d7d92125",
+      "reused_from": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\outputs\\20261021T160321_305877Z"
+    },
+    "view_2": {
+      "path": "observations/view_2.md",
+      "sha256": "cf882ac20f9b836b98f451521ed102d7be3cbb595cbc97b1d316964b6a855f5d",
+      "reused_from": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\outputs\\20261021T160321_305877Z"
+    },
+    "view_3": {
+      "path": "observations/view_3.md",
+      "sha256": "e6bc3cced291740229c6176708d756941a7579705cd2a36ac8ae7c1c38fd1944",
+      "reused_from": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\outputs\\20261021T160321_305877Z"
+    },
+    "view_4": {
+      "path": "observations/view_4.md",
+      "sha256": "7dfe956967cddfe2c55a7b1ee7f50dbe73fdd04b21967ffede9b1482928b71f2",
+      "reused_from": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\outputs\\20261021T160321_305877Z"
+    },
+    "correspondence": {
+      "path": "correspondence.md",
+      "sha256": "5fd88eee6d7344da1086d63006b95092435c368eae1939fbacecdbb441761443",
+      "reused_from": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\outputs\\20261021T160321_305877Z"
+    },
+    "scene_graph": {
+      "path": "scene_graph.md",
+      "sha256": "cee44b1e7b2e02e40086c1cc8bbd6a8cd5451c6c2901c85437e256743a5b1cba"
+    }
+  },
+  "attempts": [
+    {
+      "task": "scene_graph",
+      "number": 1,
+      "started_at": "2026-10-21T16:14:56.684523+00:00",
+      "status": "valid",
+      "prompt_sha256": "761a9a3cccf82a8701096ca9c0ea59694e254ee00dab7f743f9b23f038f4787f",
+      "finished_at": "2026-10-21T16:15:08.157643+00:00",
+      "usage": {
+        "total_duration": 9454041700,
+        "load_duration": 3128300,
+        "prompt_eval_count": 9893,
+        "prompt_eval_duration": 1354890000,
+        "eval_count": 2470,
+        "eval_duration": 8018792000
+      },
+      "done_reason": "stop",
+      "raw_sha256": "cee44b1e7b2e02e40086c1cc8bbd6a8cd5451c6c2901c85437e256743a5b1cba"
+    }
+  ],
+  "forked_from": {
+    "directory": "D:\\NSYSU\\AI_LAB\\ai2thor_benchmark\\outputs\\20261021T160321_305877Z",
+    "manifest_sha256": "eb7b116feee5e847fcb7e32b45a2eabb940407d64ace49aaa53e58efcb6f898f",
+    "source_hashes": {
+      "scene_prompts.py": "e59ab54f83fd657f52b83c4de110486dd535b5bb80e0db3bee5b7a8934cc2862",
+      "scene_validation.py": "20a4c43fc028e1e2cc03f807a12156b737cc152bc7163f31be4dd9df3163708a",
+      "run_scene_graph.py": "acd71b0a5d9276e695df6034fb5ede9ab96c04848bb9f7f1de1525183d9f06b6",
+      "ollama_client.py": "bb58cb87dadb556c857f002616a44d2ad4600e364ac586eee9b50e5b349ac840"
+    }
+  },
+  "server": {
+    "version": "0.35.0",
+    "model": "gemma4:e4b",
+    "digest": "dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+    "details": {
+      "parent_model": "gemma4-validation-20260929:e4b-imatrix-attention-q6-q8-draft2",
+      "format": "gguf",
+      "family": "gemma4",
+      "families": [
+        "gemma4"
+      ],
+      "parameter_size": "7.5B",
+      "quantization_level": "Q4_K_M"
+    },
+    "capabilities": [
+      "completion",
+      "vision",
+      "audio",
+      "tools",
+      "thinking"
+    ]
+  },
+  "recovery_candidate": {
+    "path": "responses/scene_graph_imported.md",
+    "sha256": "3b32d797443c6a6c22fefbe0324b0c13c1c3c4b83b47152f0c39713bf7f0b75a",
+    "source_attempt": 6
+  },
+  "updated_at": "2026-10-21T16:17:27.860655+00:00"
+}
