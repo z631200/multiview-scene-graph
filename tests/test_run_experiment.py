@@ -123,15 +123,17 @@ class RunnerTests(unittest.TestCase):
         self.assertNotEqual(manifest["name"], again["name"])
 
     def test_single_stage_command_uses_the_experiment(self):
-        from scene_graph.run.single import run_single
+        from scene_graph.s02_view_order.__main__ import main
 
         name = self.full[0]["name"]
         with contextlib.redirect_stdout(io.StringIO()) as printed:
-            code = run_single("s02", name, root=self.experiments)
+            code = main(["--experiment", name], root=self.experiments, captures=self.captures)
         self.assertEqual(code, 0)
         self.assertIn("s02 Tiny: skipped", printed.getvalue())
+        manifest = experiment.load_experiment(name, self.experiments)
+        self.assertTrue(manifest["runs"][-1]["single_stage"])
         with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(run_single("s02", "261206_0000-s02--capture-none", root=self.experiments), 1)
+            self.assertEqual(main(["--experiment", "261206_0000-s02--capture-none"], root=self.experiments), 1)
 
 
 if __name__ == "__main__":

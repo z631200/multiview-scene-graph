@@ -6,7 +6,9 @@
 ## 1. 設計原則
 
 1. **一個模組＝一個實驗階段**。模組之間不互相 import 程式碼，只透過磁碟上的資料檔交接。
-   只要輸入檔存在（上游產生、手寫或測試假資料皆可），任何模組都能單獨執行。
+   只要輸入檔存在（上游產生、手寫或測試假資料皆可），任何模組都能單獨執行：
+   用路徑指定輸入與新的 `--output-dir`，或用 `--experiment` 在既有實驗內執行。
+   依賴方向固定為 `run → 各模組 → core、models`；模組不 import 執行器或其他模組，測試會檢查。
 2. **資料都有固定格式**。每類資料有 JSON Schema，模組讀入與寫出時都要驗證。
    方法換掉時只要輸出格式不變，下游模組不需修改。
 3. **同一階段的不同做法用註冊表管理**。例如融合方法在設定檔指定名稱即可切換。
@@ -56,7 +58,9 @@ scene_graph/
 ├── core/
 │   ├── schemas/            * 各類資料的 JSON Schema 與跨欄位檢查
 │   ├── storage.py          * 依實驗條件決定路徑、台灣時間命名；不覆寫、原子寫入、記錄雜湊
-│   ├── experiment.py       * 拍攝批次與實驗資料夾：命名、manifest、模組選擇、沿用複製
+│   ├── experiment.py       * 拍攝批次與實驗資料夾：命名、manifest、模組選擇、沿用複製、RunContext
+│   ├── stage_cli.py        * 各模組指令共用：路徑模式與 --experiment 模式、結束碼
+│   ├── summary.py          * 由 manifest 與 usage.jsonl 彙整 run_summary.md
 │   ├── manifest.py         * 每份輸出附 manifest：輸入、設定、程式版本、狀態
 │   ├── scene_files.py      * 依共同格式讀取各階段輸出（模組間不互相 import）
 │   ├── relations.py        * 四種關係與 prompt 共用的定義文字
@@ -77,16 +81,19 @@ scene_graph/
 │   └── __main__.py         *
 ├── s02_view_order/
 │   ├── greedy_order.py     * 依新增可見物件數排序，輸出覆蓋比例與可見視角
+│   ├── stage.py            * 寫入模組資料夾（已有輸出就略過）；experiment_step 從實驗推出路徑
 │   └── __main__.py         *
 ├── s03_ground_truth/
 │   ├── relation_rules.py   * on/inside 父物件類型規則
 │   ├── measurements.py     * 左右、遠近量值與左中右、近中遠分區
 │   ├── truth_graphs.py     * 可視物件真值、全物件真值
 │   ├── build.py            *
+│   ├── stage.py            * 寫入模組資料夾（已有輸出就略過）；experiment_step 從實驗推出路徑
 │   └── __main__.py         *
 ├── s04_describe/
 │   ├── prompts.py          *
 │   ├── describe.py         * 兩次呼叫：物件清單、單視角圖
+│   ├── stage.py            * 寫入模組資料夾（已有輸出就略過）；experiment_step 從實驗推出路徑
 │   └── __main__.py         *
 ├── s05_merge/
 │   ├── base.py             * MergeContext、MergeMethod 與共用檢查
@@ -97,6 +104,7 @@ scene_graph/
 │   ├── text_anchor.py
 │   ├── image_oracle_model.py
 │   ├── image_3d_yeo.py
+│   ├── stage.py            * 寫入模組資料夾（已有輸出就略過）；experiment_step 從實驗推出路徑
 │   └── __main__.py         *
 ├── s06_score/
 │   ├── object_match.py     * 物件一對一配對
@@ -106,6 +114,7 @@ scene_graph/
 │   ├── closure.py          遞移補全
 │   ├── compare.py          補回、遺失、新增誤報
 │   ├── error_trace.py      錯誤來源追查
+│   ├── stage.py            * 寫入模組資料夾（已有輸出就略過）；experiment_step 從實驗推出路徑
 │   └── __main__.py         *
 ├── s07_questions/
 │   ├── build_bank.py
@@ -114,14 +123,14 @@ scene_graph/
 │   └── __main__.py
 ├── s08_report/
 │   ├── tables.py           * 品質與成本彙整表
+│   ├── report.py           * 由分數資料夾與成本紀錄寫出報表
+│   ├── stage.py            * 實驗內：彙整所有場景到 08_report/<時間>/
 │   ├── coverage.py
 │   ├── plateau.py
 │   └── __main__.py         *
 └── run/
     ├── __main__.py         * python3 -m scene_graph.run：一次指令建立一個實驗資料夾並依序執行
-    ├── stages.py           * 在實驗資料夾內執行一個模組；已有輸出就略過（可接續）
-    ├── single.py           * 各模組自己的指令：在既有實驗內執行單一模組
-    └── summary.py          * 由 manifest 與 usage.jsonl 彙整 run_summary.md
+    └── stages.py           * 各模組 experiment_step 的對照表與執行順序
 
 configs/
 ├── scene_sets/             場景範圍清單：<名稱>.yaml（scenes: [...]），名稱即批次的場景範圍
@@ -305,14 +314,34 @@ outputs/
 ```sh
 python3 -m scene_graph.s01_capture import --source <舊 basic 資料夾> --time 261105_2003
 python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1
-python3 -m scene_graph.run --stages s05 --capture 261105_2003-FloorPlan1     --reuse 261204_0023-full--capture-261105_2003-FloorPlan1 --merge image_direct:4
+python3 -m scene_graph.run --stages s05 --capture 261105_2003-FloorPlan1 --reuse 261204_0023-full--capture-261105_2003-FloorPlan1 --merge image_direct:4
 python3 -m scene_graph.run --resume <實驗資料夾名稱>
 ```
 
 主要參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
 `--merge text_basic:2,3,4 image_direct:4`、`--scenes`（場景或場景範圍）。
 
-除錯時可在既有實驗內單獨執行一個模組，使用實驗儲存的設定：
+### 單獨執行一個模組
+
+每個模組都有兩種執行方式。
+
+**用路徑**：不需要實驗資料夾，輸入是上游的輸出資料夾，結果寫到新的 `--output-dir`（已存在就拒絕）。
+`--output-dir` 對應實驗裡的模組資料夾，內部結構相同（例如 s05 寫到 `<output-dir>/<method>/<model>/camera-on/n4_ref-v1/`）。
+s04、s05 的呼叫紀錄預設寫到 `<output-dir>/usage.jsonl`，可用 `--usage-log` 指定。
+
+```sh
+python3 -m scene_graph.s01_capture import --source <舊 basic 資料夾> --output-dir C
+python3 -m scene_graph.s02_view_order --capture C --output-dir O
+python3 -m scene_graph.s03_ground_truth --capture C --view-order O --output-dir T
+python3 -m scene_graph.s04_describe --capture C --view-order O --model qwen3_8_27b --output-dir D
+python3 -m scene_graph.s05_merge --capture C --view-order O --model qwen3_8_27b --describe-dir D/qwen3.8_27b --merge text_basic:2,3,4 image_direct:4 --output-dir M
+python3 -m scene_graph.s06_score --truth T --step single_view --predictions D/qwen3.8_27b/v1 D/qwen3.8_27b/v2 --output-dir S1
+python3 -m scene_graph.s06_score --truth T --step full --predictions D/qwen3.8_27b/v1 M/text_basic/... --output-dir S2
+python3 -m scene_graph.s08_report --scores S1 S2 --usage-log D/usage.jsonl M/usage.jsonl --output-dir R
+```
+
+**在既有實驗內**：`--experiment <實驗資料夾名稱> [--scene ...]`，路徑與設定都從實驗推出，
+已有的輸出會略過，執行紀錄寫入實驗 manifest，並重建 `run_summary.md`。
 
 ```sh
 python3 -m scene_graph.s05_merge --experiment <實驗資料夾名稱> --merge text_basic:2

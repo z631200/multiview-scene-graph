@@ -20,7 +20,7 @@
 scene_graph/
 ├── core/                      共用：路徑與命名、實驗資料夾、manifest、成本紀錄、格式
 ├── models/                    模型介面與 Ollama 實作
-├── s01_capture/ … s08_report/ 各模組（s07 問答尚未實作）
+├── s01_capture/ … s08_report/ 各模組，可單獨執行（s07 問答尚未實作）
 └── run/                       python3 -m scene_graph.run：建立實驗並依序執行模組
 configs/                       模型（models/）、各模組規則（stages/）、場景範圍（scene_sets/，尚未建立）
 outputs/ai2thor/               拍攝批次
@@ -59,6 +59,15 @@ python3 -m scene_graph.run --resume <實驗資料夾名稱>
 - 其他參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
   `--merge text_basic:2,3,4 image_direct:4`、`--scenes`。
 - 結束碼：`0` 完成、`2` 結果已輸出但有人工待辦、`1` 錯誤。
+
+每個模組也能單獨執行，不需要實驗資料夾：輸入用上游的輸出資料夾，結果寫到新的 `--output-dir`。
+也可以用 `--experiment <實驗>` 在既有實驗內執行，路徑與設定從實驗推出。各模組的參數見
+`python3 -m scene_graph.<模組> --help` 與[新架構規劃](docs/architecture_plan.md)第 8 節。
+
+```sh
+python3 -m scene_graph.s02_view_order --capture outputs/ai2thor/261105_2003-FloorPlan1/FloorPlan1/01_capture --output-dir <新資料夾>
+python3 -m scene_graph.s05_merge --experiment <實驗> --merge text_basic:2
+```
 
 輸出結構（資料夾時間為台灣時間 `YYMMDD_HHmm`，同一分鐘重名加 `_02`）：
 

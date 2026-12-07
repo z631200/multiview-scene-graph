@@ -7,7 +7,7 @@ from scene_graph.core import scene_files
 from scene_graph.core.config import read_config
 from scene_graph.core.manifest import build_manifest, read_manifest, write_manifest
 from scene_graph.core.schemas import validate
-from scene_graph.core.storage import EXPERIMENTS, ROOT, new_output_dir, score_dir, write_json
+from scene_graph.core.storage import ROOT, SCORE_STEPS, condition_dir, new_output_dir, write_json
 from scene_graph.s06_score.metrics import counts
 from scene_graph.s06_score.object_match import match_objects
 from scene_graph.s06_score.relation_check import check_relations, mapped_edges, scope_pairs
@@ -82,15 +82,20 @@ def _shown(path):
     return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
 
 
-def write_scores(step, experiment, truth_dir, prediction_dirs, rules_path=CONFIG_FILE, root=EXPERIMENTS):
+def write_scores(step, truth_dir, prediction_dirs, output_dir, rules_path=CONFIG_FILE):
+    """Score into <output_dir>/<step>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/score.json.
+
+    output_dir is the stage folder: 06_score/ inside an experiment, or --output-dir with paths.
+    """
+    if step not in SCORE_STEPS:
+        raise ValueError(f"step must be one of {SCORE_STEPS}")
     rules = load_rules(rules_path)
     written = []
     for folder, truth_path, score in score_batch(step, truth_dir, prediction_dirs, rules):
         settings = read_manifest(folder).get("settings", {})
         prediction = score["prediction"]
-        output = score_dir(experiment, score["scene"], step, prediction["method"], prediction["model"],
-                           bool(settings.get("camera", False)), prediction["n"],
-                           score["truth"]["reference_view"], root=root)
+        output = condition_dir(Path(output_dir) / step, prediction["method"], prediction["model"],
+                               bool(settings.get("camera", False)), prediction["n"], score["truth"]["reference_view"])
         status = "needs_review" if score["review_tasks"] else "complete"
         with new_output_dir(output) as target:
             write_json(target / SCORE_FILE, score)

@@ -1,24 +1,64 @@
-"""python3 -m scene_graph.s05_merge --experiment <experiment folder name> [--merge text_basic:2 image_direct:4]
+"""Stage 5: merge the first N views into one graph. One request each, never repeated.
 
-Stage 5: merge the first N views into one graph, with the experiment's model settings.
-Default conditions: the experiment's --merge setting. Methods: text_basic (needs s04
-descriptions) and image_direct. One request each, never repeated; existing outputs are skipped.
+    python3 -m scene_graph.s05_merge --capture <01_capture> --view-order <02_view_order> --model qwen3_8_27b
+        --merge text_basic:2,3 image_direct:4 --output-dir <new folder>
+        [--describe-dir <s04 output>/<model>] [--ref v1] [--camera on] [--think on] [--usage-log FILE]
+    python3 -m scene_graph.s05_merge --experiment <experiment folder name> [--merge text_basic:2 image_direct:4]
+
+Methods: text_basic (needs the s04 descriptions in --describe-dir, the folder holding v1/, v2/ ...)
+and image_direct. With paths, each condition goes to
+<output-dir>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/ and the calls to <output-dir>/usage.jsonl.
+Inside an experiment its settings are used (default conditions: its --merge) and outputs already there are skipped.
 """
 
 import argparse
+from pathlib import Path
 
-from scene_graph.run.single import add_arguments, run_single
-from scene_graph.run.stages import merge_conditions
+from scene_graph.core import stage_cli
+from scene_graph.core.storage import CAPTURES, EXPERIMENTS
+from scene_graph.core.usage_log import UsageLog
+from scene_graph.s05_merge.stage import experiment_step, merge_conditions, merge_views
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s05_merge",
-                                     description="Stage 5: merge the first N views into one graph.")
-    add_arguments(parser)
+def build_parser():
+    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s05_merge", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--capture", type=Path, help="01_capture folder")
+    parser.add_argument("--view-order", type=Path, help="02_view_order folder (s02 output)")
+    parser.add_argument("--describe-dir", type=Path, help="s04 descriptions: the folder holding v1/, v2/ ...")
+    parser.add_argument("--model", help="Merge model: a name in configs/models/ or a YAML path")
     parser.add_argument("--merge", nargs="+", help="Conditions, e.g. text_basic:2,3 image_direct:4")
+    parser.add_argument("--ref", default="v1", help="Reference view (default v1)")
+    parser.add_argument("--camera", choices=("on", "off"), default="on", help="Give camera positions")
+    parser.add_argument("--think", choices=("auto", "on", "off"), default="on")
+    parser.add_argument("--usage-log", type=Path, help="Default: <output-dir>/usage.jsonl")
+    parser.add_argument("--output-dir", type=Path, help="New folder for the condition folders")
+    stage_cli.add_experiment_arguments(parser)
+    return parser
+
+
+def main(argv=None, root=EXPERIMENTS, captures=CAPTURES, model_loader=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
-    conditions = merge_conditions(args.merge) if args.merge else None
-    return run_single("s05", args.experiment, args.scene, conditions=conditions)
+    try:
+        conditions = merge_conditions(args.merge) if args.merge else None
+    except ValueError as exc:
+        parser.error(str(exc))
+    if stage_cli.check_mode(parser, args, ["capture", "view_order", "model", "merge"],
+                            ["describe_dir", "usage_log"]) == "experiment":
+        return stage_cli.run_in_experiment("s05", experiment_step, args.experiment, args.scene, root=root,
+                                           captures=captures, model_loader=model_loader, conditions=conditions)
+
+    def work():
+        if model_loader is None:
+            from scene_graph.models import load_model as loader
+        else:
+            loader = model_loader
+        return merge_views(capture_dir=args.capture, order_dir=args.view_order, conditions=conditions,
+                           model=loader(args.model), output_dir=args.output_dir, describe_dir=args.describe_dir,
+                           reference_view=args.ref, camera=args.camera == "on", think=args.think,
+                           usage_log=UsageLog(args.usage_log or args.output_dir / "usage.jsonl"))
+    return stage_cli.run_paths("s05", work)
 
 
 if __name__ == "__main__":

@@ -20,12 +20,12 @@ import argparse
 from pathlib import Path
 import sys
 
-from scene_graph.core.experiment import (copy_reused, create_experiment, load_batch, load_experiment, parse_stages,
-                                         reused_stages, save_experiment, scene_set)
+from scene_graph.core.experiment import (DEFAULT_SETTINGS, RunContext, copy_reused, create_experiment, load_batch,
+                                         load_experiment, parse_stages, reused_stages, save_experiment, scene_set)
 from scene_graph.core.storage import CAPTURES, EXPERIMENTS, experiment_dir, taiwan_now
+from scene_graph.core.summary import write_summary
 from scene_graph.models import ModelError, load_model
-from scene_graph.run.stages import DEFAULT_SETTINGS, RunContext, run_stage
-from scene_graph.run.summary import write_summary
+from scene_graph.run.stages import run_stage
 
 
 def _scenes(requested, batch_scenes):

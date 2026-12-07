@@ -138,6 +138,16 @@ def run_scene_dir(experiment, scene, root=EXPERIMENTS):
     return experiment_dir(experiment, root) / safe_name(scene)
 
 
+def stage_dir(experiment, scene, stage, root=EXPERIMENTS):
+    """A scene's folder for one stage, e.g. stage s05_merge -> <scene>/05_merge."""
+    return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS[stage]
+
+
+def condition_dir(base, method, model, camera, n, reference_view):
+    """<base>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>, as in 05_merge and 06_score/<step>."""
+    return Path(base).joinpath(*condition_parts(method, model, camera, n, reference_view))
+
+
 def view_order_dir(experiment, scene, root=EXPERIMENTS):
     return run_scene_dir(experiment, scene, root) / STAGE_FOLDERS["s02_view_order"]
 

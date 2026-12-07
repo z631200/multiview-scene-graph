@@ -110,7 +110,8 @@ class PipelineTests(unittest.TestCase):
 
     def test_scores_and_report(self):
         singles = [self.describe_root / v for v in ("v1", "v2", "v3")]
-        written = write_scores("single_view", "exp", self.truth_dir, singles, root=self.runs)
+        scores = storage.stage_dir("exp", "Tiny", "s06_score", root=self.runs)
+        written = write_scores("single_view", self.truth_dir, singles, scores)
         by_view = {score["truth"]["reference_view"]: score for _, score, _ in written}
         v1 = by_view["v1"]
         self.assertEqual((v1["objects"]["hits"], v1["unmatched_truth"]), (3, ["Cabinet|1"]))
@@ -120,11 +121,11 @@ class PipelineTests(unittest.TestCase):
         reasons = [r["reason"] for r in by_view["v3"]["relation_records"] if r["result"] == "false_positive"]
         self.assertIn("end object not matched", reasons)  # the edge to v3_o9
         full_inputs = [self.describe_root / "v1"] + [output for output, _, _ in self.merges.values()]
-        written = write_scores("full", "exp", self.truth_dir, full_inputs, root=self.runs)
+        written = write_scores("full", self.truth_dir, full_inputs, scores)
         by_method = {(s["prediction"]["method"], s["prediction"]["n"]): s for _, s, _ in written}
         self.assertNotIn("Bowl|1", by_method["describe", 1]["unmatched_truth"])
         self.assertEqual(by_method["describe", 1]["relations"]["confirmed"]["on"]["false_negatives"], 0)
-        rows = build_rows(load_scores("exp", self.runs), self.log.read())
+        rows = build_rows(load_scores([scores]), self.log.read())
         self.assertEqual(len(rows), 3 + 4)
         text_row = next(r for r in rows if r["method"] == "text_basic" and r["n"] == 3)
         self.assertEqual(text_row["calls"], 3 * 2 + 2)  # two requests per description, two merge requests

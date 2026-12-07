@@ -11,6 +11,7 @@ calls are copied too, marked with reused_from, so per-condition cost stays compl
 batch total of this experiment leaves them out.
 """
 
+from dataclasses import dataclass, field
 import shutil
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from scene_graph.core.config import read_config
 from scene_graph.core.storage import (CAPTURES, EXPERIMENTS, ROOT, STAGE_FOLDERS, capture_batch_dir,
                                       capture_batch_name, check_stamp, experiment_dir, experiment_name,
                                       parse_experiment_name, read_json, run_scene_dir, safe_name, stamp,
-                                      taiwan_now, unique_name, usage_log_path, write_json)
+                                      taiwan_now, unique_name, usage_log_path, write_json, capture_dir)
 
 BATCH_SCHEMA = "capture_batch/v1"
 EXPERIMENT_SCHEMA = "experiment/v1"
@@ -179,3 +180,53 @@ __all__ = ["BATCH_SCHEMA", "EXPERIMENT_SCHEMA", "FULL", "NEEDS", "NOT_IMPLEMENTE
            "capture_dir_for", "copy_reused", "create_experiment", "load_batch", "load_experiment",
            "new_capture_batch", "parse_experiment_name", "parse_stages", "reused_stages", "save_experiment",
            "scene_set", "stage_kind", "write_batch_manifest"]
+
+
+# Running stages inside an experiment
+
+DEFAULT_SETTINGS = dict(model="qwen3_8_27b", describe_model=None, think="on", camera=True, reference_view="v1",
+                        merge=["text_basic:2,3,4", "image_direct:4"])
+
+
+@dataclass
+class RunContext:
+    """What a stage needs to run inside an experiment: its manifest, folders, settings and models.
+
+    Each stage's experiment_step(ctx, scene, ...) turns this into the stage's own input and output paths.
+    """
+    manifest: dict
+    root: Path = EXPERIMENTS
+    captures: Path = CAPTURES
+    model_loader: object = None
+    _models: dict = field(default_factory=dict)
+
+    @property
+    def name(self):
+        return self.manifest["name"]
+
+    @property
+    def settings(self):
+        return {**DEFAULT_SETTINGS, **self.manifest["settings"]}
+
+    @property
+    def log(self):
+        from scene_graph.core.usage_log import UsageLog
+
+        return UsageLog(usage_log_path(self.name, self.root))
+
+    def capture(self, scene):
+        return capture_dir(self.manifest["capture_batch"], scene, self.captures)
+
+    def model(self, key, prepare=True):
+        """key: 'model' (merge model) or 'describe_model' (defaults to the merge model)."""
+        config = self.settings[key] or self.settings["model"]
+        if config not in self._models:
+            loader = self.model_loader
+            if loader is None:
+                from scene_graph.models import load_model as loader
+            self._models[config] = [loader(config), False]
+        model, ready = self._models[config]
+        if prepare and not ready:
+            model.prepare()
+            self._models[config][1] = True
+        return model
