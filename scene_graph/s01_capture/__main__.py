@@ -7,17 +7,16 @@ Without --output-dir it makes a capture batch outputs/ai2thor/<time>-<scope>/<sc
 with a batch manifest.json; with --output-dir it writes one 01_capture folder there, outside any batch.
 """
 
-import argparse
 from pathlib import Path
 import sys
 
+from scene_graph.core.stage_cli import new_parser
 from scene_graph.core.storage import CAPTURES, capture_batch_dir
 from scene_graph.s01_capture.import_old import import_batch, import_capture
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s01_capture", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = new_parser("python3 -m scene_graph.s01_capture", __doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     old = commands.add_parser("import", help="Import an old capture-v2 folder.")
     old.add_argument("--source", type=Path, required=True, help="Old folder containing views.json")

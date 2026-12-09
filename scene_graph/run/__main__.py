@@ -12,7 +12,8 @@ and runs the chosen stages for every scene of the capture batch.
     --resume EXPERIMENT   continue an experiment with its stored settings; finished outputs are kept
 
 Stages that include s01 import an old capture-v2 folder (--import-source) into a new capture batch.
-Exit code 0: done; 2: results written but manual review tasks remain; 1: a stage stopped with an error.
+Exit code 0: done; 2: results written but manual review tasks remain; 1: a stage stopped with an error
+or the arguments were wrong.
 Build failures of model answers do not stop the run; they are counted in run_summary.md.
 """
 
@@ -22,6 +23,7 @@ import sys
 
 from scene_graph.core.experiment import (DEFAULT_SETTINGS, RunContext, copy_reused, create_experiment, load_batch,
                                          load_experiment, parse_stages, reused_stages, save_experiment, scene_set)
+from scene_graph.core.stage_cli import StageArgumentParser
 from scene_graph.core.storage import CAPTURES, EXPERIMENTS, experiment_dir, taiwan_now
 from scene_graph.core.summary import write_summary
 from scene_graph.models import ModelError, load_model
@@ -97,8 +99,8 @@ def execute(manifest, *, root=EXPERIMENTS, captures=CAPTURES, model_loader=load_
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.run", description=__doc__.split("\n\n")[1],
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = StageArgumentParser(prog="python3 -m scene_graph.run", description=__doc__.split("\n\n")[1],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stages", help="full, s05, s03_to_05 or s03_05")
     parser.add_argument("--capture", help="Capture batch under outputs/ai2thor/, e.g. 261105_2003-FloorPlan1")
     parser.add_argument("--scenes", nargs="+", help="Scenes or scene sets (configs/scene_sets/); default: all")

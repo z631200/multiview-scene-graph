@@ -5,9 +5,11 @@ Each stage runs in one of two ways:
 - with --experiment NAME: the paths come from an experiment folder made by python3 -m scene_graph.run,
   its stored settings are used, outputs that already exist are skipped and run_summary.md is rebuilt.
 
-Exit code 0: done; 2: results written but manual review tasks remain; 1: an error stopped the stage.
+Exit code 0: done; 2: results written but manual review tasks remain; 1: an error stopped the stage,
+including a usage error (argparse would exit with 2, which this project keeps for review tasks).
 """
 
+import argparse
 from pathlib import Path
 import sys
 
@@ -15,6 +17,20 @@ from scene_graph.core.experiment import RunContext, load_experiment, save_experi
 from scene_graph.core.storage import CAPTURES, EXPERIMENTS, OutputExistsError, taiwan_now
 
 ERRORS = (OSError, ValueError, KeyError)
+USAGE_ERROR = 1
+
+
+class StageArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser whose usage errors exit with 1, so exit code 2 only ever means review tasks remain."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(USAGE_ERROR, f"{self.prog}: error: {message}\n")
+
+
+def new_parser(prog, description):
+    return StageArgumentParser(prog=prog, description=description,
+                               formatter_class=argparse.RawDescriptionHelpFormatter)
 
 
 def add_experiment_arguments(parser):

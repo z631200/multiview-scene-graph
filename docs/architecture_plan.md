@@ -147,7 +147,11 @@ legacy/                     原 Colab notebook，保持位元組一致
 
 ## 5. 各模組規格
 
+本節是完整規劃，部分內容尚未實作：已實作的檔案見第 4 節標 `*` 者，目前的操作方式見[模組操作指南](module_guide.md)。
+
 ### 5.1 `s01_capture`
+
+> 目前只實作匯入舊流程的 capture-v2 資料（`import_old.py`）；以下的場景清單與八方位拍攝尚未實作，拍攝仍用 `scene_capture`。
 
 - 讀 `configs/scenes/scene_list.yaml`：廚房、客廳、臥室各 30 間，依場景編號分為
   train / val / test = 20 / 5 / 5（三類合計 60 / 15 / 15）。同一房間的影像與衍生資料歸入同一組。
@@ -323,29 +327,18 @@ python3 -m scene_graph.run --resume <實驗資料夾名稱>
 
 ### 單獨執行一個模組
 
-每個模組都有兩種執行方式。
+每個模組都有兩種執行方式：
 
-**用路徑**：不需要實驗資料夾，輸入是上游的輸出資料夾，結果寫到新的 `--output-dir`（已存在就拒絕）。
-`--output-dir` 對應實驗裡的模組資料夾，內部結構相同（例如 s05 寫到 `<output-dir>/<method>/<model>/camera-on/n4_ref-v1/`）。
-s04、s05 的呼叫紀錄預設寫到 `<output-dir>/usage.jsonl`，可用 `--usage-log` 指定。
-
-```sh
-python3 -m scene_graph.s01_capture import --source <舊 basic 資料夾> --output-dir C
-python3 -m scene_graph.s02_view_order --capture C --output-dir O
-python3 -m scene_graph.s03_ground_truth --capture C --view-order O --output-dir T
-python3 -m scene_graph.s04_describe --capture C --view-order O --model qwen3_8_27b --output-dir D
-python3 -m scene_graph.s05_merge --capture C --view-order O --model qwen3_8_27b --describe-dir D/qwen3.8_27b --merge text_basic:2,3,4 image_direct:4 --output-dir M
-python3 -m scene_graph.s06_score --truth T --step single_view --predictions D/qwen3.8_27b/v1 D/qwen3.8_27b/v2 --output-dir S1
-python3 -m scene_graph.s06_score --truth T --step full --predictions D/qwen3.8_27b/v1 M/text_basic/... --output-dir S2
-python3 -m scene_graph.s08_report --scores S1 S2 --usage-log D/usage.jsonl M/usage.jsonl --output-dir R
-```
-
-**在既有實驗內**：`--experiment <實驗資料夾名稱> [--scene ...]`，路徑與設定都從實驗推出，
-已有的輸出會略過，執行紀錄寫入實驗 manifest，並重建 `run_summary.md`。
+- **用路徑**：不需要實驗資料夾，輸入是上游的輸出資料夾，結果寫到新的 `--output-dir`（已存在就拒絕），
+  內部結構和實驗裡對應的模組資料夾相同。
+- **在既有實驗內**：`--experiment <實驗資料夾名稱> [--scene ...]`，路徑與設定從實驗推出，已有的輸出會略過。
 
 ```sh
+python3 -m scene_graph.s02_view_order --capture <01_capture> --output-dir <新資料夾>
 python3 -m scene_graph.s05_merge --experiment <實驗資料夾名稱> --merge text_basic:2
 ```
+
+每個模組的參數、預設值、輸入輸出、結束碼與從 s01 到 s08 的完整範例，見[模組操作指南](module_guide.md)。
 
 ## 9. 測試
 

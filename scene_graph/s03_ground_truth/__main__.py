@@ -6,7 +6,6 @@
 Exit code 2: results were written but manual review tasks remain.
 """
 
-import argparse
 from pathlib import Path
 
 from scene_graph.core import stage_cli
@@ -15,8 +14,7 @@ from scene_graph.s03_ground_truth.stage import build_truth_folder, experiment_st
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s03_ground_truth", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = stage_cli.new_parser("python3 -m scene_graph.s03_ground_truth", __doc__)
     parser.add_argument("--capture", type=Path, help="01_capture folder")
     parser.add_argument("--view-order", type=Path, help="02_view_order folder (s02 output)")
     parser.add_argument("--output-dir", type=Path, help="New folder for visible/ and full/")

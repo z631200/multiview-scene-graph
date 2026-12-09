@@ -12,7 +12,6 @@ s05 graph. Scores go to <output-dir>/<step>/<method>/<model>/camera-<on|off>/n<k
 Exit code 2: scores were written but matching ties need review.
 """
 
-import argparse
 from pathlib import Path
 
 from scene_graph.core import stage_cli
@@ -21,8 +20,7 @@ from scene_graph.s06_score.stage import experiment_step, score_step
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s06_score", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = stage_cli.new_parser("python3 -m scene_graph.s06_score", __doc__)
     parser.add_argument("--truth", type=Path, help="03_ground_truth folder (s03 output)")
     parser.add_argument("--step", choices=SCORE_STEPS, help="single_view or full")
     parser.add_argument("--predictions", type=Path, nargs="+", help="Folders holding graph.json (s04 or s05 output)")

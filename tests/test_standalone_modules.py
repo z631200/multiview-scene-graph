@@ -90,12 +90,25 @@ class StandaloneTests(unittest.TestCase):
 
     def test_existing_output_and_mixed_modes_are_refused(self):
         p = {k: str(v) for k, v in self.paths.items()}
-        with self.assertRaises(SystemExit):
-            quiet(s02, ["--capture", p["capture"], "--output-dir", p["order"]])
-        with self.assertRaises(SystemExit):
-            quiet(s02, ["--experiment", "x", "--capture", p["capture"]])
-        with self.assertRaises(SystemExit):
-            quiet(s04, ["--capture", p["capture"], "--output-dir", p["order"] + "_new"])  # no view order, no model
+        # usage errors exit with 1: exit code 2 is kept for "results written, review tasks remain"
+        for command, argv in ((s02, ["--capture", p["capture"], "--output-dir", p["order"]]),
+                              (s02, ["--experiment", "x", "--capture", p["capture"]]),
+                              (s04, ["--capture", p["capture"], "--output-dir", p["order"] + "_new"]),
+                              (s06, ["--truth", p["truth"], "--step", "everything"]),
+                              (s01, ["import"])):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit) as raised:
+                quiet(command, argv)
+            self.assertEqual(raised.exception.code, 1)
+        with self.assertRaises(SystemExit) as raised:
+            quiet(s02, ["--help"])
+        self.assertEqual(raised.exception.code, 0)
+
+    def test_runner_usage_error_exits_with_one(self):
+        from scene_graph.run.__main__ import main as run
+
+        with self.assertRaises(SystemExit) as raised:
+            quiet(run, [])
+        self.assertEqual(raised.exception.code, 1)
 
     def test_build_failure_is_written_not_raised(self):
         manifest = json.loads((self.paths["describe"] / "fake-vlm/v1/manifest.json").read_text(encoding="utf-8"))

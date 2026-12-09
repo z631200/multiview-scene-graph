@@ -8,7 +8,6 @@ With paths, each view goes to <output-dir>/<model>/<view>/ and the calls to <out
 (or --usage-log). Inside an experiment its model settings are used and views already there are skipped.
 """
 
-import argparse
 from pathlib import Path
 
 from scene_graph.core import stage_cli
@@ -18,8 +17,7 @@ from scene_graph.s04_describe.stage import describe_views, experiment_step
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s04_describe", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = stage_cli.new_parser("python3 -m scene_graph.s04_describe", __doc__)
     parser.add_argument("--capture", type=Path, help="01_capture folder")
     parser.add_argument("--view-order", type=Path, help="02_view_order folder (s02 output)")
     parser.add_argument("--model", help="Model config: a name in configs/models/ or a YAML path")

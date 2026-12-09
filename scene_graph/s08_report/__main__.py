@@ -8,7 +8,6 @@ usage logs (the s04 and s05 usage.jsonl files), and is left empty without them. 
 experiment the report covers every scene and goes to 08_report/<time>/.
 """
 
-import argparse
 from pathlib import Path
 
 from scene_graph.core import stage_cli
@@ -18,8 +17,7 @@ from scene_graph.s08_report.stage import experiment_step
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s08_report", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = stage_cli.new_parser("python3 -m scene_graph.s08_report", __doc__)
     parser.add_argument("--scores", type=Path, nargs="+", help="Folders holding score.json files (s06 output)")
     parser.add_argument("--usage-log", type=Path, nargs="+", default=[], help="usage.jsonl files of s04 and s05")
     parser.add_argument("--title", help="Report title (default: the output folder name)")

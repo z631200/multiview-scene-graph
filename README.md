@@ -7,6 +7,7 @@
 
 - [新架構規劃](docs/architecture_plan.md)：模組、目錄、資料存放與執行方式。
 - [最小實驗](docs/minimal_experiment.md)：FloorPlan1 的條件、規則與指令。
+- [模組操作指南](docs/module_guide.md)：單獨執行每個模組的參數、輸入輸出與範例。
 - [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點模組或箭頭查看輸入、方法與輸出。
 - 舊程式文件暫存於 `old_docs/`：[操作指南](old_docs/operation_guide.md)、[架構與遷移](old_docs/architecture.md)、
   [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、
@@ -61,8 +62,8 @@ python3 -m scene_graph.run --resume <實驗資料夾名稱>
 - 結束碼：`0` 完成、`2` 結果已輸出但有人工待辦、`1` 錯誤。
 
 每個模組也能單獨執行，不需要實驗資料夾：輸入用上游的輸出資料夾，結果寫到新的 `--output-dir`。
-也可以用 `--experiment <實驗>` 在既有實驗內執行，路徑與設定從實驗推出。各模組的參數見
-`python3 -m scene_graph.<模組> --help` 與[新架構規劃](docs/architecture_plan.md)第 8 節。
+也可以用 `--experiment <實驗>` 在既有實驗內執行，路徑與設定從實驗推出。
+每個模組的參數、輸入輸出、結束碼與完整範例見[模組操作指南](docs/module_guide.md)。
 
 ```sh
 python3 -m scene_graph.s02_view_order --capture outputs/ai2thor/261105_2003-FloorPlan1/FloorPlan1/01_capture --output-dir <新資料夾>

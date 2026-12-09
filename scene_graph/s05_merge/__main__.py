@@ -11,7 +11,6 @@ and image_direct. With paths, each condition goes to
 Inside an experiment its settings are used (default conditions: its --merge) and outputs already there are skipped.
 """
 
-import argparse
 from pathlib import Path
 
 from scene_graph.core import stage_cli
@@ -21,8 +20,7 @@ from scene_graph.s05_merge.stage import experiment_step, merge_conditions, merge
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="python3 -m scene_graph.s05_merge", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = stage_cli.new_parser("python3 -m scene_graph.s05_merge", __doc__)
     parser.add_argument("--capture", type=Path, help="01_capture folder")
     parser.add_argument("--view-order", type=Path, help="02_view_order folder (s02 output)")
     parser.add_argument("--describe-dir", type=Path, help="s04 descriptions: the folder holding v1/, v2/ ...")
