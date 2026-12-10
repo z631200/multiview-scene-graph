@@ -351,6 +351,7 @@ const NODES = {
     ],
     method: [
       "**① 列物件** `describe_objects`：只給照片，要模型盡可能列出所有物件；程式依序編號 `v1_o1, v1_o2…`",
+      "**物件列表** `--object-list`（預設 `ai2thor`）：① 的 category 只能用 `configs/object_lists/ai2thor.yaml` 的 125 個 AI2-THOR 類型，`image_direct` 相同；`off` 為自由命名。本頁範例是加入此選項前的自由命名紀錄",
       "**② 建關係** `describe_relations`：照片＋編好號的物件清單，寫出 on、inside、image_left_of、closer_to_camera；程式編號 `v1_r1…`",
       "每個請求只問一次：不重問、不修正答案、不限制可填的 id",
       "模型的錯誤原樣保留，例如關係指向清單中沒有的物件",

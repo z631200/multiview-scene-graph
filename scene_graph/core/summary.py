@@ -26,6 +26,17 @@ def _manifests(folder, stage, scenes):
     return sorted(p for scene in scenes for p in folder.glob(PATTERNS[stage].format(scene=scene)))
 
 
+def _object_lists(manifests, method=None):
+    """'ai2thor（125 類）' / '關' for the stage manifests that used the object-list setting."""
+    used = set()
+    for m in manifests:
+        value = m["settings"].get("object_list", "off")
+        if value is None or (method and m["method"] != method):
+            continue
+        used.add("關" if value == "off" else f"{value['name']}（{value['types']} 類）")
+    return "、".join(sorted(used))
+
+
 def _settings_text(stage, settings, manifests):
     read = [read_json(p) for p in manifests]
     versions = sorted({m["settings"].get("prompt_version") for m in read if m["settings"].get("prompt_version")})
@@ -38,7 +49,8 @@ def _settings_text(stage, settings, manifests):
         return "容器規則 `configs/stages/s03_ground_truth.yaml`"
     if stage == "s04":
         models = sorted({m["settings"]["model"]["name"] for m in read}) or [describer]
-        return f"描述模型 {', '.join(models)}；推理 {settings.get('think')}{version}"
+        lists = _object_lists(read) or "—"
+        return f"描述模型 {', '.join(models)}；推理 {settings.get('think')}；物件列表 {lists}{version}"
     if stage == "s05":
         methods = {}
         for m in read:
@@ -49,7 +61,9 @@ def _settings_text(stage, settings, manifests):
                              if m["settings"].get("describe_dir")}) or ["—（只用圖片）"]
         return (f"描述模型 {', '.join(describers)}；融合模型 {', '.join(mergers)}；{text or '—'}；"
                 f"參考視角 {settings.get('reference_view')}；"
-                f"相機資訊 {'開' if settings.get('camera') else '關'}{version}")
+                f"相機資訊 {'開' if settings.get('camera') else '關'}"
+                f"{'；image_direct 物件列表 ' + lists if (lists := _object_lists(read, 'image_direct')) else ''}"
+                f"{version}")
     if stage == "s06":
         steps = sorted({m["settings"]["step"] for m in read})
         return f"{'、'.join(steps) or '—'}；規則 `configs/stages/s06_score.yaml`"

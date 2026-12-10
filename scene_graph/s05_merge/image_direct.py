@@ -1,7 +1,9 @@
 """image_direct: give the first N photos to one VLM request and ask for the full graph directly.
 
-The answer is used as given; only repeated object ids make the build fail."""
+The answer is used as given; only repeated object ids make the build fail. With an object list
+(--object-list) the prompt shows it and the format only accepts categories from it."""
 
+from scene_graph.core.object_list import restrict_categories
 from scene_graph.core.registry import register
 from scene_graph.core.relations import DEFINITIONS
 from scene_graph.models.json_call import duplicate_ids
@@ -24,6 +26,16 @@ OUTPUT_FORMAT = {
 }
 
 
+FREE_CATEGORY = '   - category: a short common noun such as "mug", "cabinet" or "counter top"'
+LIST_CATEGORY = """   - category: one name from this object type list, written exactly as listed:
+     {types}
+     Leave out objects that match none of these names."""
+
+
+def category_text(object_list):
+    return FREE_CATEGORY if object_list is None else LIST_CATEGORY.format(types=object_list.prompt_text())
+
+
 def images_text(context):
     return "\n".join(f"- Image {index} is view {view}" for index, view in enumerate(context.inputs, 1))
 
@@ -31,6 +43,7 @@ def images_text(context):
 @register("merge", "image_direct")
 class ImageDirect(MergeMethod):
     name = "image_direct"
+    uses_object_list = True
 
     def prompt(self, context):
         return f"""The attached photos show the same room from different positions, in this order:
@@ -41,7 +54,7 @@ class ImageDirect(MergeMethod):
 Build one scene graph of the room as seen from reference view {context.reference_view}.
 1. List every physical object once, even if several photos show it. For each give:
    - id: g1, g2, ...
-   - category: a short common noun such as "mug", "cabinet" or "counter top"
+{category_text(context.object_list)}
    - color and parts: visible color and recognizable parts, or ""
    - seen_in: each view that shows it, with its image position (left, center or right third)
      and distance (near, middle or far) in that photo
@@ -50,7 +63,8 @@ Build one scene graph of the room as seen from reference view {context.reference
 {RELATION_RULES}"""
 
     def run(self, context):
-        answer = context.ask("image_merge", self.prompt(context), schema=OUTPUT_FORMAT,
+        answer = context.ask("image_merge", self.prompt(context),
+                             schema=restrict_categories(OUTPUT_FORMAT, context.object_list),
                              check=lambda answer: duplicate_ids(answer["objects"], "global id"),
                              images=[context.image(view) for view in context.inputs])
         nodes = [dict(id=o["id"], category=o["category"], attributes=dict(color=o["color"], parts=o["parts"]),

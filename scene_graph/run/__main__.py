@@ -10,6 +10,8 @@ and runs the chosen stages for every scene of the capture batch.
     --reuse EXPERIMENT    copy the outputs this run needs but does not make (for example s02 and s04
                           for --stages s05) from an experiment of the same capture batch
     --resume EXPERIMENT   continue an experiment with its stored settings; finished outputs are kept
+    --object-list off     let s04 and image_direct name objects freely (default: categories must come
+                          from configs/object_lists/ai2thor.yaml)
 
 Stages that include s01 import an old capture-v2 folder (--import-source) into a new capture batch.
 Exit code 0: done; 2: results written but manual review tasks remain; 1: a stage stopped with an error
@@ -21,8 +23,10 @@ import argparse
 from pathlib import Path
 import sys
 
-from scene_graph.core.experiment import (DEFAULT_SETTINGS, RunContext, copy_reused, create_experiment, load_batch,
-                                         load_experiment, parse_stages, reused_stages, save_experiment, scene_set)
+from scene_graph.core.experiment import (DEFAULT_SETTINGS, RunContext, check_reuse, copy_reused, create_experiment,
+                                         load_batch, load_experiment, parse_stages, reused_stages, save_experiment,
+                                         scene_set)
+from scene_graph.core.object_list import load_object_list
 from scene_graph.core.stage_cli import StageArgumentParser
 from scene_graph.core.storage import CAPTURES, EXPERIMENTS, experiment_dir, taiwan_now
 from scene_graph.core.summary import write_summary
@@ -58,8 +62,12 @@ def start(args, root=EXPERIMENTS, captures=CAPTURES):
     reuse = reused_stages(stages)
     if reuse and not args.reuse:
         raise ValueError(f"These stages need outputs of {', '.join(reuse)}; give --reuse <experiment>")
+    load_object_list(args.object_list)  # a wrong name stops here, before the experiment folder is made
     settings = dict(model=args.model, describe_model=args.describe_model, think=args.think,
-                    camera=args.camera == "on", reference_view=args.ref, merge=args.merge)
+                    camera=args.camera == "on", reference_view=args.ref, merge=args.merge,
+                    object_list=args.object_list)
+    if reuse:
+        check_reuse(args.reuse, batch, settings, reuse, root)  # before the experiment folder is made
     name = create_experiment(stages, batch, scenes, settings, time=args.time, root=root)
     manifest = load_experiment(name, root)
     if reuse:
@@ -113,6 +121,9 @@ def build_parser():
     parser.add_argument("--ref", default=DEFAULT_SETTINGS["reference_view"], help="Reference view")
     parser.add_argument("--merge", nargs="+", default=DEFAULT_SETTINGS["merge"],
                         help="s05 conditions, e.g. text_basic:2,3,4 image_direct:4")
+    parser.add_argument("--object-list", default=DEFAULT_SETTINGS["object_list"],
+                        help="Object types the categories must come from (s04, image_direct): a name in "
+                             "configs/object_lists/, a YAML path, or off (default ai2thor)")
     parser.add_argument("--import-source", type=Path, help="Old capture-v2 folder, for stages with s01")
     parser.add_argument("--scope", help="Capture batch scope name for s01 (default: the scene name)")
     parser.add_argument("--time", help="Folder time instead of now, e.g. 261105_2003")

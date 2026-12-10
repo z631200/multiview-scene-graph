@@ -4,18 +4,22 @@
    <view>_o1, <view>_o2, ... in the order the model listed them.
 2. relations: the same photo plus that numbered list; write the visible-object scene graph
    using those ids. The program numbers relations <view>_r1, <view>_r2, ...
+
+With an object list (--object-list), request 1 shows the list and its format only accepts
+categories from it; objects that match no name are left out.
 """
 
 from string import Template
 
+from scene_graph.core.object_list import restrict_categories
 from scene_graph.core.relations import DEFINITIONS, RELATIONS
 
 OBJECTS = Template("""This photo is view $view of a room. Describe it on its own.
 
 List every object you can recognize, as many as you can: furniture, appliances, fixtures and
 small items. Give similar objects separate entries (two chairs are two entries).
-For each object give:
-- category: a short common noun such as "mug", "cabinet" or "counter top"; no colors or adjectives
+${category_rule}For each object give:
+$category_field
 - color: main visible color, or "" if unclear
 - parts: recognizable parts, shapes, counts or markings that tell it apart, or ""
 - horizontal: where it is in the image: left, center or right third
@@ -38,8 +42,23 @@ Leave out relations you cannot judge. Here the reference image is this photo and
 reference camera is this camera.""")
 
 
-def objects_prompt(view):
-    return OBJECTS.substitute(view=view)
+FREE_CATEGORY = '- category: a short common noun such as "mug", "cabinet" or "counter top"; no colors or adjectives'
+LIST_CATEGORY = "- category: one name from the object type list, written exactly as listed"
+LIST_RULE = """Object types you may use (the category must be one of these names):
+$types
+Only list objects whose type is one of these names; leave out objects that match none of them."""
+
+
+def category_lines(object_list):
+    """(rule, field) for the category: free naming, or a name from the object list."""
+    if object_list is None:
+        return "", FREE_CATEGORY
+    return Template(LIST_RULE).substitute(types=object_list.prompt_text()) + "\n", LIST_CATEGORY
+
+
+def objects_prompt(view, object_list=None):
+    rule, field = category_lines(object_list)
+    return OBJECTS.substitute(view=view, category_rule=rule, category_field=field)
 
 
 def object_lines(objects):
@@ -67,6 +86,10 @@ OBJECTS_FORMAT = {
                 "description": {"type": "string"}}}},
     },
 }
+
+def objects_format(object_list=None):
+    return restrict_categories(OBJECTS_FORMAT, object_list)
+
 
 RELATIONS_FORMAT = {
     "type": "object",

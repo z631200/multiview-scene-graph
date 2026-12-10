@@ -135,6 +135,7 @@ scene_graph/
 configs/
 ├── scene_sets/             場景範圍清單：<名稱>.yaml（scenes: [...]），名稱即批次的場景範圍
 ├── models/                 * 各模型的連線與生成設定（qwen3_8_27b.yaml、gemma4_e4b.yaml）
+├── object_lists/           * 看圖列物件時可用的類別：ai2thor.yaml（125 個 AI2-THOR 類型，--object-list）
 ├── stages/                 * s03_ground_truth.yaml（父物件規則）、s06_score.yaml（3% 門檻、同義詞）
 └── plans/                  pilot.yaml、main.yaml、score_only.yaml …
 
@@ -323,7 +324,8 @@ python3 -m scene_graph.run --resume <實驗資料夾名稱>
 ```
 
 主要參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
-`--merge text_basic:2,3,4 image_direct:4`、`--scenes`（場景或場景範圍）。
+`--merge text_basic:2,3,4 image_direct:4`、`--scenes`（場景或場景範圍）、
+`--object-list ai2thor|off`（看圖列物件時的類別列表，預設 `ai2thor`）。
 
 ### 單獨執行一個模組
 

@@ -59,6 +59,9 @@ python3 -m scene_graph.run --resume <實驗資料夾名稱>
 - 本次不執行但需要的模組輸出，用 `--reuse <實驗>` 從同一拍攝批次的實驗複製，來源記在 manifest。
 - 其他參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
   `--merge text_basic:2,3,4 image_direct:4`、`--scenes`。
+- `--object-list`：s04 與 `image_direct` 看圖列物件時，`category` 只能用
+  `configs/object_lists/ai2thor.yaml` 的 125 個 AI2-THOR 類型（預設）；`--object-list off` 讓模型自由命名。
+  詳見[模組操作指南](docs/module_guide.md#物件類型列表---object-list)。
 - 結束碼：`0` 完成、`2` 結果已輸出但有人工待辦、`1` 錯誤。
 
 每個模組也能單獨執行，不需要實驗資料夾：輸入用上游的輸出資料夾，結果寫到新的 `--output-dir`。

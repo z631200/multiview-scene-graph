@@ -70,9 +70,9 @@ def write_old_capture(folder):
 
 
 DESCRIPTIONS = {
-    "v1": [("apple", "left", "near"), ("mug", "right", "middle"), ("counter top", "center", "middle")],
-    "v2": [("sink", "left", "middle"), ("counter top", "center", "middle")],
-    "v3": [("apple", "center", "near"), ("counter top", "center", "middle")],
+    "v1": [("apple", "left", "near"), ("mug", "right", "middle"), ("countertop", "center", "middle")],
+    "v2": [("sink", "left", "middle"), ("countertop", "center", "middle")],
+    "v3": [("apple", "center", "near"), ("countertop", "center", "middle")],
 }
 
 
@@ -102,13 +102,13 @@ class FakeModel(ChatModel):
             ids = {c.strip(): i for i, c in re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)}
             relations = []
             if "apple" in ids:
-                relations.append(dict(subject=ids["apple"], relation="on", object=ids["counter top"],
+                relations.append(dict(subject=ids["apple"], relation="on", object=ids["countertop"],
                                       certainty="confirmed", evidence="rests on it"))
             if "mug" in ids:
                 relations.append(dict(subject=ids["apple"], relation="image_left_of", object=ids["mug"],
                                       certainty="confirmed", evidence="left"))
             if view == "v3":
-                relations.append(dict(subject="v3_o9", relation="on", object=ids["counter top"],
+                relations.append(dict(subject="v3_o9", relation="on", object=ids["countertop"],
                                       certainty="confirmed", evidence="an object it never listed"))
             return _reply(dict(relations=relations))
         if "same physical object seen from different views" in prompt:
@@ -121,8 +121,8 @@ class FakeModel(ChatModel):
                             seen_in=[dict(view="v1", horizontal="left", distance="near")]),
                        dict(id="g2", category="mug", color="white", parts="",
                             seen_in=[dict(view="v1", horizontal="right", distance="middle")]),
-                       dict(id="g3", category="counter top", color="gray", parts="", seen_in=[])]
-            return _reply(dict(objects=objects, relations=_relations({"apple": "g1", "mug": "g2", "counter top": "g3"})))
+                       dict(id="g3", category="countertop", color="gray", parts="", seen_in=[])]
+            return _reply(dict(objects=objects, relations=_relations({"apple": "g1", "mug": "g2", "countertop": "g3"})))
         raise AssertionError("Unexpected prompt: " + prompt[:200])
 
 
@@ -135,8 +135,8 @@ def _group(pairs):
 
 def _relations(ids, sources=False):
     relations = []
-    if ids.get("apple") and ids.get("counter top"):
-        relations.append(dict(relation="on", source=ids["apple"], target=ids["counter top"], certainty="confirmed",
+    if ids.get("apple") and ids.get("countertop"):
+        relations.append(dict(relation="on", source=ids["apple"], target=ids["countertop"], certainty="confirmed",
                               basis="observed", evidence="rests on it"))
     if ids.get("apple") and ids.get("mug"):
         relations.append(dict(relation="image_left_of", source=ids["apple"], target=ids["mug"],

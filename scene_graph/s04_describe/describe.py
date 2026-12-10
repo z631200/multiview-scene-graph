@@ -9,12 +9,13 @@ from pathlib import Path
 import struct
 
 from scene_graph.core import scene_files
+from scene_graph.core import object_list as object_lists
 from scene_graph.core.manifest import build_manifest, source_version, write_manifest
 from scene_graph.core.schemas import SchemaError, validate
 from scene_graph.core.storage import new_output_dir, write_json
 from scene_graph.models.json_call import ModelError, ModelOutputError, ask_json
 from scene_graph.s04_describe import prompts
-from scene_graph.s04_describe.prompts import OBJECTS_FORMAT, RELATIONS_FORMAT, objects_prompt, relations_prompt
+from scene_graph.s04_describe.prompts import RELATIONS_FORMAT, objects_format, objects_prompt, relations_prompt
 
 METHOD = "describe"
 
@@ -64,8 +65,10 @@ def _png_size(data):
     return struct.unpack(">II", data[16:24])
 
 
-def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log, think="on"):
-    """Return 'complete' or 'failed'. A failed view still gets a folder with an empty graph."""
+def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log, think="on", object_list=None):
+    """Return 'complete' or 'failed'. A failed view still gets a folder with an empty graph.
+
+    object_list: an ObjectList whose names the categories must come from, or None (free naming)."""
     capture = scene_files.load_capture(capture_dir)
     order = scene_files.load_view_order(order_dir)
     record = scene_files.capture_view(capture, scene_files.capture_view_name(order, view))
@@ -79,7 +82,8 @@ def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log,
         usage = lambda task: dict(stage="s04_describe", scene=scene, task=task, method=METHOD,
                                   condition=dict(view=view))
         try:
-            listed = ask_json(model, objects_prompt(view), schema=OBJECTS_FORMAT, images=[image],
+            listed = ask_json(model, objects_prompt(view, object_list), schema=objects_format(object_list),
+                              images=[image],
                               usage_log=usage_log, records_dir=folder / "records", name="describe_objects",
                               think=think, usage=usage("describe_objects"))
             objects = number_objects(view, listed["objects"])
@@ -97,9 +101,11 @@ def describe_view(*, capture_dir, order_dir, view, model, output_dir, usage_log,
         write_manifest(folder, build_manifest(
             "s04_describe", method=METHOD, status=status, error=error,
             inputs={"image": image_path, "capture.json": Path(capture_dir) / scene_files.CAPTURE_FILE,
-                    "view_order.json": Path(order_dir) / scene_files.VIEW_ORDER_FILE},
+                    "view_order.json": Path(order_dir) / scene_files.VIEW_ORDER_FILE,
+                    **({"object_list": object_list.path} if object_list else {})},
             outputs=[scene_files.GRAPH_FILE] + ([scene_files.DESCRIPTION_FILE] if status == "complete" else []),
             settings=dict(view=view, capture_view=record["name"], model=model.describe(),
                           prompt_version=source_version(prompts),
-                          options=model.settings.get("options", {}), think=think, camera=False)))
+                          options=model.settings.get("options", {}), think=think, camera=False,
+                          object_list=object_lists.setting(object_list))))
     return status

@@ -21,8 +21,9 @@ def merge_conditions(specs):
 
 
 def merge_views(*, capture_dir, order_dir, conditions, model, output_dir, usage_log, describe_dir=None,
-                model_part=None, reference_view="v1", camera=True, think="on", prepare=None):
-    """model_part: the model folder name (default: the model's); prepare: called before the first request."""
+                model_part=None, reference_view="v1", camera=True, think="on", prepare=None, object_list=None):
+    """model_part: the model folder name (default: the model's); prepare: called before the first request;
+    object_list: ObjectList for methods that name objects from photos (image_direct), or None."""
     order = scene_files.load_view_order(order_dir)
     scene = order["scene"]
     results, ready = [], False
@@ -40,7 +41,8 @@ def merge_views(*, capture_dir, order_dir, conditions, model, output_dir, usage_
             ready = True
         status, _ = run_merge(method, output, scene=scene, n=n, reference_view=reference_view, inputs=inputs,
                               camera=camera, model=model, think=think, usage_log=usage_log,
-                              capture_dir=capture_dir, order=order, describe_dir=describe_dir)
+                              capture_dir=capture_dir, order=order, describe_dir=describe_dir,
+                              object_list=object_list)
         results.append((label, status))
     return results
 
@@ -56,4 +58,4 @@ def experiment_step(ctx, scene, conditions=None):
         output_dir=stage_dir(ctx.name, scene, "s05_merge", ctx.root), usage_log=ctx.log,
         describe_dir=stage_dir(ctx.name, scene, "s04_describe", ctx.root) / describer.folder_name,
         reference_view=settings["reference_view"], camera=settings["camera"], think=settings["think"],
-        prepare=lambda: ctx.model("model"))
+        prepare=lambda: ctx.model("model"), object_list=ctx.object_list)

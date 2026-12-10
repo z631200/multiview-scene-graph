@@ -6,7 +6,7 @@ A failed build still writes its folder: an empty graph with status failed, score
 from pathlib import Path
 import sys
 
-from scene_graph.core import registry, relations, scene_files
+from scene_graph.core import object_list as object_lists, registry, relations, scene_files
 from scene_graph.core.manifest import build_manifest, source_version, write_manifest
 from scene_graph.core.schemas import SchemaError, validate
 from scene_graph.core.storage import new_output_dir, shown_path, write_json
@@ -31,6 +31,9 @@ def run_merge(method_name, output_dir, **context_args):
             graph = validate("scene_graph", full_graph(context, [], [], status="failed"))
         write_json(folder / scene_files.GRAPH_FILE, graph)
         inputs = {f"image/{v}": context.image_path(v) for v in context.inputs}
+        object_list = context.object_list if method.uses_object_list else None
+        if object_list:
+            inputs["object_list"] = object_list.path
         if method.uses_descriptions:
             paths = {v: Path(context.describe_dir) / v / scene_files.DESCRIPTION_FILE for v in context.inputs}
             inputs.update({f"description/{v}": path for v, path in paths.items() if path.is_file()})
@@ -41,6 +44,7 @@ def run_merge(method_name, output_dir, **context_args):
                           input_views=list(context.inputs), camera=context.camera, model=context.model.describe(),
                           options=context.model.settings.get("options", {}), think=context.think,
                           view_order=order["method"],
+                          object_list=object_lists.setting(object_list) if method.uses_object_list else None,
                           describe_dir=shown_path(context.describe_dir) if method.uses_descriptions else None,
                           prompt_version=source_version(base, relations, sys.modules[type(method).__module__]))))
     return status, graph

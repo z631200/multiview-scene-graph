@@ -16,6 +16,7 @@ import shutil
 from pathlib import Path
 
 from scene_graph.core.config import read_config
+from scene_graph.core.object_list import DEFAULT_OBJECT_LIST, OFF, load_object_list
 from scene_graph.core.storage import (CAPTURES, EXPERIMENTS, ROOT, STAGE_FOLDERS, capture_batch_dir,
                                       capture_batch_name, check_stamp, experiment_dir, experiment_name,
                                       parse_experiment_name, read_json, run_scene_dir, safe_name, stamp,
@@ -136,16 +137,29 @@ def save_experiment(manifest, root=EXPERIMENTS):
     write_json(experiment_dir(manifest["name"], root) / MANIFEST, manifest)
 
 
+def check_reuse(source, capture_batch, settings, stages, root=EXPERIMENTS):
+    """Raise ValueError when experiment `source` cannot supply `stages` for an experiment with these settings:
+    another capture batch, or s04/s05 outputs made with another object list."""
+    if not stages or not (experiment_dir(source, root) / MANIFEST).is_file():
+        return
+    source_manifest = load_experiment(source, root)
+    if source_manifest["capture_batch"] != capture_batch:
+        raise ValueError(f"{source} uses capture batch {source_manifest['capture_batch']}, not {capture_batch}")
+    if {"s04", "s05"} & set(stages):
+        theirs = effective_settings(source_manifest["settings"])["object_list"]
+        ours = effective_settings(settings)["object_list"]
+        if str(theirs) != str(ours):
+            raise ValueError(f"{source} described objects with --object-list {theirs}, this experiment uses "
+                             f"{ours}; give --object-list {theirs} to reuse its outputs")
+
+
 def copy_reused(manifest, source, stages, *, root=EXPERIMENTS, note=None):
     """Copy the stage folders of `stages` for every scene from experiment `source`, with their usage records."""
     from scene_graph.core.usage_log import UsageLog
 
     if not stages:
         return {}
-    source_manifest = load_experiment(source, root) if (experiment_dir(source, root) / MANIFEST).is_file() else None
-    if source_manifest is not None and source_manifest["capture_batch"] != manifest["capture_batch"]:
-        raise ValueError(f"{source} uses capture batch {source_manifest['capture_batch']}, "
-                         f"not {manifest['capture_batch']}")
+    check_reuse(source, manifest["capture_batch"], manifest["settings"], stages, root)
     name, copied = manifest["name"], {}
     for stage in stages:
         folder = STAGE_FOLDERS[STAGE_IDS[stage]]
@@ -177,7 +191,7 @@ def capture_dir_for(manifest, scene, root=CAPTURES):
 
 
 __all__ = ["BATCH_SCHEMA", "EXPERIMENT_SCHEMA", "FULL", "NEEDS", "NOT_IMPLEMENTED", "STAGES", "STAGE_IDS",
-           "capture_dir_for", "copy_reused", "create_experiment", "load_batch", "load_experiment",
+           "capture_dir_for", "check_reuse", "copy_reused", "create_experiment", "load_batch", "load_experiment",
            "new_capture_batch", "parse_experiment_name", "parse_stages", "reused_stages", "save_experiment",
            "scene_set", "stage_kind", "write_batch_manifest"]
 
@@ -185,7 +199,15 @@ __all__ = ["BATCH_SCHEMA", "EXPERIMENT_SCHEMA", "FULL", "NEEDS", "NOT_IMPLEMENTE
 # Running stages inside an experiment
 
 DEFAULT_SETTINGS = dict(model="qwen3_8_27b", describe_model=None, think="on", camera=True, reference_view="v1",
-                        merge=["text_basic:2,3,4", "image_direct:4"])
+                        merge=["text_basic:2,3,4", "image_direct:4"], object_list=DEFAULT_OBJECT_LIST)
+
+
+def effective_settings(settings):
+    """Stored settings over the defaults. Experiments made before --object-list existed ran without a list."""
+    merged = {**DEFAULT_SETTINGS, **settings}
+    if "object_list" not in settings:
+        merged["object_list"] = OFF
+    return merged
 
 
 @dataclass
@@ -199,6 +221,7 @@ class RunContext:
     captures: Path = CAPTURES
     model_loader: object = None
     _models: dict = field(default_factory=dict)
+    _object_lists: dict = field(default_factory=dict)
 
     @property
     def name(self):
@@ -206,7 +229,15 @@ class RunContext:
 
     @property
     def settings(self):
-        return {**DEFAULT_SETTINGS, **self.manifest["settings"]}
+        return effective_settings(self.manifest["settings"])
+
+    @property
+    def object_list(self):
+        """The ObjectList of the experiment's object_list setting, or None when it is off."""
+        value = self.settings["object_list"]
+        if value not in self._object_lists:
+            self._object_lists[value] = load_object_list(value)
+        return self._object_lists[value]
 
     @property
     def log(self):

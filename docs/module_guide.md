@@ -139,6 +139,7 @@ python3 -m scene_graph.s03_ground_truth --experiment <實驗> [--scene FloorPlan
 | `--output-dir` | 是 | | 新資料夾，每個視角寫到 `<output-dir>/<模型資料夾>/<v>/` |
 | `--views` | | 所有視角 | 只描述指定視角，例如 `--views v1 v2` |
 | `--think` | | `on` | 推理模式：`auto`、`on`、`off` |
+| `--object-list` | | `ai2thor` | 物件類型列表：`configs/object_lists/` 中的名稱、YAML 路徑，或 `off`（見[物件類型列表](#物件類型列表---object-list)） |
 | `--usage-log` | | `<output-dir>/usage.jsonl` | 呼叫紀錄寫到哪個檔案 |
 
 ```sh
@@ -150,7 +151,7 @@ python3 -m scene_graph.s04_describe --experiment <實驗> [--scene FloorPlan1] [
   `records/`（每次請求的 prompt 與原始回覆）、`manifest.json`（含提示詞版本）。
 - 每個請求只問一次，不重問、不修正。任一次無法存成圖時該視角記為建圖失敗：`graph.json` 是空圖、
   沒有 `description.json`，`manifest.json` 狀態為 `failed`。
-- 在實驗內執行時，已有輸出的視角會略過，模型與推理設定用實驗儲存的值。
+- 在實驗內執行時，已有輸出的視角會略過，模型、推理與物件列表設定用實驗儲存的值。
 
 ## s05 多視角融合 `s05_merge`
 
@@ -167,6 +168,7 @@ python3 -m scene_graph.s04_describe --experiment <實驗> [--scene FloorPlan1] [
 | `--ref` | | `v1` | 參考視角，必須在前 N 個視角內 |
 | `--camera` | | `on` | 是否提供相機位置：`on`、`off` |
 | `--think` | | `on` | 推理模式 |
+| `--object-list` | | `ai2thor` | 物件類型列表，只用於 `image_direct`；`text_basic` 不看圖，不受影響 |
 | `--usage-log` | | `<output-dir>/usage.jsonl` | 呼叫紀錄寫到哪個檔案 |
 
 ```sh
@@ -237,9 +239,34 @@ python3 -m scene_graph.s08_report --experiment <實驗>
 
 ---
 
+## 物件類型列表 `--object-list`
+
+看圖並列出物件的請求可以附上物件類型列表，限制模型的 `category`：
+
+| 請求 | 受影響 |
+|---|---|
+| s04 `describe_objects`（單張照片列物件） | 是 |
+| s04 `describe_relations`（用已列出的物件寫關係） | 否，物件已有類別 |
+| s05 `image_direct`（多張照片直接建圖） | 是 |
+| s05 `text_basic`（只讀文字描述） | 否 |
+
+- **值**：`ai2thor`（預設，`configs/object_lists/ai2thor.yaml`，125 個 AI2-THOR 物件類型）、
+  其他 YAML 路徑（格式：`name: <名稱>`、`types: [<名稱>, …]`），或 `off`。
+- **開啟時**：提示詞附上整份列表；JSON 輸出格式把 `category` 限定為列表內的名稱（enum），
+  列表外的物件不列出。模型給出列表外的名稱時，該請求記為建圖失敗（與其他格式錯誤相同）。
+- **`off`**：模型自由命名，提示詞與加入此選項前完全相同。
+- **紀錄**：s04 與 `image_direct` 的 `manifest.json` 在 `settings.object_list` 記下列表名稱與類型數
+  （關閉時為 `"off"`），`inputs.object_list` 記下列表檔的雜湊；`run_summary.md` 也會列出。
+- **實驗**：`python3 -m scene_graph.run --object-list off` 建立不用列表的實驗。加入此選項前建立的實驗沒有這個設定，
+  `--resume` 時視為 `off`，與當時的行為一致。
+- **沿用**：`--reuse` 複製 s04 或 s05 輸出時，來源實驗的物件列表設定必須相同，否則不建立實驗並以結束碼 `1` 停止。
+- 列表名稱是小寫、不含空白（例如 `countertop`），評分時的名稱比對方式相同，可直接對到模擬器類型。
+- 修改列表會改變實驗輸入：請另存一個新的列表檔，不要改動已用過的列表。
+
 ## 在實驗內執行的注意事項
 
 - 實驗內只接受 `--experiment`、`--scene`，以及 s04 的 `--views`、s05 的 `--merge`。
-  模型、推理、參考視角、相機等設定一律用實驗儲存的值；`--think`、`--ref`、`--camera` 在這個方式下不起作用。
+  模型、推理、參考視角、相機、物件列表等設定一律用實驗儲存的值；`--think`、`--ref`、`--camera` 在這個方式下不起作用，
+  `--object-list` 則不能和 `--experiment` 一起給。
 - 實驗缺少某個模組需要的輸入時（例如沒有 s02 就跑 s04），會以結束碼 `1` 停止。
 - 要用不同設定重跑，請建立新實驗：`python3 -m scene_graph.run --stages ... --reuse <實驗>`。

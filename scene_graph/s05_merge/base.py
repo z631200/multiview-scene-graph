@@ -27,6 +27,7 @@ class MergeContext:
     describe_dir: Path | None = None
     think: str = "on"
     method: str = ""
+    object_list: object = None  # ObjectList for methods that name objects from photos, or None
     _capture: dict = field(default=None, repr=False)
 
     @property
@@ -74,6 +75,7 @@ class MergeMethod:
 
     name = ""
     uses_descriptions = False
+    uses_object_list = False  # True: categories come from context.object_list when one is given
 
     def run(self, context):
         raise NotImplementedError
