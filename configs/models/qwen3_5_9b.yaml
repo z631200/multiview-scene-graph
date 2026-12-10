@@ -1,0 +1,11 @@
+# Ollama qwen3.5:9b; generation settings match gemma4_e4b.yaml so s04 results compare.
+provider: ollama
+name: qwen3.5:9b
+url: http://localhost:11434
+timeout: 900
+keep_alive: 10m
+options:
+  temperature: 0.2
+  seed: 42
+  num_ctx: 32768
+  num_predict: 8192

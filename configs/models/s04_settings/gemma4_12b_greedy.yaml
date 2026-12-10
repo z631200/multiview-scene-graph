@@ -1,0 +1,11 @@
+# s04 setting B (no thinking, --think off): greedy decoding (temperature 0) as in MMSI-Bench / GT-VLM.
+provider: ollama
+name: gemma4:12b
+url: http://localhost:11434
+timeout: 1800
+keep_alive: 10m
+options:
+  temperature: 0.0
+  seed: 42
+  num_ctx: 40960
+  num_predict: 32768

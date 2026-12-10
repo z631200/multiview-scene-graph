@@ -1,0 +1,16 @@
+# s04 setting A (thinking, --think on): sampling from the Qwen3.5-9B model card, thinking mode, general tasks; seed 44.
+provider: ollama
+name: qwen3.5:9b
+url: http://localhost:11434
+timeout: 1800
+keep_alive: 10m
+options:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 1.5
+  repeat_penalty: 1.0
+  seed: 44
+  num_ctx: 40960
+  num_predict: 32768

@@ -1,0 +1,13 @@
+# s04 setting A (thinking, --think on): sampling from the Gemma 4 model card; seed 44.
+provider: ollama
+name: gemma4:e4b
+url: http://localhost:11434
+timeout: 1800
+keep_alive: 10m
+options:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 64
+  seed: 44
+  num_ctx: 40960
+  num_predict: 32768
