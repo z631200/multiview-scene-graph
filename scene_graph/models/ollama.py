@@ -18,6 +18,9 @@ from urllib.request import Request, urlopen
 from scene_graph.core.registry import register
 from scene_graph.models.base import ChatModel, ModelError, ModelReply
 
+# Ollama aborts a reply that keeps repeating the same tokens with this error text.
+REPEAT_LIMIT = "token repeat limit reached"
+
 
 @register("model", "ollama")
 class OllamaModel(ChatModel):
@@ -108,6 +111,10 @@ class OllamaModel(ChatModel):
                         continue
                     chunk = json.loads(line)
                     if chunk.get("error"):
+                        if REPEAT_LIMIT in str(chunk["error"]):
+                            # Ollama stopped a repeating answer: keep what was generated, as a cut-off reply
+                            stop_reason, last = "repeat_limit", dict(last, error=chunk["error"])
+                            break
                         raise ModelError(f"Ollama error: {chunk['error']}")
                     message = chunk.get("message") or {}
                     if message.get("thinking"):

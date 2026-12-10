@@ -30,6 +30,7 @@ STOP_MESSAGES = {
     "length": "the answer was cut off at the output limit (num_predict)",
     "thinking_limit": "reasoning passed the thinking token limit; the request was stopped",
     "incomplete": "the reply stream ended before the answer finished",
+    "repeat_limit": "Ollama stopped the reply because it kept repeating the same tokens",
 }
 
 

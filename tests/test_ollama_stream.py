@@ -59,6 +59,18 @@ class OllamaStreamTests(unittest.TestCase):
         self.assertFalse(reply.finished)
         self.assertEqual((reply.stop_reason, reply.thinking_tokens), ("thinking_limit", 4))
 
+    def test_repeat_limit_keeps_the_partial_reply(self):
+        chunks = [{"message": {"thinking": "t"}, "done": False}, {"message": {"content": "apple "}, "done": False},
+                  {"error": "prediction aborted, token repeat limit reached"}]
+        _, reply = self.run_chat(self.model(), chunks)
+        self.assertEqual((reply.finished, reply.stop_reason, reply.text), (False, "repeat_limit", "apple "))
+        self.assertEqual(reply.raw["message"]["thinking"], "t")
+        self.assertIn("repeat limit", reply.raw["error"])
+
+    def test_other_stream_errors_still_raise(self):
+        with self.assertRaises(ollama.ModelError):
+            self.run_chat(self.model(), [{"error": "model failed to load"}])
+
     def test_output_limit_is_length(self):
         _, reply = self.run_chat(self.model(), reply_chunks(["t"], ['{"x"'], done_reason="length"))
         self.assertEqual((reply.finished, reply.stop_reason), (False, "length"))
