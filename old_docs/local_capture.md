@@ -1,7 +1,7 @@
 # 本機擷取 AI2-THOR 場景
 
 [scene_capture/local/capture.py](../scene_capture/local/capture.py) 將目前
-[Colab Notebook](../scene_capture/colab/AI2_THOR_Scene_Capture.ipynb) 的拍攝流程移到本機 CLI。
+[Colab Notebook](../scene_graph/m1_ai2thor/AI2_THOR_Scene_Capture.ipynb) 的拍攝流程移到本機 CLI。
 預設 `FloorPlan1`、4 個不同位置、1600×1600、水平朝向房間中央，另外儲存
 `view_00.png` 俯視參考圖與 `viewpoints.png` 位置圖。可選 3 個一般視角。
 可見性仍以每視角至少 1 個 instance mask 像素判定；俯視圖不參與計算。

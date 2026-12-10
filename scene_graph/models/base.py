@@ -7,6 +7,7 @@ A model config (configs/models/<name>.yaml) names the provider and its settings:
     url: http://localhost:11434
     think_level: low
     think_token_limit: 2048
+    think: "on"        # optional: "on", "off" or "auto"; wins over --think (keep the quotes)
     options: {temperature: 0.2, seed: 42, num_ctx: 32768, num_predict: 16384}
 """
 
@@ -16,9 +17,7 @@ from pathlib import Path
 
 from scene_graph.core import registry
 from scene_graph.core.config import read_config
-from scene_graph.core.storage import ROOT, safe_name
-
-MODEL_CONFIGS = ROOT / "configs" / "models"
+from scene_graph.core.model_configs import model_config_path
 
 
 class ModelError(RuntimeError):
@@ -52,10 +51,6 @@ class ChatModel:
         self.settings = dict(settings or {})
         self.version = None
 
-    @property
-    def folder_name(self):
-        return safe_name(self.name)
-
     def describe(self):
         return dict(name=self.name, version=self.version)
 
@@ -70,11 +65,9 @@ class ChatModel:
 def load_model(config):
     """Build a model from a config path, a name in configs/models/, or a mapping."""
     if isinstance(config, (str, Path)):
-        path = Path(config)
-        if not path.is_file():
-            path = MODEL_CONFIGS / f"{config}.yaml"
-        config = read_config(path)
+        config = read_config(model_config_path(config))
     settings = dict(config)
+    settings.pop("think", None)  # used per request, see core.model_configs
     provider = settings.pop("provider")
     name = settings.pop("name")
     import scene_graph.models.ollama  # noqa: F401  (registers the provider)

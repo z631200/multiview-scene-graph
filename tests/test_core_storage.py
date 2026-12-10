@@ -21,27 +21,22 @@ class PathTests(unittest.TestCase):
         self.assertEqual(score.parts[3:5], ("06_score", "full"))
         with self.assertRaises(ValueError):
             storage.score_dir("e", "s", "overall", "m", "x", False, 1, "v1")
-        self.assertEqual(storage.capture_dir("261105_2003-FloorPlan1", "FloorPlan1", root=Path("s")).as_posix(),
-                         "s/261105_2003-FloorPlan1/FloorPlan1/01_capture")
-        self.assertEqual(storage.view_order_dir("e", "F", root=root).as_posix(), "runs/e/F/02_view_order")
-        self.assertEqual(storage.ground_truth_dir("e", "F", root=root).as_posix(), "runs/e/F/03_ground_truth")
+        for stage, folder in (("s01", "01_special_objects"), ("s02", "02_view_order"), ("s03_ground_truth", "03_ground_truth")):
+            self.assertEqual(storage.processed_stage_dir("p", "F", stage, root=Path("d")).as_posix(), f"d/p/F/{folder}")
         self.assertEqual(storage.usage_log_path("e", root=root).as_posix(), "runs/e/usage.jsonl")
         self.assertEqual(storage.report_dir("e", root=root).as_posix(), "runs/e/08_report")
-        self.assertEqual(storage.questions_dir("e", "F", "m", "q", 8, root=root).name, "n8")
 
-    def test_names_use_taiwan_time_and_mark_the_capture_batch(self):
+    def test_names_use_taiwan_time(self):
         from datetime import datetime, timezone
         moment = datetime(2026, 11, 5, 12, 3, 57, tzinfo=timezone.utc)
         self.assertEqual(storage.stamp(moment), "261105_2003")
-        batch = storage.capture_batch_name("FloorPlan1", "261105_2003")
-        name = storage.experiment_name("s03_05", batch, "261206_1700")
-        self.assertEqual(name, "261206_1700-s03_05--capture-261105_2003-FloorPlan1")
-        self.assertEqual(storage.parse_experiment_name(name), ("261206_1700", "s03_05", batch))
+        self.assertEqual(storage.processed_name("FloorPlan1", "default", "261211_1000"), "261211_1000-FloorPlan1-default")
+        self.assertEqual(storage.experiment_name("s04", "261211_1030"), "261211_1030-s04")
+        self.assertEqual(storage.experiment_name("s04", "261211_1030", "compare models"), "261211_1030-s04-compare_models")
+        self.assertEqual(storage.folder_name("outputs/experiments/261211_1030-s04/"), "261211_1030-s04")
         for bad in ("261206-1700", "2612061700", "261206_17"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 storage.check_stamp(bad)
-        with self.assertRaises(ValueError):
-            storage.parse_experiment_name("minimal_fp1_v2")
         with tempfile.TemporaryDirectory() as tmp:
             make = lambda t: f"{t}-FloorPlan1"
             self.assertEqual(storage.unique_name(tmp, make, "261206_1700"), "261206_1700-FloorPlan1")
@@ -93,7 +88,7 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(manifest.exit_code(loaded["status"]), 2)
             self.assertIn("commit", loaded["code"])
         with self.assertRaises(ValueError):
-            manifest.build_manifest("s01_capture", status="done")
+            manifest.build_manifest("s01_special_objects", status="done")
 
     def test_failed_or_missing_manifest_is_not_usable(self):
         with tempfile.TemporaryDirectory() as tmp:

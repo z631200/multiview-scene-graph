@@ -5,10 +5,11 @@
 
 ## 文件
 
-- [新架構規劃](docs/architecture_plan.md)：模組、目錄、資料存放與執行方式。
-- [最小實驗](docs/minimal_experiment.md)：FloorPlan1 的條件、規則與指令。
-- [模組操作指南](docs/module_guide.md)：單獨執行每個模組的參數、輸入輸出與範例。
-- [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點模組或箭頭查看輸入、方法與輸出。
+- [模組化架構](docs/architecture_plan.md)：4 個模組、階段、資料存放與設計原則。
+- [最小實驗](docs/minimal_experiment.md)：從 FloorPlan1 的場景資料到比較多個模型的完整步驟。
+- [模組操作指南](docs/module_guide.md)：每個模組與階段的執行方式、參數、輸出與範例。
+- [評分規則](docs/scoring.md)：指標公式、共用分母、被排除物件的處理與解讀限制。
+- [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點階段或箭頭查看輸入、方法與輸出。
 - [執行問題與解決方式](docs/known_issues.md)：執行時遇到的問題、原因、處理方式與目前狀態。
 - 舊程式文件暫存於 `old_docs/`：[操作指南](old_docs/operation_guide.md)、[架構與遷移](old_docs/architecture.md)、
   [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、
@@ -20,13 +21,15 @@
 
 ```text
 scene_graph/
-├── core/                      共用：路徑與命名、實驗資料夾、manifest、成本紀錄、格式
-├── models/                    模型介面與 Ollama 實作
-├── s01_capture/ … s08_report/ 各模組，可單獨執行（s07 問答尚未實作）
-└── run/                       python3 -m scene_graph.run：建立實驗並依序執行模組
-configs/                       模型（models/）、各模組規則（stages/）、場景範圍（scene_sets/，尚未建立）
-outputs/ai2thor/               拍攝批次
-outputs/experiments/           實驗
+├── m1_ai2thor/                Colab 拍攝 notebook 與下載的場景資料（scenes/），和其他程式互不引用
+├── m2_process/                整理場景資料：s01 特殊物件、s02 視角順序、s03 真值
+├── m3_generate/               用模型產生場景圖：s04 單張描述、s05 多視角融合
+├── m4_evaluate/               s06 評分、s08 報告與模型比較（s07 問答尚未實作）
+├── core/、models/             共用功能、模型介面與 Ollama 實作
+└── run/                       一次執行多個模組
+configs/                       物件規則、模型設定、實驗設定、物件類型列表、評分規則
+outputs/processed/             m2 整理好的資料，多個實驗共用
+outputs/experiments/           m3、m4 的實驗
 docs/、tests/                  新架構文件與測試
 old_data/、old_docs/           舊流程的資料與文件
 scene_capture/、gt/、reasoning/、visualization/、common/、evaluate/   舊流程程式
@@ -36,60 +39,48 @@ scene_capture/、gt/、reasoning/、visualization/、common/、evaluate/   舊�
 
 ## 新流程
 
-| 模組 | 功能 | 用模型 |
-|---|---|---|
-| s01 匯入拍攝 | 把舊 capture-v2 資料轉成拍攝批次 | 否 |
-| s02 視角順序 | 依新增可見物件數排定 v1～v4 | 否 |
-| s03 真值 | 由模擬器資料建立可視與全物件真值 | 否 |
-| s04 單張描述 | 每個視角各建一張場景圖 | 是 |
-| s05 多視角融合 | 文字融合 `text_basic`、多張圖直接輸入 `image_direct` | 是 |
-| s06 評分 | 物件與 on、inside、左右、遠近關係的 P、R、F1 | 否 |
-| s08 報告 | 彙整分數與成本 | 否 |
-
 ```sh
 python3 -m pip install -r requirements.txt -r requirements-ground-truth.txt
-# 1. 匯入舊拍攝資料，建立拍攝批次 outputs/ai2thor/261105_2003-FloorPlan1/
-python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic --time 261105_2003
-# 2. 建立實驗並執行 s02～s08（需要 Ollama 與 configs/models/ 中的模型）
-python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1
+# 1. 在 Colab 拍攝並解壓縮到 scene_graph/m1_ai2thor/scenes/（見 scene_graph/m1_ai2thor/README.md）
+# 2. 整理場景資料，建立 outputs/processed/<時間>-FloorPlan1-default/
+python3 -m scene_graph.m2_process --scenes FloorPlan1
+# 3. 用多個模型設定產生場景圖並評分（需要 Ollama 與 configs/models/ 中的模型）
+python3 -m scene_graph.run --stages s04_to_08 --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy --name compare
 # 中斷後接續；已有的輸出會略過
-python3 -m scene_graph.run --resume <實驗資料夾名稱>
+python3 -m scene_graph.run --resume <實驗>
 ```
 
-- `--stages`：`full`（s02～s08）、單一模組 `s05`、連續 `s03_to_05`、不連續 `s03_05`。
-- 本次不執行但需要的模組輸出，用 `--reuse <實驗>` 從同一拍攝批次的實驗複製，來源記在 manifest。
-- 其他參數：`--model`、`--describe-model`、`--think`、`--camera on|off`、`--ref v1`、
-  `--merge text_basic:2,3,4 image_direct:4`、`--scenes`。
-- `--object-list`：s04 與 `image_direct` 看圖列物件時，`category` 只能用
-  `configs/object_lists/ai2thor.yaml` 的 125 個 AI2-THOR 類型（預設）；`--object-list off` 讓模型自由命名。
-  詳見[模組操作指南](docs/module_guide.md#物件類型列表---object-list)。
-- 結束碼：`0` 完成、`2` 結果已輸出但有人工待辦、`1` 錯誤。
-
-每個模組也能單獨執行，不需要實驗資料夾：輸入用上游的輸出資料夾，結果寫到新的 `--output-dir`。
-也可以用 `--experiment <實驗>` 在既有實驗內執行，路徑與設定從實驗推出。
-每個模組的參數、輸入輸出、結束碼與完整範例見[模組操作指南](docs/module_guide.md)。
+每個階段都能單獨執行：
 
 ```sh
-python3 -m scene_graph.s02_view_order --capture outputs/ai2thor/261105_2003-FloorPlan1/FloorPlan1/01_capture --output-dir <新資料夾>
-python3 -m scene_graph.s05_merge --experiment <實驗> --merge text_basic:2
+# 只用 s04 比較多個設定，再對同一個實驗評分
+python3 -m scene_graph.m3_generate.s04_describe --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy
+python3 -m scene_graph.m4_evaluate.s06_score --experiment <實驗>
+# 不使用實驗資料夾：用路徑指定輸入，結果寫到新的 --output-dir
+python3 -m scene_graph.m2_process.s02_view_order --objects <01_special_objects> --output-dir <新資料夾>
 ```
 
-輸出結構（資料夾時間為台灣時間 `YYMMDD_HHmm`，同一分鐘重名加 `_02`）：
+- 一個實驗可以放多個模型設定。設定名稱就是 `configs/models/` 內的檔名；結果在 `run_summary.md` 的比較表。
+- 同一個實驗的所有模型一起評分，左右與遠近共用分母。要加入新模型時用 `--reuse <實驗>` 建立新實驗。
+- `--stages`：`full`（全部）、單一階段 `s05`、連續 `s04_to_08`、不連續 `s04_06`。
+- 結束碼：`0` 完成、`2` 結果已輸出但有人工待辦、`1` 錯誤或有模型無法連線。
+
+輸出結構（資料夾時間為台灣時間 `YYMMDD_HHmm`，同名加 `_02`）：
 
 ```text
 outputs/
-├── ai2thor/<時間>-<場景範圍>/
-│   ├── manifest.json                 實際拍攝的場景與拍攝設定
-│   └── <場景>/01_capture/
-└── experiments/<時間>-<實驗類型>--capture-<批次>/
-    ├── manifest.json                 設定、場景、模組、沿用來源、執行紀錄
-    ├── run_summary.md                實驗資訊、各模組設定與完成／失敗／待核對數、模型用量
+├── processed/<時間>-<範圍>-<規則>/
+│   ├── manifest.json                 來源場景與物件規則
+│   └── <場景>/01_special_objects/、02_view_order/、03_ground_truth/
+└── experiments/<時間>-<階段>[-<名稱>]/
+    ├── manifest.json                 設定、所有模型設定、使用的處理資料夾、執行紀錄
+    ├── run_summary.md                完成情況、模型比較表、用量
     ├── usage.jsonl                   每次模型呼叫的耗時與 token
-    ├── 08_report/<時間>/summary.md   分數與成本報表
-    └── <場景>/02_view_order/、03_ground_truth/、04_describe/、05_merge/、06_score/
+    ├── 08_report/<時間>/             comparison（每個設定一列）、summary（每張圖一列）
+    └── <場景>/04_describe/、05_merge/、06_score/
 ```
 
-拍攝批次建立後不再改動；已存在的輸出不覆寫。
+`m1_ai2thor/scenes/` 只讀；已存在的輸出不覆寫。
 
 ## 舊流程
 
@@ -142,7 +133,7 @@ python3 -m scene_capture.local --config configs/capture.yaml --scene FloorPlan1 
 
 需具備 AI2-THOR 與可用的渲染環境。Linux `--headless` 使用 Vulkan，不需 X11。
 預設保存到 `data/scenes/<scene>/<UTC capture_id>/basic/`，設定快照在同一 capture 目錄。
-Colab 使用 `scene_capture/colab/AI2_THOR_Scene_Capture.ipynb`，下載後解壓縮至相同的 basic 結構。
+Colab 使用 `scene_graph/m1_ai2thor/AI2_THOR_Scene_Capture.ipynb`，下載後解壓縮至相同的 basic 結構。
 
 ### 模型推理
 

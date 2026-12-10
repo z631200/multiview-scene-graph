@@ -1,9 +1,10 @@
-"""A tiny synthetic capture-v2 scene and a fake model, so stage tests need no simulator or Ollama.
+"""A tiny synthetic raw scene (capture-v2, as downloaded from Colab) and a fake model, so stage tests need no
+simulator or Ollama.
 
 Three 20 x 20 views:
 - old view_1 sees CounterTop, Apple (left), Mug (right), Cabinet (right)  -> becomes v1
 - old view_2 sees CounterTop and Apple                                    -> becomes v3
-- old view_3 sees CounterTop, Sink and Plate (Plate's parent type Sink has no rule) -> v2
+- old view_3 sees CounterTop, Sink and Plate (the legacy rules know no Sink parent) -> v2
 Bowl is never seen, so it is left out of the full truth.
 """
 
@@ -13,7 +14,7 @@ import re
 
 import numpy as np
 
-from scene_graph.models.base import ChatModel, ModelReply
+from scene_graph.models.base import ChatModel, ModelError, ModelReply
 
 SIZE = 20
 OBJECTS = [
@@ -34,13 +35,14 @@ BOXES = {
 }
 
 
-def write_old_capture(folder):
+def write_raw_scene(folder, scene="Tiny", objects=OBJECTS, boxes_by_view=BOXES):
+    """A raw scene folder; use scenes/<scene>/<capture time>/ for tests that go through m2_process commands."""
     from PIL import Image
 
     folder = Path(folder)
     folder.mkdir(parents=True)
     views = []
-    for index, boxes in BOXES.items():
+    for index, boxes in boxes_by_view.items():
         suffix = f"{index:02d}"
         Image.fromarray(np.full((SIZE, SIZE, 3), 40 * index, dtype=np.uint8)).save(folder / f"view_{suffix}.png")
         depth = np.full((SIZE, SIZE), 2.0, dtype=np.float32)
@@ -62,11 +64,20 @@ def write_old_capture(folder):
                           instance_masks=f"instance_masks_{suffix}.npz",
                           segmentation_mapping=f"segmentation_mapping_{suffix}.json",
                           metadata=f"metadata_{suffix}.json", image_width=SIZE, image_height=SIZE, camera=camera))
-    (folder / "objects.json").write_text(json.dumps(OBJECTS))
+    (folder / "objects.json").write_text(json.dumps(objects))
     (folder / "views.json").write_text(json.dumps(dict(
-        schema_version="capture-v2", capture_complete=True, scene="Tiny", ai2thor_version="test",
+        schema_version="capture-v2", capture_complete=True, scene=scene, ai2thor_version="test",
         depth_unit="meter", position_unit="meter", look_at_center_xz=dict(x=0, z=0), views=views)))
     return folder
+
+
+def write_model_config(folder, label, think=None, **settings):
+    """A model config for FakeModel; returns its path. The label is the file name."""
+    path = Path(folder) / f"{label}.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = dict(provider="fake", name="fake-vlm", **settings)
+    path.write_text(json.dumps(dict(data, think=think) if think else data), encoding="utf-8")  # JSON is YAML
+    return str(path)
 
 
 DESCRIPTIONS = {
@@ -82,21 +93,30 @@ def _reply(data):
 
 class FakeModel(ChatModel):
     """Answers each task from the prompt text. In v3 it also writes a relation to an object id
-    that is not in its list (v3_o9), an error the pipeline must keep and score."""
+    that is not in its list (v3_o9), an error the pipeline must keep and score.
+
+    settings: as in a model config. options.drop names a category the model never lists; a model
+    named "down" cannot be reached."""
 
     provider = "fake"
 
-    def __init__(self):
-        super().__init__("fake-vlm", {"options": {"seed": 1}})
+    def __init__(self, settings=None):
+        settings = dict(settings or {"options": {"seed": 1}})
+        super().__init__(settings.pop("name", "fake-vlm"), settings)
         self.version = "test"
         self.calls = []
+
+    def prepare(self):
+        if self.name == "down":
+            raise ModelError("cannot reach the model")
 
     def chat(self, system, prompt, images=(), schema=None, think=False):
         self.calls.append(dict(prompt=prompt, images=len(images), think=think))
         if "List every object you can recognize" in prompt:
             view = re.search(r"This photo is view (v\d)", prompt).group(1)
             return _reply(dict(objects=[dict(category=c, color="white", parts="", horizontal=h, distance=d,
-                                             occlusion="", description=c) for c, h, d in DESCRIPTIONS[view]]))
+                                             occlusion="", description=c) for c, h, d in DESCRIPTIONS[view]
+                                        if c != self.settings.get("options", {}).get("drop")]))
         if "These objects were listed in it" in prompt:
             view = re.search(r"This photo is view (v\d)", prompt).group(1)
             ids = {c.strip(): i for i, c in re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)}
@@ -104,7 +124,7 @@ class FakeModel(ChatModel):
             if "apple" in ids:
                 relations.append(dict(subject=ids["apple"], relation="on", object=ids["countertop"],
                                       certainty="confirmed", evidence="rests on it"))
-            if "mug" in ids:
+            if "mug" in ids and "apple" in ids:
                 relations.append(dict(subject=ids["apple"], relation="image_left_of", object=ids["mug"],
                                       certainty="confirmed", evidence="left"))
             if view == "v3":

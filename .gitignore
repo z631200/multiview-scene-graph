@@ -15,7 +15,10 @@ __pycache__/
 /data/runs/*
 !/data/runs/sample/
 
-# Capture batches and experiments (scene_graph pipeline); generated, never versioned.
+# Raw scenes downloaded from Colab (about 55 MB each); see scene_graph/m1_ai2thor/README.md.
+/scene_graph/m1_ai2thor/scenes/
+
+# Processed scenes and experiments (scene_graph pipeline); generated, never versioned.
 /outputs/
 # Output of the old commands, moved aside.
 /old_data/outputs/

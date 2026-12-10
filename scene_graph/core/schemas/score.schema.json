@@ -28,7 +28,15 @@
         "path": {"type": "string"},
         "graph_kind": {"enum": ["visible_prediction", "full_prediction"]},
         "method": {"type": "string"},
-        "model": {"type": "string"},
+        "model": {"type": "string", "description": "Label of the model setting."},
+        "status": {"enum": ["complete", "needs_review", "failed"]},
+        "calls": {
+          "type": "object",
+          "description": "Labels of the model calls that made the graph, as written in usage.jsonl.",
+          "required": ["model", "describer"],
+          "additionalProperties": false,
+          "properties": {"model": {"type": "string"}, "describer": {"type": ["string", "null"]}}
+        },
         "n": {"type": "integer", "minimum": 1, "maximum": 8},
         "input_views": {"type": "array", "items": {"type": "string"}}
       }
@@ -49,6 +57,16 @@
     },
     "unmatched_predictions": {"type": "array", "items": {"type": "string"}},
     "unmatched_truth": {"type": "array", "items": {"type": "string"}},
+    "ignored_predictions": {
+      "type": "array",
+      "description": "Unmatched predictions of objects that the truth excludes: neither hits nor false positives.",
+      "items": {
+        "type": "object",
+        "required": ["prediction", "excluded"],
+        "additionalProperties": false,
+        "properties": {"prediction": {"type": "string"}, "excluded": {"type": "string"}}
+      }
+    },
     "review_tasks": {
       "type": "array",
       "items": {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "view_order/v1",
-  "title": "Order in which views are added (02_view_order/<order_id>/view_order.json)",
+  "title": "Order in which views are added (02_view_order/view_order.json)",
   "type": "object",
   "required": ["schema", "scene", "method", "views", "total_visible_count", "visible_in"],
   "additionalProperties": false,
@@ -30,7 +30,7 @@
     "total_visible_count": {"type": "integer", "minimum": 0},
     "visible_in": {
       "type": "object",
-      "description": "Simulator object id -> views (v1..v8) where it has at least one mask pixel.",
+      "description": "Simulator object id -> views (v1..v8) where it counts as visible (see 01_special_objects/capture.json).",
       "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^v[1-8]$"}, "uniqueItems": true}
     }
   }

@@ -7,20 +7,22 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scene_fixture import FakeModel, write_old_capture
+from scene_fixture import FakeModel, write_model_config, write_raw_scene
 
 from scene_graph.core import experiment, scene_files, storage
 from scene_graph.core.manifest import read_manifest
 from scene_graph.core.object_list import load_object_list, restrict_categories
 from scene_graph.core.usage_log import UsageLog
 from scene_graph.models.base import ModelReply
-from scene_graph.run.__main__ import build_parser, execute, start
-from scene_graph.s01_capture.import_old import import_batch, import_capture
-from scene_graph.s02_view_order.greedy_order import write_view_order
-from scene_graph.s04_describe.__main__ import main as s04
-from scene_graph.s04_describe.describe import describe_view
-from scene_graph.s04_describe.prompts import OBJECTS_FORMAT, objects_format, objects_prompt
-from scene_graph.s05_merge.run import run_merge
+from scene_graph.core.processed import load_rules
+from scene_graph.m2_process.__main__ import main as process
+from scene_graph.m2_process.s01_special_objects.special_objects import write_special_objects
+from scene_graph.m2_process.s02_view_order.greedy_order import write_view_order
+from scene_graph.m3_generate.s04_describe.__main__ import main as s04
+from scene_graph.m3_generate.s05_merge.__main__ import main as s05
+from scene_graph.m3_generate.s04_describe.describe import describe_view
+from scene_graph.m3_generate.s04_describe.prompts import OBJECTS_FORMAT, objects_format, objects_prompt
+from scene_graph.m3_generate.s05_merge.run import run_merge
 
 
 class SchemaModel(FakeModel):
@@ -80,7 +82,8 @@ class StageTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
-        cls.capture = import_capture(write_old_capture(cls.root / "old"), cls.root / "01_capture")
+        cls.capture = write_special_objects(write_raw_scene(cls.root / "raw"), cls.root / "01_special_objects",
+                                            load_rules("legacy")[0])
         cls.order_dir = cls.root / "02_view_order"
         cls.order = write_view_order(cls.capture, cls.order_dir)
         cls.list = load_object_list("ai2thor")
@@ -92,7 +95,7 @@ class StageTests(unittest.TestCase):
     def describe(self, folder, model, object_list):
         log = UsageLog(self.root / folder / "usage.jsonl")
         output = self.root / folder / "v1"
-        status = describe_view(capture_dir=self.capture, order_dir=self.order_dir, view="v1", model=model,
+        status = describe_view(capture_dir=self.capture, order_dir=self.order_dir, view="v1", model=model, label="fake",
                                output_dir=output, usage_log=log, object_list=object_list)
         return status, output
 
@@ -124,7 +127,7 @@ class StageTests(unittest.TestCase):
     def test_image_direct_uses_the_list_and_text_basic_does_not(self):
         describe_dir = self.root / "merge_describe"
         for view in ("v1", "v2"):
-            describe_view(capture_dir=self.capture, order_dir=self.order_dir, view=view, model=FakeModel(),
+            describe_view(capture_dir=self.capture, order_dir=self.order_dir, view=view, model=FakeModel(), label="fake",
                           output_dir=describe_dir / view, usage_log=UsageLog(self.root / "merge_usage.jsonl"),
                           object_list=self.list)
         for method in ("image_direct", "text_basic"):
@@ -132,7 +135,7 @@ class StageTests(unittest.TestCase):
                 model = SchemaModel()
                 output = self.root / "merge" / method
                 status, _ = run_merge(method, output, scene="Tiny", n=2, reference_view="v1",
-                                      inputs=scene_files.input_views(self.order, 2), camera=True, model=model,
+                                      inputs=scene_files.input_views(self.order, 2), camera=True, model=model, label="fake",
                                       usage_log=UsageLog(self.root / "merge_usage.jsonl"), capture_dir=self.capture,
                                       order=self.order, describe_dir=describe_dir, object_list=self.list)
                 self.assertEqual(status, "complete")
@@ -153,58 +156,58 @@ class ExperimentSettingTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         root = Path(cls.tmp.name)
-        cls.captures, cls.experiments = root / "ai2thor", root / "experiments"
-        cls.batch = import_batch(write_old_capture(root / "old"), time="261105_2003", root=cls.captures)
+        write_raw_scene(root / "scenes/Tiny/shot")
+        cls.places = dict(root=root / "experiments", processed=root / "processed", model_loader=FakeModel)
+        with contextlib.redirect_stdout(io.StringIO()):
+            process(["--scenes", "Tiny", "--time", "261209_0900"], processed=root / "processed",
+                    scenes_root=root / "scenes")
+        cls.data = ["--data", "261209_0900-Tiny-default"]
+        cls.models = ["--models", write_model_config(root / "models", "fake")]
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_new(self, argv):
-        manifest = start(build_parser().parse_args(argv + ["--capture", self.batch]), root=self.experiments,
-                         captures=self.captures)
-        execute(manifest, root=self.experiments, captures=self.captures, model_loader=lambda name: FakeModel(),
-                out=lambda *_: None)
-        return experiment.load_experiment(manifest["name"], self.experiments)
+    def run_new(self, command, argv):
+        """-> (exit code, error text)"""
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
+            return command(argv, **self.places), errors.getvalue()
 
-    def describe_manifest(self, manifest):
-        return read_manifest(storage.describe_dir(manifest["name"], "Tiny", "fake-vlm", root=self.experiments) / "v1")
+    def describe_setting(self, name):
+        folder = storage.describe_dir(name, "Tiny", "fake", root=self.places["root"]) / "v1"
+        return read_manifest(folder)["settings"]["object_list"]
 
     def test_default_is_on_and_off_is_stored(self):
-        on = self.run_new(["--stages", "s02_04", "--time", "261209_1000"])
-        self.assertEqual(on["settings"]["object_list"], "ai2thor")
-        self.assertEqual(self.describe_manifest(on)["settings"]["object_list"]["name"], "ai2thor")
-        off = self.run_new(["--stages", "s02_04", "--time", "261209_1001", "--object-list", "off"])
-        self.assertEqual(off["settings"]["object_list"], "off")
-        self.assertEqual(self.describe_manifest(off)["settings"]["object_list"], "off")
-        summary = (storage.experiment_dir(on["name"], self.experiments) / "run_summary.md").read_text(encoding="utf-8")
+        root = self.places["root"]
+        self.assertEqual(self.run_new(s04, [*self.data, *self.models, "--time", "261209_1000"])[0], 0)
+        on = experiment.load_experiment("261209_1000-s04", root)
+        self.assertEqual((on["settings"]["object_list"], self.describe_setting(on["name"])["name"]), ("ai2thor", "ai2thor"))
+        self.assertEqual(self.run_new(s04, [*self.data, *self.models, "--time", "261209_1001",
+                                            "--object-list", "off"])[0], 0)
+        off = experiment.load_experiment("261209_1001-s04", root)
+        self.assertEqual((off["settings"]["object_list"], self.describe_setting(off["name"])), ("off", "off"))
+        summary = (storage.experiment_dir(on["name"], root) / "run_summary.md").read_text(encoding="utf-8")
         self.assertIn("物件列表 ai2thor（125 類）", summary)
 
         # reusing s04 needs the same object list, checked before a folder is made
-        with self.assertRaisesRegex(ValueError, "--object-list off"):
-            self.run_new(["--stages", "s05", "--time", "261209_1002", "--reuse", off["name"],
-                          "--merge", "text_basic:2"])
-        self.assertFalse(any(self.experiments.glob("261209_1002*")))
-        reused = self.run_new(["--stages", "s05", "--time", "261209_1003", "--reuse", off["name"],
-                               "--merge", "text_basic:2", "--object-list", "off"])
-        self.assertEqual(reused["reused"]["s04"]["source"], off["name"])
-
-    def test_experiments_from_before_the_option_ran_without_a_list(self):
-        self.assertEqual(experiment.effective_settings({"model": "x"})["object_list"], "off")
-        self.assertEqual(experiment.DEFAULT_SETTINGS["object_list"], "ai2thor")
-        ctx = experiment.RunContext(dict(name="old", settings={}))
-        self.assertIsNone(ctx.object_list)
+        merge = ["--merge", "text_basic:2", "--reuse", off["name"]]
+        code, errors = self.run_new(s05, [*merge, "--object-list", "ai2thor", "--time", "261209_1002"])
+        self.assertEqual(code, 1)
+        self.assertIn("--object-list off", errors)
+        self.assertFalse(any(root.glob("261209_1002*")))
+        self.assertEqual(self.run_new(s05, [*merge, "--time", "261209_1003"])[0], 0)  # settings of the source
+        reused = experiment.load_experiment("261209_1003-s05", root)
+        self.assertEqual((reused["reused"][0]["source"], reused["settings"]["object_list"]), (off["name"], "off"))
 
     def test_unknown_list_stops_before_the_folder_is_made(self):
-        with self.assertRaises(ValueError):
-            start(build_parser().parse_args(["--stages", "s02", "--capture", self.batch, "--time", "261209_1100",
-                                             "--object-list", "nope"]), root=self.experiments, captures=self.captures)
-        self.assertFalse(any(self.experiments.glob("261209_1100*")))
+        code, errors = self.run_new(s04, [*self.data, *self.models, "--time", "261209_1100", "--object-list", "nope"])
+        self.assertEqual(code, 1)
+        self.assertIn("No object list", errors)
+        self.assertFalse(any(self.places["root"].glob("261209_1100*")))
 
     def test_stage_command_rejects_list_inside_an_experiment(self):
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
-                self.assertRaises(SystemExit) as raised:
-            s04(["--experiment", "x", "--object-list", "off"], root=self.experiments, captures=self.captures)
+        with self.assertRaises(SystemExit) as raised:
+            self.run_new(s04, ["--experiment", "x", "--object-list", "off"])
         self.assertEqual(raised.exception.code, 1)
 
 

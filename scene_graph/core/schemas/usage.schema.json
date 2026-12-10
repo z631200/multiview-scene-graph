@@ -20,7 +20,8 @@
       "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "version": {"type": ["string", "null"]}
+        "version": {"type": ["string", "null"]},
+        "label": {"type": "string", "minLength": 1, "description": "Model setting (config file name) the call was made with."}
       }
     },
     "condition": {

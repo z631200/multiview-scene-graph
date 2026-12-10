@@ -4,6 +4,7 @@ name: gemma4:12b
 url: http://localhost:11434
 timeout: 1800
 keep_alive: 10m
+think: "on"
 options:
   temperature: 1.0
   top_p: 0.95

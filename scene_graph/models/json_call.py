@@ -40,16 +40,18 @@ def format_errors(answer, schema):
     return [f"{'/'.join(map(str, e.absolute_path)) or '(top)'}: {e.message}" for e in errors]
 
 
-def ask_json(model, prompt, *, schema, usage_log, usage, records_dir, name, images=(), think="auto", check=None):
+def ask_json(model, prompt, *, schema, usage_log, usage, records_dir, name, images=(), think="auto", check=None,
+             label=None):
     """Return the parsed answer of a single request.
 
     usage: dict(stage=..., scene=..., task=..., method=..., condition=...) for the usage log.
+    label: model setting (config file name) the call belongs to, for the usage log.
     check: optional function answer -> list of errors that make the answer unusable.
     """
     records_dir = Path(records_dir)
     records_dir.mkdir(parents=True, exist_ok=True)
     (records_dir / f"{name}.prompt.txt").write_text(prompt, encoding="utf-8")
-    with usage_log.timed(model=model.describe(), attempt=1, **usage) as record:
+    with usage_log.timed(model=dict(model.describe(), **({"label": label} if label else {})), attempt=1, **usage) as record:
         reply = model.chat(SYSTEM, prompt, images=images, schema=schema, think=think_for(think, images))
         record.update(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, images=len(images),
                       thinking_tokens=reply.thinking_tokens)

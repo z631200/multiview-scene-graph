@@ -1,0 +1,18 @@
+# Compare the s04 settings of three models in one experiment: thinking (three seeds) against greedy.
+#   python3 -m scene_graph.run --config configs/experiments/s04_model_compare.yaml --data <processed folder>
+# Each config in configs/models/s04_settings/ says itself whether the model thinks.
+stages: s04_06_08
+name: model_compare
+models:
+  - gemma4_e4b_greedy
+  - gemma4_e4b_card_s42
+  - gemma4_e4b_card_s43
+  - gemma4_e4b_card_s44
+  - gemma4_12b_greedy
+  - gemma4_12b_card_s42
+  - gemma4_12b_card_s43
+  - gemma4_12b_card_s44
+  - qwen3_5_9b_greedy
+  - qwen3_5_9b_card_s42
+  - qwen3_5_9b_card_s43
+  - qwen3_5_9b_card_s44

@@ -1,7 +1,9 @@
 - 從專案根目錄以 `python3 -m` 執行所有命令。
-- 拍攝批次 `outputs/ai2thor/<批次>/` 建立後不再改動；實驗以 `python3 -m scene_graph.run` 寫入 `outputs/experiments/<實驗>/`，資料夾時間用台灣時間 `YYMMDD_HHmm`。
-- 既有輸出不覆寫：新實驗建立新資料夾，中斷的實驗用 `--resume` 接續；沿用其他實驗的輸出用 `--reuse` 複製並記錄來源。
+- `scene_graph/` 分 4 個模組：`m1_ai2thor`（拍攝，和其他程式互不引用）、`m2_process`（s01～s03）、`m3_generate`（s04～s05，不讀真值）、`m4_evaluate`（s06～s08）。階段之間只透過檔案交接，不互相 import。
+- `scene_graph/m1_ai2thor/scenes/` 的原始資料只讀。m2 寫入 `outputs/processed/<資料夾>/`，m3、m4 寫入 `outputs/experiments/<實驗>/`，資料夾時間用台灣時間 `YYMMDD_HHmm`。舊的拍攝批次 `outputs/ai2thor/` 不再改動。
+- 既有輸出不覆寫：新實驗建立新資料夾，中斷的實驗用 `--resume` 或 `--experiment` 接續；沿用其他實驗的輸出用 `--reuse` 複製並記錄來源。
+- 一個實驗可放多個模型設定，建立後清單固定，所有設定一起評分（`docs/scoring.md`）。已用過的設定檔與規則檔不修改，另存新檔。
 - 舊流程（`gt`、`reasoning` 等）：拍攝後保持 `basic/` 不變，GT 輸出寫入 `gt/<gt_id>/`，使用新的 `--output-dir`。
-- 保持原 Colab 範例原始檔位元組一致。
+- 保持原 Colab 範例原始檔位元組一致，包含 `scene_graph/m1_ai2thor/AI2_THOR_Scene_Capture.ipynb`。
 - 結束碼 `2` 表示仍有人工待辦，結果已輸出。
 - 測試使用 `python3 -m unittest discover -s tests -v`。

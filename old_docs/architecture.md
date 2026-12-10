@@ -7,7 +7,7 @@
 | 目錄 | 功能 |
 | --- | --- |
 | configs/ | YAML 設定模板；CLI 明確提供的參數優先 |
-| scene_capture/colab/ | 可獨立執行的 Colab Notebook |
+| scene_graph/m1_ai2thor/ | 可獨立執行的 Colab Notebook |
 | scene_capture/local/ | AI2-THOR 本機拍攝與匯出 |
 | scene_capture/demo/ | 固定動作任務、動作介面、目標裁判 |
 | reasoning/visible/ | 局部觀察的驗證與忠實 JSON 匯出 |
@@ -62,7 +62,7 @@ GT 保存輸入 SHA-256 與規則快照。模型的純圖片階段不讀 GT，�
 | 舊位置 | 新位置／命令 |
 | --- | --- |
 | capture_scene.py | scene_capture/local/capture.py；`python3 -m scene_capture.local` |
-| colab/AI2_THOR_Scene_Capture.ipynb | scene_capture/colab/AI2_THOR_Scene_Capture.ipynb |
+| colab/AI2_THOR_Scene_Capture.ipynb | scene_graph/m1_ai2thor/AI2_THOR_Scene_Capture.ipynb |
 | local/ | scene_capture/demo/；`python3 -m scene_capture.demo` |
 | visible_ground_truth.py | gt/visible/generate.py；`python3 -m gt.visible` |
 | full_ground_truth.py | gt/full/generate.py；`python3 -m gt.full` |

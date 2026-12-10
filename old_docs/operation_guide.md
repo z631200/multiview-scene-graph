@@ -7,7 +7,7 @@
 | 想做的事 | 指令入口 | 產物 |
 | --- | --- | --- |
 | 本機拍攝場景 | `python3 -m scene_capture.local` | basic/ 中的照片、metadata、mask、depth |
-| Colab 拍攝 | scene_capture/colab/AI2_THOR_Scene_Capture.ipynb | 下載 ZIP，解壓縮到 capture 的 basic/ |
+| Colab 拍攝 | scene_graph/m1_ai2thor/AI2_THOR_Scene_Capture.ipynb | 下載 ZIP，解壓縮到 capture 的 basic/ |
 | 可見物件 GT | `python3 -m gt.visible` | 該視角可見節點與四種關係 |
 | 全物件 GT | `python3 -m gt.full` | 全部物件相對指定相機的關係 |
 | HTML 檢查器 | `python3 -m visualization` | 物件／關係篩選、證據與人工待辦 |
@@ -154,7 +154,7 @@ views.json、objects.json、visible_objects.json、RGB、各視角 metadata、de
 --zip 另存 basic.zip；basic 目錄仍可直接交給 GT／模型流程。
 每次拍攝使用新的 capture_id，避免改動已被實驗或 GT 引用的原始資料。
 
-Colab 使用 scene_capture/colab/AI2_THOR_Scene_Capture.ipynb。
+Colab 使用 scene_graph/m1_ai2thor/AI2_THOR_Scene_Capture.ipynb。
 下載 ZIP 後解壓縮至 data/scenes/<scene>/<capture_id>/basic/，不在程式碼目錄存放成果。
 
 ## 6. 模型推理

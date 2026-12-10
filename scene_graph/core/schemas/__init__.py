@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 SCHEMA_DIR = Path(__file__).resolve().parent
-KINDS = ("scene_graph", "description", "usage", "capture", "view_order", "score")
+KINDS = ("scene_graph", "description", "usage", "capture", "object_changes", "view_order", "score")
 
 
 class SchemaError(ValueError):
@@ -107,7 +107,11 @@ def _check_usage(record):
 
 def _check_capture(capture):
     names = [view["name"] for view in capture["views"]]
-    return [f"duplicate view name {name}" for name in _duplicates(names)]
+    errors = [f"duplicate view name {name}" for name in _duplicates(names)]
+    for view in capture["views"]:
+        both = set(view["visible"]) & set(view["too_small"])
+        errors += [f"{view['name']}: {i} is both visible and too small" for i in sorted(both)]
+    return errors
 
 
 def _check_view_order(order):

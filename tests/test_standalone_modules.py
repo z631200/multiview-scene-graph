@@ -1,4 +1,4 @@
-"""Every stage runs on its own with explicit paths, and stages depend only on core and models."""
+"""Every stage runs on its own with explicit paths; modules and stages stay independent of each other."""
 
 import ast
 import contextlib
@@ -8,16 +8,16 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scene_fixture import FakeModel, write_old_capture
+from scene_fixture import FakeModel, write_model_config, write_raw_scene
 
 from scene_graph.core.storage import ROOT
-from scene_graph.s01_capture.__main__ import main as s01
-from scene_graph.s02_view_order.__main__ import main as s02
-from scene_graph.s03_ground_truth.__main__ import main as s03
-from scene_graph.s04_describe.__main__ import main as s04
-from scene_graph.s05_merge.__main__ import main as s05
-from scene_graph.s06_score.__main__ import main as s06
-from scene_graph.s08_report.__main__ import main as s08
+from scene_graph.m2_process.s01_special_objects.__main__ import main as s01
+from scene_graph.m2_process.s02_view_order.__main__ import main as s02
+from scene_graph.m2_process.s03_ground_truth.__main__ import main as s03
+from scene_graph.m3_generate.s04_describe.__main__ import main as s04
+from scene_graph.m3_generate.s05_merge.__main__ import main as s05
+from scene_graph.m4_evaluate.s06_score.__main__ import main as s06
+from scene_graph.m4_evaluate.s08_report.__main__ import main as s08
 
 PACKAGE = ROOT / "scene_graph"
 
@@ -34,17 +34,19 @@ class StandaloneTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         root = Path(cls.tmp.name)
-        fake = lambda name: FakeModel()
+        fake = FakeModel
+        model = write_model_config(root / "models", "fake-vlm")
         cls.paths = {name: root / name for name in ("capture", "order", "truth", "describe", "merge", "score",
                                                     "report")}
         p = {k: str(v) for k, v in cls.paths.items()}
         cls.codes = dict(
-            s01=quiet(s01, ["import", "--source", str(write_old_capture(root / "old")), "--output-dir", p["capture"]]),
-            s02=quiet(s02, ["--capture", p["capture"], "--output-dir", p["order"]]),
-            s03=quiet(s03, ["--capture", p["capture"], "--view-order", p["order"], "--output-dir", p["truth"]]),
-            s04=quiet(s04, ["--capture", p["capture"], "--view-order", p["order"], "--model", "fake",
+            s01=quiet(s01, ["--raw-scene", str(write_raw_scene(root / "raw")), "--rules", "legacy",
+                            "--output-dir", p["capture"]]),
+            s02=quiet(s02, ["--objects", p["capture"], "--output-dir", p["order"]]),
+            s03=quiet(s03, ["--objects", p["capture"], "--view-order", p["order"], "--output-dir", p["truth"]]),
+            s04=quiet(s04, ["--objects", p["capture"], "--view-order", p["order"], "--models", model,
                             "--output-dir", p["describe"]], model_loader=fake),
-            s05=quiet(s05, ["--capture", p["capture"], "--view-order", p["order"], "--model", "fake",
+            s05=quiet(s05, ["--objects", p["capture"], "--view-order", p["order"], "--models", model,
                             "--describe-dir", f"{p['describe']}/fake-vlm", "--merge", "text_basic:2", "image_direct:3",
                             "--output-dir", p["merge"]], model_loader=fake))
         describe = cls.paths["describe"] / "fake-vlm"
@@ -62,7 +64,7 @@ class StandaloneTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_every_stage_finishes(self):
-        # s03 exits 2: the truth has a review task (Plate on Sink); its results are still written
+        # s03 exits 2: with the legacy rules the truth has a review task (Plate on Sink); its results are still written
         self.assertEqual(self.codes, dict(s01=0, s02=0, s03=2, s04=0, s05=0, s06_single=0, s06_full=0, s08=0))
 
     def test_outputs_follow_the_stage_layout(self):
@@ -73,10 +75,10 @@ class StandaloneTests(unittest.TestCase):
                      p["merge"] / "image_direct/fake-vlm/camera-on/n3_ref-v1/graph.json",
                      p["score"] / "single/single_view/describe/fake-vlm/camera-off/n1_ref-v1/score.json",
                      p["score"] / "full/full/image_direct/fake-vlm/camera-on/n3_ref-v1/score.json",
-                     p["report"] / "summary.md"):
+                     p["report"] / "summary.md", p["report"] / "comparison.md"):
             self.assertTrue(path.is_file(), path)
         report = (p["report"] / "summary.md").read_text(encoding="utf-8")
-        self.assertIn("| Tiny | full | text_basic | 2 |", report)
+        self.assertIn("| Tiny | full | text_basic | fake-vlm | 2 |", report)
         rows = (p["report"] / "summary.csv").read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(rows), 1 + 3 + 3)  # header, three single views, v1 + two merges
 
@@ -91,11 +93,13 @@ class StandaloneTests(unittest.TestCase):
     def test_existing_output_and_mixed_modes_are_refused(self):
         p = {k: str(v) for k, v in self.paths.items()}
         # usage errors exit with 1: exit code 2 is kept for "results written, review tasks remain"
-        for command, argv in ((s02, ["--capture", p["capture"], "--output-dir", p["order"]]),
-                              (s02, ["--experiment", "x", "--capture", p["capture"]]),
-                              (s04, ["--capture", p["capture"], "--output-dir", p["order"] + "_new"]),
+        for command, argv in ((s02, ["--objects", p["capture"], "--output-dir", p["order"]]),
+                              (s02, ["--data", "x", "--objects", p["capture"]]),
+                              (s04, ["--objects", p["capture"], "--output-dir", p["order"] + "_new"]),
+                              (s04, ["--experiment", "x", "--objects", p["capture"]]),
+                              (s05, ["--data", "x", "--output-dir", p["order"] + "_new"]),
                               (s06, ["--truth", p["truth"], "--step", "everything"]),
-                              (s01, ["import"])):
+                              (s01, [])):
             with self.subTest(argv=argv), self.assertRaises(SystemExit) as raised:
                 quiet(command, argv)
             self.assertEqual(raised.exception.code, 1)
@@ -110,13 +114,26 @@ class StandaloneTests(unittest.TestCase):
             quiet(run, [])
         self.assertEqual(raised.exception.code, 1)
 
-    def test_build_failure_is_written_not_raised(self):
-        manifest = json.loads((self.paths["describe"] / "fake-vlm/v1/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["status"], "complete")
+    def test_names_given_to_predictions(self):
+        """Graphs of the same model can be told apart with NAME=folder, and their costs too."""
+        import csv
+
+        p, folder = self.paths, self.paths["describe"].parent / "named"
+        view = str(p["describe"] / "fake-vlm/v1")
+        argv = ["--truth", str(p["truth"]), "--step", "full", "--output-dir", str(folder / "score"), "--predictions"]
+        self.assertEqual(quiet(s06, [*argv, view, view]), 1)  # both would be called fake-vlm
+        self.assertEqual(quiet(s06, [*argv, f"first={view}", f"second={view}"]), 0)
+        log = str(p["describe"] / "usage.jsonl")
+        self.assertEqual(quiet(s08, ["--scores", str(folder / "score"), "--usage-log", f"first={log}",
+                                     "--output-dir", str(folder / "report")]), 0)
+        with (folder / "report/summary.csv").open(encoding="utf-8") as handle:
+            self.assertEqual({r["model"]: r["calls"] for r in csv.DictReader(handle)}, {"first": "2", "second": "0"})
 
 
 class DependencyTests(unittest.TestCase):
-    """run -> stages -> core/models: a stage never imports the runner or another stage."""
+    """run -> m2, m3, m4 -> core, models. m1 has no code, and a stage never imports another stage."""
+
+    MODULES = ("m2_process", "m3_generate", "m4_evaluate")
 
     @staticmethod
     def imports(path):
@@ -127,25 +144,39 @@ class DependencyTests(unittest.TestCase):
                 found.add(node.module)
             elif isinstance(node, ast.Import):
                 found.update(alias.name for alias in node.names)
-        return {name for name in found if name.startswith("scene_graph")}
+        return {name.split(".")[1:] and tuple(name.split(".")[1:]) for name in found if name.startswith("scene_graph")}
+
+    def check(self, folder, allowed):
+        for path in folder.glob("**/*.py"):
+            for parts in self.imports(path):
+                with self.subTest(file=str(path.relative_to(PACKAGE)), imports=".".join(parts)):
+                    self.assertTrue(any(parts[:len(a)] == a for a in allowed), parts)
 
     def test_stages_are_independent(self):
-        stages = sorted(p.name for p in PACKAGE.glob("s0*_*") if p.is_dir())
-        self.assertGreaterEqual(len(stages), 7)
+        stages = [p for module in self.MODULES for p in sorted((PACKAGE / module).glob("s0*_*")) if p.is_dir()]
+        self.assertEqual([p.name for p in stages], ["s01_special_objects", "s02_view_order", "s03_ground_truth",
+                                                    "s04_describe", "s05_merge", "s06_score", "s08_report"])
         for stage in stages:
-            for path in (PACKAGE / stage).glob("**/*.py"):
-                for name in self.imports(path):
-                    part = name.split(".")[1] if "." in name else ""
-                    with self.subTest(file=str(path.relative_to(PACKAGE)), imports=name):
-                        self.assertIn(part, ("core", "models", stage))
+            module = stage.parent.name
+            # steps lists the stages of the module; s02 and s03 use it to make a new folder with the earlier stages
+            self.check(stage, [("core",), ("models",), (module, stage.name), (module, "steps")])
 
-    def test_core_and_models_import_no_stage(self):
+    def test_modules_do_not_import_each_other(self):
+        for module in self.MODULES:
+            self.check(PACKAGE / module, [("core",), ("models",), (module,)])
         for folder in ("core", "models"):
-            for path in (PACKAGE / folder).glob("**/*.py"):
-                for name in self.imports(path):
-                    part = name.split(".")[1] if "." in name else ""
-                    with self.subTest(file=str(path.relative_to(PACKAGE)), imports=name):
-                        self.assertIn(part, ("core", "models"))
+            self.check(PACKAGE / folder, [("core",), ("models",)])
+
+    def test_m1_is_independent(self):
+        m1 = PACKAGE / "m1_ai2thor"
+        self.assertEqual([p.name for p in m1.glob("*.py")], [])
+        self.assertNotIn("scene_graph", (m1 / "AI2_THOR_Scene_Capture.ipynb").read_text(encoding="utf-8"))
+
+    def test_generation_never_reads_the_truth(self):
+        for path in (PACKAGE / "m3_generate").glob("**/*.py"):
+            text = path.read_text(encoding="utf-8")
+            for word in ("ground_truth", "truth_graph_path", "load_changes", "load_objects", "load_masks", '"s03"'):
+                self.assertNotIn(word, text, path.name)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,0 @@
-# Direct parent object type -> relation for ground truth (實驗步驟 §2).
-# Parent types not listed here become manual review tasks (exit code 2).
-parent_relations:
-  CounterTop: "on"
-  Floor: "on"
-  Cabinet: inside
-  Fridge: inside
-  Drawer: inside
-  Shelf: "on"

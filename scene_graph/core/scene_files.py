@@ -2,20 +2,27 @@
 
 File names inside each stage folder:
 
-    01_capture/capture.json, objects.json, images/, depth/, masks/, metadata/
-    02_view_order/<order_id>/view_order.json
-    03_ground_truth/<truth_id>/visible/<v>.json, full/<v>.json
-    04_describe/<model>/<v>/description.json, graph.json
+    01_special_objects/capture.json, objects.json, changes.json, masks/
+    02_view_order/view_order.json
+    03_ground_truth/visible/<v>.json, full/<v>.json
+    04_describe/<model label>/<v>/description.json, graph.json
     05_merge/.../graph.json
+
+Photos and depth maps are read from the raw scene (m1_ai2thor/scenes/) that capture.json points to; a file
+that changed since s01 ran is refused.
 """
 
+import hashlib
+import io
 from pathlib import Path
 
 from scene_graph.core.camera_math import Camera
 from scene_graph.core.schemas import validate
-from scene_graph.core.storage import read_json
+from scene_graph.core.storage import ROOT, read_json
 
 CAPTURE_FILE = "capture.json"
+OBJECTS_FILE = "objects.json"
+CHANGES_FILE = "changes.json"
 VIEW_ORDER_FILE = "view_order.json"
 GRAPH_FILE = "graph.json"
 DESCRIPTION_FILE = "description.json"
@@ -31,10 +38,13 @@ def _inside(folder, relative):
     return path
 
 
-# 01_capture
+# 01_special_objects
 
 def load_capture(folder):
-    return validate("capture", read_json(Path(folder) / CAPTURE_FILE))
+    path = Path(folder) / CAPTURE_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing file: {path} (made by s01_special_objects)")
+    return validate("capture", read_json(path))
 
 
 def capture_view(capture, name):
@@ -44,8 +54,29 @@ def capture_view(capture, name):
     raise KeyError(f"Capture has no view named {name}")
 
 
-def capture_path(folder, relative):
-    return _inside(folder, relative)
+def raw_path(view, kind):
+    """kind: image or depth. The file in the raw scene folder."""
+    return ROOT / view[kind]  # an absolute path stays as it is
+
+
+def _read_raw(view, kind):
+    path = raw_path(view, kind)
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing raw scene file: {path}")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != view[f"{kind}_sha256"]:
+        raise ValueError(f"{path} changed after this data was prepared; prepare it again with m2_process")
+    return data
+
+
+def read_image(view):
+    return _read_raw(view, "image")
+
+
+def load_depth(view):
+    import numpy as np
+
+    return np.load(io.BytesIO(_read_raw(view, "depth")), allow_pickle=False)
 
 
 def camera(capture, view):
@@ -63,11 +94,19 @@ def load_objects(folder, capture):
     return {obj["objectId"]: obj for obj in objects}
 
 
+def load_changes(folder):
+    return validate("object_changes", read_json(_inside(folder, CHANGES_FILE)))
+
+
+def mask_path(folder, view):
+    return _inside(folder, view["masks"])
+
+
 def load_masks(folder, view):
-    """objectId -> boolean mask (rows x columns) for every object with visible pixels."""
+    """objectId -> boolean mask (rows x columns), too small objects included."""
     import numpy as np
 
-    with np.load(_inside(folder, view["masks"]), allow_pickle=False) as archive:
+    with np.load(mask_path(folder, view), allow_pickle=False) as archive:
         ids = archive["object_ids"].tolist()
         masks = {object_id: np.asarray(archive[f"mask_{index:04d}"], dtype=bool)
                  for index, object_id in enumerate(ids)}
@@ -76,16 +115,13 @@ def load_masks(folder, view):
     return masks
 
 
-def load_depth(folder, view):
-    import numpy as np
-
-    return np.load(_inside(folder, view["depth"]), allow_pickle=False)
-
-
 # 02_view_order
 
 def load_view_order(folder):
-    return validate("view_order", read_json(Path(folder) / VIEW_ORDER_FILE))
+    path = Path(folder) / VIEW_ORDER_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing file: {path} (made by s02_view_order)")
+    return validate("view_order", read_json(path))
 
 
 def input_views(order, n):

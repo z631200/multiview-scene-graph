@@ -1,0 +1,28 @@
+# Object handling for new data (m2_process). Copy this file to try other rules; do not edit a file
+# that processed data was already made with. Every rule can be turned off on its own.
+name: default
+
+# Simulator parts that are one object to a person: part type -> main type. The part is recognised by its
+# id (<main id>|<part type>); its mask is added to the main object's. Off: {}
+merge_parts:
+  SinkBasin: Sink
+  BathtubBasin: Bathtub
+
+# Room structure that is not scored as an object. Off: []
+exclude_background: [Floor, Window]
+
+# An object counts as visible in a view only when its mask covers at least this fraction of the image
+# (0.00004 is about 100 pixels of 1600 x 1600). Off: 0
+min_visible_fraction: 0.00004
+
+# Direct parent object type -> relation for ground truth (s03).
+# Parent types not listed here become manual review tasks (exit code 2).
+parent_relations:
+  CounterTop: "on"
+  Floor: "on"
+  Cabinet: inside
+  Fridge: inside
+  Drawer: inside
+  Shelf: "on"
+  Sink: inside
+  Bathtub: inside

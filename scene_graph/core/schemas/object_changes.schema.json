@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "object_changes/v1",
+  "title": "Objects merged and excluded by s01 (01_special_objects/changes.json)",
+  "type": "object",
+  "required": ["schema", "scene", "rules", "min_visible_pixels", "merged", "excluded"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "object_changes/v1"},
+    "scene": {"type": "string", "minLength": 1},
+    "rules": {
+      "type": "object",
+      "description": "The processing rules used (configs/processing/); s03 reads parent_relations from here.",
+      "required": ["name", "merge_parts", "exclude_background", "min_visible_fraction", "parent_relations"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "merge_parts": {"type": "object", "additionalProperties": {"type": "string"}},
+        "exclude_background": {"type": "array", "items": {"type": "string"}},
+        "min_visible_fraction": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+        "parent_relations": {"type": "object", "additionalProperties": {"enum": ["on", "inside"]}}
+      }
+    },
+    "min_visible_pixels": {"type": "number", "minimum": 0},
+    "merged": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "into", "seen_in"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "category": {"type": "string"},
+          "into": {"type": "string", "description": "Main object that the part now belongs to."},
+          "seen_in": {"type": "array", "items": {"type": "string"}, "description": "Capture views where the part has mask pixels."}
+        }
+      }
+    },
+    "excluded": {
+      "type": "array",
+      "description": "Objects with mask pixels in some view that are not scored anywhere.",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "seen_in", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "category": {"type": "string"},
+          "seen_in": {"type": "array", "items": {"type": "string"}, "description": "Capture view names."},
+          "reason": {"enum": ["background", "too_small"]}
+        }
+      }
+    }
+  }
+}

@@ -1,247 +1,234 @@
 # 模組操作指南
 
-說明如何單獨執行 `scene_graph/` 的每個模組（s01～s08，s07 問答尚未實作）。
-要一次跑完整個實驗，請用 `python3 -m scene_graph.run`，見[最小實驗](minimal_experiment.md)。
+說明如何執行 `scene_graph/` 的每個模組和階段。從拍攝到比較模型的完整步驟見[最小實驗](minimal_experiment.md)，
+架構見[模組化架構](architecture_plan.md)。
 
-所有指令都從專案根目錄執行。每個模組的完整參數可用 `python3 -m scene_graph.<模組> --help` 查詢。
+所有指令都從專案根目錄執行。每個指令的完整參數可用 `--help` 查詢，例如
+`python3 -m scene_graph.m3_generate.s04_describe --help`。
 
-## 兩種執行方式
+## 指令總覽
 
-| 方式 | 指定方式 | 設定從哪來 | 已有輸出時 |
+| 模組 | 整個模組 | 單獨一個階段 |
+|---|---|---|
+| m1 拍攝 | 在 Colab 執行 notebook | — |
+| m2 資料處理 | `scene_graph.m2_process` | `.s01_special_objects`、`.s02_view_order`、`.s03_ground_truth` |
+| m3 模型生成 | `scene_graph.m3_generate` | `.s04_describe`、`.s05_merge` |
+| m4 評分 | `scene_graph.m4_evaluate` | `.s06_score`、`.s08_report` |
+| 多個模組 | `scene_graph.run` | — |
+
+階段的指令接在模組後面，例如 `python3 -m scene_graph.m4_evaluate.s06_score`。s07 問答尚未實作。
+
+## 三種執行方式
+
+| 方式 | m2 的階段 | m3、m4 的階段 | 結果位置 |
 |---|---|---|---|
-| **用路徑** | 輸入：上游模組的輸出資料夾；輸出：新的 `--output-dir` | 指令參數 | `--output-dir` 已存在就拒絕執行 |
-| **在既有實驗內** | `--experiment <實驗資料夾名稱> [--scene 場景 ...]` | 實驗 `manifest.json` 儲存的設定 | 略過已有的輸出，只補缺少的 |
+| **建立新資料夾** | `--scenes <場景>` | `--data <處理資料夾>`，或 `--reuse <實驗>` | 新的處理資料夾或實驗 |
+| **在既有資料夾內** | `--data <處理資料夾>` | `--experiment <實驗>` | 該資料夾；已有的輸出會略過 |
+| **用路徑** | 輸入資料夾＋`--output-dir` | 輸入資料夾＋`--output-dir` | 指定的新資料夾 |
 
-- 兩種方式不能混用：給了 `--experiment`，就不能再給 `--capture`、`--output-dir` 這類路徑參數。
-- 在實驗內執行時，路徑都從實驗推出，執行紀錄寫入實驗的 `manifest.json`，並重建 `run_summary.md`。
-- `--output-dir` 的內部結構和實驗裡對應的模組資料夾相同，所以兩種方式的輸出可以互相比對。
+- `<處理資料夾>` 是 `outputs/processed/` 內的資料夾名稱，`<實驗>` 是 `outputs/experiments/` 內的資料夾名稱。
+- 三種方式的參數不能混用。在既有實驗內執行時，模型等設定一律用實驗儲存的值。
+- 用路徑時，`--output-dir` 已存在就拒絕執行；內部結構和實驗內對應的資料夾相同。
+- 整個模組的指令和 `scene_graph.run` 沒有路徑方式。
+- 所有指令都可以用 `--config <檔案>.yaml` 提供參數，鍵名是底線形式（例如 `object_list`）；指令上的參數優先。
 
 ## 結束碼
 
 | 結束碼 | 意義 |
 |---|---|
-| `0` | 完成（模型答案無法存成圖時記為建圖失敗，結果仍已寫出，結束碼也是 `0`） |
+| `0` | 完成。模型答案無法存成圖時記為建圖失敗，結果仍已寫出，結束碼也是 `0` |
 | `2` | 結果已寫出，但有人工核對項目：s03 的真值待核對、s06 的同分物件配對 |
-| `1` | 錯誤，沒有完成：找不到輸入、格式不符、模型無法連線，或參數錯誤（缺少必填參數、兩種方式混用、`--output-dir` 已存在；會印出用法說明） |
-
-## 完整範例：用路徑從 s01 跑到 s08
-
-以下範例把每個模組的輸出放在 `outputs/standalone/fp1/` 底下（`outputs/` 不受 Git 追蹤），
-資料夾名稱可以自訂，但每次都要是新的資料夾。
-
-| 代號 | 資料夾 | 由哪個模組產生 |
-|---|---|---|
-| 拍攝 | `outputs/standalone/fp1/01_capture` | s01 |
-| 視角順序 | `outputs/standalone/fp1/02_view_order` | s02 |
-| 真值 | `outputs/standalone/fp1/03_ground_truth` | s03 |
-| 描述 | `outputs/standalone/fp1/04_describe` | s04 |
-| 融合 | `outputs/standalone/fp1/05_merge` | s05 |
-| 評分 | `outputs/standalone/fp1/06_score_single`、`06_score_full` | s06 |
-| 報告 | `outputs/standalone/fp1/08_report` | s08 |
-
-```sh
-python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic --output-dir outputs/standalone/fp1/01_capture
-python3 -m scene_graph.s02_view_order --capture outputs/standalone/fp1/01_capture --output-dir outputs/standalone/fp1/02_view_order
-python3 -m scene_graph.s03_ground_truth --capture outputs/standalone/fp1/01_capture --view-order outputs/standalone/fp1/02_view_order --output-dir outputs/standalone/fp1/03_ground_truth
-python3 -m scene_graph.s04_describe --capture outputs/standalone/fp1/01_capture --view-order outputs/standalone/fp1/02_view_order --model qwen3_8_27b --output-dir outputs/standalone/fp1/04_describe
-python3 -m scene_graph.s05_merge --capture outputs/standalone/fp1/01_capture --view-order outputs/standalone/fp1/02_view_order --model qwen3_8_27b --describe-dir outputs/standalone/fp1/04_describe/qwen3.8_27b --merge text_basic:2,3,4 image_direct:4 --output-dir outputs/standalone/fp1/05_merge
-python3 -m scene_graph.s06_score --truth outputs/standalone/fp1/03_ground_truth --step single_view --predictions outputs/standalone/fp1/04_describe/qwen3.8_27b/v1 outputs/standalone/fp1/04_describe/qwen3.8_27b/v2 outputs/standalone/fp1/04_describe/qwen3.8_27b/v3 outputs/standalone/fp1/04_describe/qwen3.8_27b/v4 --output-dir outputs/standalone/fp1/06_score_single
-python3 -m scene_graph.s06_score --truth outputs/standalone/fp1/03_ground_truth --step full --predictions outputs/standalone/fp1/04_describe/qwen3.8_27b/v1 outputs/standalone/fp1/05_merge/text_basic/qwen3.8_27b/camera-on/n2_ref-v1 outputs/standalone/fp1/05_merge/text_basic/qwen3.8_27b/camera-on/n3_ref-v1 outputs/standalone/fp1/05_merge/text_basic/qwen3.8_27b/camera-on/n4_ref-v1 outputs/standalone/fp1/05_merge/image_direct/qwen3.8_27b/camera-on/n4_ref-v1 --output-dir outputs/standalone/fp1/06_score_full
-python3 -m scene_graph.s08_report --scores outputs/standalone/fp1/06_score_single outputs/standalone/fp1/06_score_full --usage-log outputs/standalone/fp1/04_describe/usage.jsonl outputs/standalone/fp1/05_merge/usage.jsonl --output-dir outputs/standalone/fp1/08_report
-```
-
-s01～s03、s06、s08 不用模型；s04、s05 需要 Ollama 與模型設定（見[模型名稱](#模型名稱與資料夾名稱)）。
-
-## 模型名稱與資料夾名稱
-
-`--model` 用 `configs/models/` 裡的**設定檔名稱**，輸出資料夾則用設定檔中的**模型名稱**，冒號改成底線：
-
-| `--model`（設定檔） | 模型名稱 | 輸出資料夾名稱 |
-|---|---|---|
-| `qwen3_8_27b` | `qwen3.8:27b` | `qwen3.8_27b` |
-| `gemma4_e4b` | `gemma4:e4b` | `gemma4_e4b` |
-
-所以 s04 用 `--model qwen3_8_27b`，描述寫在 `<s04 輸出>/qwen3.8_27b/v1/`；
-s05 的 `--describe-dir` 要指到 `<s04 輸出>/qwen3.8_27b`。`--model` 也可以給 YAML 檔路徑。
-
-推理等級與上限寫在模型設定檔（`think_level`、`think_token_limit`），不是指令參數。
+| `1` | 錯誤：找不到輸入、參數錯誤、有模型無法連線，或預測尚未完成而不能評分 |
 
 ---
 
-## s01 匯入拍攝 `s01_capture`
+## m1 拍攝 `m1_ai2thor`
 
-把舊流程（`scene_capture`，capture-v2 格式）拍好的資料轉成新格式。來源資料夾只讀不改。
-目前只能匯入，不能直接拍攝；拍新場景請先用 `scene_capture`（本機或 Colab）。
+在 Colab 執行 notebook，下載 ZIP，解壓縮到 `scene_graph/m1_ai2thor/scenes/<場景>/<拍攝時間>/`。
+步驟見 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md)。放入後不再修改。
 
-| 參數 | 必填 | 說明 |
-|---|---|---|
-| `--source` | 是 | 舊資料夾，內含 `views.json`（通常是 `.../basic/`） |
-| `--output-dir` | | 只輸出一個 `01_capture` 資料夾到這裡，不建立拍攝批次 |
-| `--scene` | | 場景名稱，預設取 `views.json` 的場景 |
-| `--scope`、`--time`、`--output-root` | | 只用於建立拍攝批次（不給 `--output-dir` 時），見下方 |
+---
+
+## m2 資料處理 `m2_process`
 
 ```sh
-# 單獨一個資料夾
-python3 -m scene_graph.s01_capture import --source <basic 資料夾> --output-dir <新資料夾>
-# 建立拍攝批次 outputs/ai2thor/<時間>-<範圍>/<場景>/01_capture/（給實驗用）
-python3 -m scene_graph.s01_capture import --source <basic 資料夾> --time 261105_2003
+# 建立新的處理資料夾，執行 s01～s03
+python3 -m scene_graph.m2_process --scenes FloorPlan1
+# 補上既有處理資料夾缺少的部分
+python3 -m scene_graph.m2_process --data <處理資料夾>
 ```
 
-- **輸出**：`capture.json`、`objects.json`、`images/`、`depth/`、`masks/`、`metadata/`、`manifest.json`。
-- s01 沒有 `--experiment` 方式：實驗只參照拍攝批次，不在實驗內拍攝。
-- 拍攝批次建立後不再改動。
-
-## s02 視角順序 `s02_view_order`
-
-依「新增可見物件數」把拍攝視角排成 v1、v2 …，之後的「N=3」就是用 v1～v3。
-
-| 參數 | 必填 | 說明 |
+| 參數 | 預設 | 說明 |
 |---|---|---|
-| `--capture` | 是 | s01 的輸出資料夾 |
-| `--output-dir` | 是 | 新資料夾 |
+| `--scenes` | | m1 的場景名稱，可給多個。同一場景有多次拍攝時寫 `<場景>/<拍攝時間>` |
+| `--rules` | `default` | 物件規則：`configs/processing/` 內的名稱或 YAML 路徑 |
+| `--scope` | 場景名稱 | 資料夾名稱中的範圍 |
+| `--time` | 現在時間 | 資料夾時間，例如 `261211_1000` |
+| `--data` | | 在既有處理資料夾內執行；`--scenes` 此時用來只選部分場景 |
+
+輸出到 `outputs/processed/<時間>-<範圍>-<規則>/`。規則在建立後固定，要用其他規則就建立新資料夾。
+單獨呼叫 s02 或 s03 並使用 `--scenes` 時，會一併執行它們需要的前面階段。
+
+### s01 特殊物件處理 `s01_special_objects`
 
 ```sh
-python3 -m scene_graph.s02_view_order --capture <01_capture> --output-dir <新資料夾>
-python3 -m scene_graph.s02_view_order --experiment <實驗> [--scene FloorPlan1]
+python3 -m scene_graph.m2_process.s01_special_objects --scenes FloorPlan1
+python3 -m scene_graph.m2_process.s01_special_objects --raw-scene scene_graph/m1_ai2thor/scenes/FloorPlan1/20261105T120357_736949Z --output-dir <新資料夾>
 ```
 
-- **輸出**：`view_order.json`（每個 v 對應的拍攝視角、新增數、累計覆蓋率、每個物件被哪些視角看到）、`manifest.json`。
+依序套用規則，每條都能在 YAML 中關閉：
 
-## s03 真值 `s03_ground_truth`
-
-只用模擬器資料建立評分用的真值，不呼叫模型。
-
-| 參數 | 必填 | 說明 |
+| 規則（YAML 鍵） | `default` 的內容 | 關閉 |
 |---|---|---|
-| `--capture` | 是 | s01 的輸出資料夾 |
-| `--view-order` | 是 | s02 的輸出資料夾 |
-| `--output-dir` | 是 | 新資料夾 |
+| 合併部件 `merge_parts` | SinkBasin 併入 Sink、BathtubBasin 併入 Bathtub；遮罩取聯集，父物件改指向主物件 | `{}` |
+| 排除背景 `exclude_background` | Floor、Window | `[]` |
+| 最小可見比例 `min_visible_fraction` | 0.00004（1600 × 1600 約 102 像素）。低於門檻時視為該視角看不到；所有視角都低於門檻才整個排除 | `0` |
+| 父物件關係 `parent_relations` | 父物件類型 → on 或 inside，由 s03 使用 | 必填 |
+
+- `legacy` 只保留父物件規則，等同重構前的做法，用來和舊實驗比較。
+- 要改規則時，複製成新的 YAML 檔；不要修改已經用過的檔案。
+- **輸出**：`capture.json`（相機，以及原始照片與深度圖的位置和雜湊）、`objects.json`、`masks/`、
+  `changes.json`（被合併、排除的物件與原因）。
+- 被排除的物件不會讓模型扣分，見[評分規則](scoring.md#6-被排除的物件)。
+
+### s02 視角順序 `s02_view_order`
 
 ```sh
-python3 -m scene_graph.s03_ground_truth --capture <01_capture> --view-order <02_view_order> --output-dir <新資料夾>
-python3 -m scene_graph.s03_ground_truth --experiment <實驗> [--scene FloorPlan1]
+python3 -m scene_graph.m2_process.s02_view_order --data <處理資料夾>
+python3 -m scene_graph.m2_process.s02_view_order --objects <01_special_objects> --output-dir <新資料夾>
+```
+
+- **方法**：v1 是單獨看得到最多物件的視角，之後每次加入新增物件最多的視角。之後的「N=3」就是 v1～v3。
+- **輸出**：`view_order.json`：每個 v 對應的拍攝視角、新增數、累計覆蓋比例、每個物件被哪些視角看到。
+
+### s03 真值 `s03_ground_truth`
+
+```sh
+python3 -m scene_graph.m2_process.s03_ground_truth --data <處理資料夾>
+python3 -m scene_graph.m2_process.s03_ground_truth --objects <01_special_objects> --view-order <02_view_order> --output-dir <新資料夾>
 ```
 
 - **輸出**：`visible/<v>.json`（該視角看得到的物件與關係）、`full/<v>.json`（以 v 為參考視角，
-  至少一個視角看得到的所有物件）、`manifest.json`（含人工核對項目數）。
-- **規則**：on／inside 依父容器類型決定，規則在 `configs/stages/s03_ground_truth.yaml`；
-  不在規則內的容器類型列為人工核對，結束碼 `2`。
+  至少一個視角看得到的所有物件）。
+- **on／inside**：依直接父物件的類型決定。不在規則內的類型列為人工核對，結束碼 `2`。
+- **左右、遠近**：只存每個物件的位置和距離，評分時才換算成關係。
 
-## s04 單張描述 `s04_describe`
+---
+
+## m3 模型生成 `m3_generate`
+
+```sh
+# 建立新實驗，執行 s04、s05
+python3 -m scene_graph.m3_generate --data <處理資料夾> --models gemma4_e4b qwen3_5_9b --name compare
+# 接續既有實驗
+python3 -m scene_graph.m3_generate --experiment <實驗>
+```
+
+### 共用參數
+
+| 參數 | 預設 | 說明 |
+|---|---|---|
+| `--data` | 沿用來源的資料夾 | `outputs/processed/` 內的處理資料夾 |
+| `--models` | | 一個或多個模型設定，見[模型設定](#模型設定) |
+| `--think` | `on` | 設定檔沒有寫 `think` 時使用：`auto`、`on`、`off` |
+| `--object-list` | `ai2thor` | 模型可用的物件類型，見[物件類型列表](#物件類型列表---object-list) |
+| `--merge` | `text_basic:2,3,4 image_direct:4` | 融合條件（s05） |
+| `--ref` | `v1` | 參考視角（s05） |
+| `--camera` | `on` | 是否提供相機位置（s05）：`on`、`off` |
+| `--reuse` | | 從其他實驗複製已完成的預測，可給多個，見[沿用預測](#沿用預測---reuse) |
+| `--scenes` | 全部 | 只使用部分場景 |
+| `--name` | | 加在實驗資料夾名稱後面的簡短名稱 |
+| `--time` | 現在時間 | 資料夾時間，例如 `261211_1030` |
+
+### s04 單張描述 `s04_describe`
 
 每個視角單獨描述，每個視角呼叫模型兩次（物件清單、關係）。
 
-| 參數 | 必填 | 預設 | 說明 |
-|---|---|---|---|
-| `--capture` | 是 | | s01 的輸出資料夾 |
-| `--view-order` | 是 | | s02 的輸出資料夾 |
-| `--model` | 是 | | 模型設定檔名稱（例如 `qwen3_8_27b`）或 YAML 路徑 |
-| `--output-dir` | 是 | | 新資料夾，每個視角寫到 `<output-dir>/<模型資料夾>/<v>/` |
-| `--views` | | 所有視角 | 只描述指定視角，例如 `--views v1 v2` |
-| `--think` | | `on` | 推理模式：`auto`、`on`、`off` |
-| `--object-list` | | `ai2thor` | 物件類型列表：`configs/object_lists/` 中的名稱、YAML 路徑，或 `off`（見[物件類型列表](#物件類型列表---object-list)） |
-| `--usage-log` | | `<output-dir>/usage.jsonl` | 呼叫紀錄寫到哪個檔案 |
-
 ```sh
-python3 -m scene_graph.s04_describe --capture <01_capture> --view-order <02_view_order> --model qwen3_8_27b --output-dir <新資料夾>
-python3 -m scene_graph.s04_describe --experiment <實驗> [--scene FloorPlan1] [--views v1 v2]
+# 只用 s04 比較多個設定
+python3 -m scene_graph.m3_generate.s04_describe --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy --name two_models
+# 在既有實驗內補上缺少的視角
+python3 -m scene_graph.m3_generate.s04_describe --experiment <實驗> --views v1 v2
+# 用路徑
+python3 -m scene_graph.m3_generate.s04_describe --objects <01_special_objects> --view-order <02_view_order> --models gemma4_e4b --output-dir <新資料夾>
 ```
 
-- **輸出**（每個視角）：`description.json`（給文字融合用）、`graph.json`（單視角預測圖）、
-  `records/`（每次請求的 prompt 與原始回覆）、`manifest.json`（含提示詞版本）。
-- 每個請求只問一次，不重問、不修正。任一次無法存成圖時該視角記為建圖失敗：`graph.json` 是空圖、
-  沒有 `description.json`，`manifest.json` 狀態為 `failed`。
-- 在實驗內執行時，已有輸出的視角會略過，模型、推理與物件列表設定用實驗儲存的值。
+- 另有 `--views`（只描述指定視角）；路徑方式可用 `--usage-log` 指定呼叫紀錄的檔案。
+- **輸出**：`<設定名稱>/<v>/` 內的 `description.json`（給文字融合用）、`graph.json`（單視角場景圖）、
+  `records/`（每次請求的提示詞與原始回覆）、`manifest.json`。
+- 任一次請求無法存成圖時，該視角記為建圖失敗：`graph.json` 是空圖，沒有 `description.json`。
 
-## s05 多視角融合 `s05_merge`
+### s05 多視角融合 `s05_merge`
 
 把前 N 個視角合成一張場景圖。
 
-| 參數 | 必填 | 預設 | 說明 |
-|---|---|---|---|
-| `--capture` | 是 | | s01 的輸出資料夾 |
-| `--view-order` | 是 | | s02 的輸出資料夾 |
-| `--model` | 是 | | 融合用的模型設定檔名稱或 YAML 路徑 |
-| `--merge` | 是 | | 條件，`方法:N,N`，可給多個，例如 `text_basic:2,3,4 image_direct:4` |
-| `--output-dir` | 是 | | 新資料夾 |
-| `--describe-dir` | `text_basic` 需要 | | s04 的描述：內含 `v1/`、`v2/` …的資料夾，例如 `<s04 輸出>/qwen3.8_27b` |
-| `--ref` | | `v1` | 參考視角，必須在前 N 個視角內 |
-| `--camera` | | `on` | 是否提供相機位置：`on`、`off` |
-| `--think` | | `on` | 推理模式 |
-| `--object-list` | | `ai2thor` | 物件類型列表，只用於 `image_direct`；`text_basic` 不看圖，不受影響 |
-| `--usage-log` | | `<output-dir>/usage.jsonl` | 呼叫紀錄寫到哪個檔案 |
-
 ```sh
-python3 -m scene_graph.s05_merge --capture <01_capture> --view-order <02_view_order> --model qwen3_8_27b --describe-dir <s04 輸出>/qwen3.8_27b --merge text_basic:2,3,4 image_direct:4 --output-dir <新資料夾>
-python3 -m scene_graph.s05_merge --experiment <實驗> [--merge text_basic:2]
+# 描述沿用另一個實驗
+python3 -m scene_graph.m3_generate.s05_merge --data <處理資料夾> --models qwen3_5_9b_greedy --merge text_basic:4 --reuse <有 s04 描述的實驗>
+# 在只做過 s04 的實驗內接著融合
+python3 -m scene_graph.m3_generate.s05_merge --experiment <實驗> --merge text_basic:2 image_direct:4
+# 用路徑
+python3 -m scene_graph.m3_generate.s05_merge --objects <01_special_objects> --view-order <02_view_order> --models qwen3_5_9b_greedy --merge text_basic:2,3 --describe-dir <s04 輸出>/qwen3_5_9b_greedy --output-dir <新資料夾>
 ```
 
 | 方法 | 輸入 | 呼叫次數 |
 |---|---|---|
-| `text_basic` | 前 N 個視角的 s04 描述（文字） | 每個條件 2 次（物件配對、整合） |
-| `image_direct` | 前 N 張圖片直接給模型 | 每個條件 1 次 |
+| `text_basic` | 前 N 個視角的 s04 描述（文字） | 每個條件 2 次（物件配對、整合關係） |
+| `image_direct` | 前 N 張照片直接給模型 | 每個條件 1 次 |
 
-- **輸出**：每個條件一個資料夾 `<output-dir>/<方法>/<模型資料夾>/camera-<on|off>/n<N>_ref-<v>/`，
-  內含 `graph.json`、`records/`、`manifest.json`。
-- 用 `text_basic` 時，某個視角的描述建圖失敗，該視角視為沒有物件。
-- 在實驗內執行時，條件預設用實驗的 `--merge` 設定，已有輸出的條件會略過；
-  描述模型和融合模型不同時，模型資料夾名稱是 `<描述模型>__<融合模型>`。
+- `--merge` 寫成 `方法:N,N`，可給多個。參考視角必須在前 N 個視角內。
+- `text_basic` 缺少描述時會在建立資料夾前停止，請先跑 s04 或用 `--reuse`。
+- 在既有實驗內，`--merge`、`--ref`、`--camera` 只有在還沒有任何 s05 輸出時能更改；之後要改就建立新實驗。
+- 描述建圖失敗的視角，在 `text_basic` 中視為沒有物件。
+- **輸出**：`<方法>/<名稱>/camera-<on|off>/n<N>_ref-<v>/` 內的 `graph.json`、`records/`、`manifest.json`。
 
-## s06 評分 `s06_score`
+### 模型設定
 
-把預測圖和真值比對，計算 P、R、F1。
+`--models` 的每一項是 `configs/models/`（含子資料夾）內的設定檔名稱，或 YAML 路徑。
+**設定名稱就是設定檔的檔名**，用於資料夾、分數、用量和報告。名稱重複時拒絕建立實驗。
 
-| 參數 | 必填 | 說明 |
-|---|---|---|
-| `--truth` | 是 | s03 的輸出資料夾 |
-| `--step` | 是 | `single_view`：對照各自視角的可視真值；`full`：對照參考視角的全物件真值 |
-| `--predictions` | 是 | 含 `graph.json` 的資料夾，可給多個（s04 的 `<v>/` 或 s05 的條件資料夾） |
-| `--output-dir` | 是 | 新資料夾 |
-
-```sh
-python3 -m scene_graph.s06_score --truth <03_ground_truth> --step single_view --predictions <描述>/v1 <描述>/v2 <描述>/v3 <描述>/v4 --output-dir <新資料夾>
-python3 -m scene_graph.s06_score --truth <03_ground_truth> --step full --predictions <描述>/v1 <融合條件資料夾…> --output-dir <新資料夾>
-python3 -m scene_graph.s06_score --experiment <實驗> [--scene FloorPlan1]
+```yaml
+provider: ollama
+name: qwen3.5:9b          # Ollama 的模型名稱
+url: http://localhost:11434
+timeout: 1800
+think: "on"               # 可省略；寫了就優先於 --think
+options: {temperature: 1.0, seed: 42, num_ctx: 40960, num_predict: 32768}
 ```
 
-- **一起評分**：同一次指令的預測共用左右與遠近的比對範圍，召回率的分母才一致。
-  所以 full 要把 v1 的單張描述（N=1）和所有融合條件放在同一次指令。
-- **輸出**：`<output-dir>/<step>/<方法>/<模型資料夾>/camera-<on|off>/n<N>_ref-<v>/score.json` 與 `manifest.json`。
-- **規則**：`configs/stages/s06_score.yaml`（左右判定門檻、類別同義詞）。
-- 同類物件有同分的配對時記為人工核對，結束碼 `2`，分數已寫出。
-- 在實驗內執行時會自動找預測：single_view 用所有 s04 描述，full 用參考視角的描述與所有 s05 結果；
-  已有的 step 資料夾會略過。
+- 比較同一模型的不同設定時，每個設定各用一個檔案。`configs/models/s04_settings/` 有 12 個範例。
+- 描述和融合要用不同模型時，在實驗 YAML 中寫：
 
-## s07 問答 `s07_questions`
-
-尚未實作。
-
-## s08 報告 `s08_report`
-
-彙整分數與成本。
-
-| 參數 | 必填 | 預設 | 說明 |
-|---|---|---|---|
-| `--scores` | 是 | | s06 的輸出資料夾，可給多個；其下所有 `score.json` 都列入 |
-| `--output-dir` | 是 | | 新資料夾 |
-| `--usage-log` | | 無 | s04、s05 的 `usage.jsonl`，可給多個；不給時成本欄是空的 |
-| `--title` | | 輸出資料夾名稱 | 報告標題 |
-
-```sh
-python3 -m scene_graph.s08_report --scores <s06 輸出…> --usage-log <s04 輸出>/usage.jsonl <s05 輸出>/usage.jsonl --output-dir <新資料夾>
-python3 -m scene_graph.s08_report --experiment <實驗>
+```yaml
+models:
+  - qwen3_5_9b                                      # 描述、融合都用同一個模型
+  - {config: qwen3_5_9b, describer: gemma4_e4b}     # gemma 描述、qwen 融合；名稱是 gemma4_e4b__qwen3_5_9b
 ```
 
-- **輸出**：`summary.md`（物件、on、inside、image_left_of、closer_to_camera、成本各一表）、
-  `summary.csv`（另含 tentative、conditional 變體）、`manifest.json`。
-- 每列成本包含它用到的描述，所以共用描述的列會重複計入；表下方另列每次呼叫只計一次的總量。
-- 在實驗內執行時報告涵蓋所有場景，寫到實驗的 `08_report/<時間>/`；不接受 `--scene`。
+- 建立實驗時會把設定完整存進 `manifest.json`，之後修改設定檔不影響既有實驗。
+- 有模型無法連線時，其他模型照常執行，結束碼 `1`；排除問題後用 `--experiment` 或 `--resume` 接續。
 
----
+### 沿用預測 `--reuse`
 
-## 物件類型列表 `--object-list`
+把其他實驗已完成的 s04、s05 輸出**複製**到新實驗，只執行缺少的部分。常見用途：
 
-看圖並列出物件的請求可以附上物件類型列表，限制模型的 `category`：
+```sh
+# 增加一個模型，再全部一起評分
+python3 -m scene_graph.run --stages s04_06_08 --reuse <實驗> --models gemma4_e4b_greedy qwen3_5_9b_greedy gemma4_12b_greedy
+# 把兩個實驗的預測放在一起評分
+python3 -m scene_graph.m4_evaluate --reuse <實驗 A> <實驗 B> --name joined
+# 用其他物件規則的真值重新評分
+python3 -m scene_graph.m4_evaluate --reuse <實驗> --data <用其他規則處理的資料夾>
+```
+
+- 沒有給的設定沿用第一個來源實驗；沒有給 `--models` 時，包含所有來源實驗的模型。
+- 模型設定、思考模式、物件列表、照片與視角順序、提示詞版本都必須相同，否則不建立實驗，結束碼 `1`。
+- 呼叫紀錄一起複製並標記 `reused_from`：各條件的成本包含它們，本次實驗的總量不計。
+- 重構前的實驗（資料夾名稱含 `--capture-`）不能沿用，但可以用 s06 的路徑方式重新評分。
+
+### 物件類型列表 `--object-list`
+
+看圖並列出物件的請求會附上物件類型列表，限制模型的 `category`：
 
 | 請求 | 受影響 |
 |---|---|
@@ -250,23 +237,74 @@ python3 -m scene_graph.s08_report --experiment <實驗>
 | s05 `image_direct`（多張照片直接建圖） | 是 |
 | s05 `text_basic`（只讀文字描述） | 否 |
 
-- **值**：`ai2thor`（預設，`configs/object_lists/ai2thor.yaml`，125 個 AI2-THOR 物件類型）、
-  其他 YAML 路徑（格式：`name: <名稱>`、`types: [<名稱>, …]`），或 `off`。
-- **開啟時**：提示詞附上整份列表；JSON 輸出格式把 `category` 限定為列表內的名稱（enum），
-  列表外的物件不列出。模型給出列表外的名稱時，該請求記為建圖失敗（與其他格式錯誤相同）。
-- **`off`**：模型自由命名，提示詞與加入此選項前完全相同。
-- **紀錄**：s04 與 `image_direct` 的 `manifest.json` 在 `settings.object_list` 記下列表名稱與類型數
-  （關閉時為 `"off"`），`inputs.object_list` 記下列表檔的雜湊；`run_summary.md` 也會列出。
-- **實驗**：`python3 -m scene_graph.run --object-list off` 建立不用列表的實驗。加入此選項前建立的實驗沒有這個設定，
-  `--resume` 時視為 `off`，與當時的行為一致。
-- **沿用**：`--reuse` 複製 s04 或 s05 輸出時，來源實驗的物件列表設定必須相同，否則不建立實驗並以結束碼 `1` 停止。
-- 列表名稱是小寫、不含空白（例如 `countertop`），評分時的名稱比對方式相同，可直接對到模擬器類型。
-- 修改列表會改變實驗輸入：請另存一個新的列表檔，不要改動已用過的列表。
+- **值**：`ai2thor`（預設，125 個 AI2-THOR 物件類型）、其他 YAML 路徑
+  （格式：`name: <名稱>`、`types: [<名稱>, …]`），或 `off`（模型自由命名）。
+- 輸出格式把 `category` 限定為列表內的名稱；模型給出列表外的名稱時，該請求記為建圖失敗。
+- 列表名稱是小寫、不含空白（例如 `countertop`），評分時可直接對到模擬器類型。
+- 要修改列表時另存新檔，不要改動已用過的列表。
 
-## 在實驗內執行的注意事項
+---
 
-- 實驗內只接受 `--experiment`、`--scene`，以及 s04 的 `--views`、s05 的 `--merge`。
-  模型、推理、參考視角、相機、物件列表等設定一律用實驗儲存的值；`--think`、`--ref`、`--camera` 在這個方式下不起作用，
-  `--object-list` 則不能和 `--experiment` 一起給。
-- 實驗缺少某個模組需要的輸入時（例如沒有 s02 就跑 s04），會以結束碼 `1` 停止。
-- 要用不同設定重跑，請建立新實驗：`python3 -m scene_graph.run --stages ... --reuse <實驗>`。
+## m4 評分 `m4_evaluate`
+
+```sh
+# 對實驗評分並產生報告
+python3 -m scene_graph.m4_evaluate --experiment <實驗>
+```
+
+計分方式、共用分母與被排除物件的處理見[評分規則](scoring.md)。
+
+### s06 評分 `s06_score`
+
+```sh
+python3 -m scene_graph.m4_evaluate.s06_score --experiment <實驗>
+# 用路徑；<名稱>= 用來區分同一模型的不同設定，也可用來評分舊實驗
+python3 -m scene_graph.m4_evaluate.s06_score --truth <03_ground_truth> --step single_view --predictions seed_42=<描述資料夾 A>/v1 seed_43=<描述資料夾 B>/v1 --output-dir <新資料夾>
+```
+
+| 路徑方式的參數 | 說明 |
+|---|---|
+| `--truth` | s03 的輸出資料夾 |
+| `--step` | `single_view`：對照各視角的可視真值；`full`：對照參考視角的全物件真值 |
+| `--predictions` | 含 `graph.json` 的資料夾，可給多個 |
+
+- **要比較的預測必須一起評分**，左右與遠近才會共用同一個分母。在實驗內會自動包含所有模型。
+- 實驗還有預測沒有完成時不評分。評分後又增加預測時會停止，並提示用 `--reuse` 建立新實驗。
+- **輸出**：`<step>/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<v>/score.json`。
+- 評分門檻與同義詞在 `configs/stages/s06_score.yaml`。
+
+### s08 報告 `s08_report`
+
+```sh
+python3 -m scene_graph.m4_evaluate.s08_report --experiment <實驗>
+python3 -m scene_graph.m4_evaluate.s08_report --scores <s06 輸出> --usage-log <s04 輸出>/usage.jsonl --output-dir <新資料夾>
+```
+
+- **輸出**：
+  - `comparison.md`、`comparison.csv`：每個模型設定一列，列出成功數、物件與四種關係的 F1、token 和耗時。
+  - `summary.md`、`summary.csv`：每張圖一列，列出 P、R、F1 與各種計數。
+- 在實驗內每次執行都會新增 `08_report/<時間>/`，`run_summary.md` 顯示最新的比較表。
+- 路徑方式的 `--usage-log` 可寫 `<名稱>=<檔案>`，只把該紀錄用在指定名稱的設定；不給時成本欄是空的。
+- 每列成本包含它用到的描述，所以共用描述的列會重複計入；`run_summary.md` 的用量表每次呼叫只計一次。
+
+### s07 問答
+
+尚未實作，只保留編號。
+
+---
+
+## 一次執行多個模組 `scene_graph.run`
+
+```sh
+# 從場景資料到報告，全部執行：建立一個處理資料夾和一個實驗
+python3 -m scene_graph.run --stages full --scenes FloorPlan1 --models gemma4_e4b_greedy qwen3_5_9b_greedy
+# 使用已有的處理資料夾，執行 m3 和 m4
+python3 -m scene_graph.run --stages s04_to_08 --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy
+# 用設定檔描述整個實驗
+python3 -m scene_graph.run --config configs/experiments/s04_model_compare.yaml --data <處理資料夾>
+# 中斷後接續，已完成的輸出會略過
+python3 -m scene_graph.run --resume <實驗>
+```
+
+- `--stages`：`full`（全部）、`s05`（單一）、`s04_to_08`（連續）、`s04_06`（不連續）。
+- 其他參數和 m2、m3 的共用參數相同。

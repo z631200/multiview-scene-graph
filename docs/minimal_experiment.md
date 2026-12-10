@@ -1,85 +1,124 @@
 # 最小實驗：FloorPlan1
 
-使用 `old_data/` 內既有的 FloorPlan1（4 個視角、1600 × 1600），參考視角固定為 V1，
-所有模型呼叫使用 Ollama `qwen3.8:27b`（[configs/models/qwen3_8_27b.yaml](../configs/models/qwen3_8_27b.yaml)），
-每個請求都開啟推理模式（think 等級 `low`），推理以串流計數，超過 8,192 token 即中止該請求。
-每個條件執行一次，用成本紀錄觀察執行時間。
+用一個場景走完整個流程：取得場景資料、整理資料、用多個模型產生場景圖、評分並比較。
+每個參數的說明見[模組操作指南](module_guide.md)。
 
-| 條件 | N | 模組 | 模型呼叫 |
+## 實驗條件
+
+| 項目 | 內容 |
+|---|---|
+| 場景 | FloorPlan1，4 個視角，1600 × 1600 |
+| 物件規則 | `default` |
+| 模型設定 | `gemma4_e4b_greedy`、`qwen3_5_9b_greedy`（不思考、temperature 0、seed 42） |
+| 參考視角 | v1，提供相機資訊 |
+| 物件類型列表 | `ai2thor`（125 類） |
+
+每個模型設定共 15 次呼叫：
+
+| 條件 | N | 階段 | 呼叫 |
 |---|---|---|---|
-| 單張描述 | — | s04 | v1～v4 各 2 次（物件清單、單視角圖） |
-| 文字融合 `text_basic` | 2、3、4 | s05 | 每組 2 次（配對、整合），沿用 s04 的描述 |
-| 多張圖直接給 VLM `image_direct` | 4 | s05 | 1 次 |
+| 單張描述 | — | s04 | v1～v4 各 2 次 |
+| 文字融合 `text_basic` | 2、3、4 | s05 | 各 2 次，使用 s04 的描述 |
+| 照片直接輸入 `image_direct` | 4 | s05 | 1 次 |
 
-共 15 次模型呼叫。評分共 9 組：單視角 v1～v4 對照各自的可視物件真值（4 組），
-以及 N = 1（v1 單視角圖）、文字融合 N = 2、3、4、`image_direct` 對照 V1 全物件真值（5 組）。
-
-## 規則
-
-- 真值：層架（Shelf）上的物件記為 `on`。全物件真值只含至少一個拍攝視角看得到的物件，
-  4 個視角都看不到的物件及連到它們的關係不列入。
-- 每個請求只呼叫一次，不重問，也不修正模型的回答，不以 enum 限制可填的 id。
-  - 配錯、漏列、同視角併成一個、關係指向不存在的物件、自己指向自己等錯誤原樣保留，評分時計為錯誤。
-  - 無法存成場景圖（推理超過上限、輸出截斷、非 JSON、缺必要欄位、全域 id 重複）時為建圖失敗：
-    空圖、`manifest.json` 狀態為 `failed`，評分時以空圖計分，耗時與 token 照記。
-  - s04 兩次呼叫任一次失敗，該視角建圖失敗；文字融合遇到這個視角時視為沒有物件。
-- 評分：P = TP / (TP + FP)、R = TP / (TP + FN)、F1 = 2PR / (P + R)。分母為 0 時不可計算（—）。
-  物件與四類關係各自報告，不計算平均。
-
-## 準備
+## 0. 準備
 
 ```sh
 python3 -m pip install -r requirements.txt -r requirements-ground-truth.txt
-ollama pull qwen3.8:27b
+ollama pull gemma4:e4b
+ollama pull qwen3.5:9b
 ```
 
-## 1. 拍攝批次
+## 1. 取得場景資料（m1）
+
+依 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md) 在 Colab 拍攝並下載，
+解壓縮到 `scene_graph/m1_ai2thor/scenes/FloorPlan1/<拍攝時間>/`。
+
+不重新拍攝時，可以複製專案中已有的 FloorPlan1 資料：
 
 ```sh
-python3 -m scene_graph.s01_capture import --source old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic --time 261105_2003
+mkdir -p scene_graph/m1_ai2thor/scenes/FloorPlan1
+cp -r old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic scene_graph/m1_ai2thor/scenes/FloorPlan1/20261105T120357_736949Z
 ```
 
-建立拍攝批次 `outputs/ai2thor/261105_2003-FloorPlan1/`（`manifest.json` 與 `FloorPlan1/01_capture/`）。
-舊資料夾只會被讀取，不會修改。這個批次已經存在，不需重做。
-
-## 2. 執行實驗
+## 2. 整理資料（m2）
 
 ```sh
-python3 -m scene_graph.run --stages full --capture 261105_2003-FloorPlan1
+python3 -m scene_graph.m2_process --scenes FloorPlan1
 ```
 
-建立 `outputs/experiments/<時間>-full--capture-261105_2003-FloorPlan1/`，依序執行 s02～s08（s07 尚未實作，略過）。
-預設值即為本實驗的條件：`--model qwen3_8_27b --think on --camera on --ref v1 --merge text_basic:2,3,4 image_direct:4`。
+建立 `outputs/processed/<時間>-FloorPlan1-default/`，最後會顯示資料夾名稱，下一步會用到。
+這個步驟不呼叫模型，只需執行一次，之後的實驗都使用同一份。
 
-- 所有請求開啟推理模式，等級與上限在模型設定的 `think_level`、`think_token_limit`。
-- 每次請求記在實驗根目錄的 `usage.jsonl`（含 `thinking_tokens`）；回覆檔 `records/*.reply.json`
-  含推理文字與 `stop_reason`（`stop`、`length`＝輸出上限、`thinking_limit`＝推理上限、`incomplete`）。
-- 每次請求的 prompt 與原始回覆存在各輸出資料夾的 `records/`。
-- 中斷後用 `python3 -m scene_graph.run --resume <實驗資料夾名稱>` 接續，已有的輸出會略過。
-- 只重跑融合與評分時，從同一批次的實驗複製 s02～s04（s06 需要 s03 真值），複製來源記在 manifest 與 `run_summary.md`：
+FloorPlan1 的結果：
+
+| 視角 | 拍攝視角 | 單獨可見 | 新增 | 累計覆蓋 |
+|---|---|---|---|---|
+| v1 | corner_3 | 50 | 50 | 78% |
+| v2 | corner_4 | 37 | 12 | 97% |
+| v3 | corner_2 | 20 | 2 | 100% |
+| v4 | corner_1 | 9 | 0 | 100% |
+
+- 全物件真值有 64 個物件、24 條 `on` 關係，沒有 `inside` 關係。
+- 排除 Floor、Window（背景）和 Spatula（每個視角的像素都太少）；SinkBasin 併入 Sink。
+
+## 3. 產生場景圖並評分（m3、m4）
+
+一次執行 s04～s08：
 
 ```sh
-python3 -m scene_graph.run --stages s05_06_08 --capture 261105_2003-FloorPlan1 --reuse <同批次的實驗資料夾名稱>
+python3 -m scene_graph.run --stages s04_to_08 --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy --name minimal
 ```
 
-## 3. 結果
+也可以分開執行，每一步看過結果再繼續：
 
-- 實驗根目錄的 `run_summary.md`：批次、場景、各模組的設定與完成／失敗／待核對數、模型用量。
-- 評分（s06）把每個視角的單張描述對照各自的可視物件真值，把 V1 描述與所有融合結果一起對照 V1 全物件真值；
-  同一次評分的預測共用左右與遠近的比對範圍。
-- 結束碼 `2` 表示同類物件有同分的配對，需人工核對；分數已寫出。
-- `08_report/<時間>/summary.md` 分別列出物件、on、inside、image_left_of、closer_to_camera 的
-  P、R、F1 與命中、誤報、漏報、不可評分數，以及每組的耗時、呼叫次數、失敗次數與 token。
-  每列成本包含它用到的描述，所以共用描述的列會重複計入；表下方另列整批只計一次的總量（沿用的呼叫不計入）。
+```sh
+# 建立實驗，只做單張描述
+python3 -m scene_graph.m3_generate.s04_describe --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy --name minimal
+# 在同一個實驗內融合
+python3 -m scene_graph.m3_generate.s05_merge --experiment <實驗> --merge text_basic:2,3,4 image_direct:4
+# 在同一個實驗內評分、產生報告
+python3 -m scene_graph.m4_evaluate.s06_score --experiment <實驗>
+python3 -m scene_graph.m4_evaluate.s08_report --experiment <實驗>
+```
+
+- 只比較 s04 時，跳過 s05 那一步。所有預測要一起評分，所以評分後才想加入 s05 時，用 `--reuse` 建立新實驗。
+- 中斷後用 `python3 -m scene_graph.run --resume <實驗>` 接續，已完成的輸出會略過。
+
+## 4. 查看結果
+
+| 檔案 | 內容 |
+|---|---|
+| `run_summary.md` | 設定、各階段完成數、模型比較表、用量 |
+| `08_report/<時間>/comparison.md` | 每個模型設定一列的比較表 |
+| `08_report/<時間>/summary.md` | 每張場景圖的 P、R、F1 與計數 |
+| `<場景>/04_describe/<設定名稱>/<v>/records/` | 提示詞與模型的原始回覆 |
+
+s06 的結束碼 `2` 表示有同分的物件配對需要人工核對，分數已經寫出。
+分數的計算方式和解讀限制見[評分規則](scoring.md)。
+
+## 5. 比較更多設定
+
+`configs/experiments/s04_model_compare.yaml` 在一個實驗中比較三個模型的 12 個設定
+（各有一個不思考、三個開啟思考的 seed）：
+
+```sh
+python3 -m scene_graph.run --config configs/experiments/s04_model_compare.yaml --data <處理資料夾>
+```
+
+要在已完成的實驗加入新模型，用 `--reuse` 建立新實驗，再一起評分：
+
+```sh
+python3 -m scene_graph.run --stages s04_06_08 --reuse <實驗> --models gemma4_e4b_greedy qwen3_5_9b_greedy gemma4_12b_greedy
+```
 
 ## 現有結果
 
-| 實驗 | 模型 | 說明 |
-|---|---|---|
-| `261204_0023-full--capture-261105_2003-FloorPlan1` | gemma4:e4b | 推理 auto |
-| `261204_1616-s05_06_08--capture-261105_2003-FloorPlan1` | qwen3.8:27b | s05 推理上限 8,192；s04 描述在上限 2,048 時產生（沿用） |
+| 實驗 | 內容 |
+|---|---|
+| `261211_0023-s04-two_models` | 新架構：`gemma4_e4b_greedy`、`qwen3_5_9b_greedy` 的 s04、s06、s08 |
+| `261211_0029-s05-two_models` | 新架構：沿用上一個實驗的描述，執行 s05（`text_basic:2`、`image_direct:4`）、s06、s08 |
+| `261204_0023-full--capture-261105_2003-FloorPlan1` | 重構前：gemma4:e4b，推理 auto |
+| `261204_1616-s05_06_08--capture-261105_2003-FloorPlan1` | 重構前：qwen3.8:27b，s05 推理上限 8,192 |
 
-## 這次未做
-
-文字融合的參考物件輔助、ORacle、Yeo、Oracle 對照、輪流參考視角、
-評分步驟 2（補回／遺失）、遞移補全、錯誤追蹤、問答與覆蓋分析。
+重構前的 12 組 s04 設定比較見[執行問題與解決方式](known_issues.md#相關實驗)。

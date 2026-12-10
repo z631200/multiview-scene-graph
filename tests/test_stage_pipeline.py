@@ -1,23 +1,27 @@
-"""Stages s01 -> s08 on a tiny synthetic scene with a fake model (no simulator, no Ollama)."""
+"""Stages s01 -> s08 on a tiny synthetic scene with a fake model (no simulator, no Ollama). Uses the legacy
+object rules; tests/test_special_objects.py covers the other rules."""
 
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from scene_fixture import FakeModel, write_old_capture
+from scene_fixture import FakeModel, write_raw_scene
 
 from scene_graph.core import scene_files, storage
+from scene_graph.core.processed import load_rules
 from scene_graph.core.usage_log import UsageLog
 from scene_graph.models.base import ModelReply
-from scene_graph.s01_capture.import_old import import_capture
-from scene_graph.s02_view_order.greedy_order import write_view_order
-from scene_graph.s03_ground_truth.build import write_truth
-from scene_graph.s03_ground_truth.relation_rules import load_rules
-from scene_graph.s04_describe.describe import describe_view
-from scene_graph.s05_merge.run import run_merge
-from scene_graph.s06_score.score import write_scores
-from scene_graph.s08_report.tables import batch_totals, build_rows, load_scores, to_markdown
+from scene_graph.m2_process.s01_special_objects.special_objects import write_special_objects
+from scene_graph.m2_process.s02_view_order.greedy_order import write_view_order
+from scene_graph.m2_process.s03_ground_truth.build import write_truth
+from scene_graph.m3_generate.s04_describe.describe import describe_view
+from scene_graph.m3_generate.s05_merge.run import run_merge
+from scene_graph.m4_evaluate.s06_score.score import write_scores
+from scene_graph.m4_evaluate.s08_report.tables import batch_totals, build_rows, load_scores, to_markdown
+
+
+LABEL = "fake_greedy"  # the model setting; the model itself is called fake-vlm
 
 
 class PipelineTests(unittest.TestCase):
@@ -25,40 +29,43 @@ class PipelineTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         root = Path(cls.tmp.name)
-        cls.old = write_old_capture(root / "old")
-        cls.capture = import_capture(cls.old, root / "scene/01_capture")
-        cls.order_dir = root / "scene/02_view_order/greedy"
+        cls.raw = write_raw_scene(root / "raw")
+        cls.rules, _ = load_rules("legacy")
+        cls.capture = write_special_objects(cls.raw, root / "scene/01_special_objects", cls.rules)
+        cls.order_dir = root / "scene/02_view_order"
         cls.order = write_view_order(cls.capture, cls.order_dir)
-        cls.truth_dir = root / "scene/03_ground_truth/truth"
+        cls.truth_dir = root / "scene/03_ground_truth"
         cls.truth_files, cls.truth_status = write_truth(cls.capture, cls.order_dir, cls.truth_dir)
         cls.runs = root / "runs"
         cls.model = FakeModel()
         cls.log = UsageLog(storage.usage_log_path("exp", root=cls.runs))
-        cls.describe_root = storage.describe_dir("exp", "Tiny", cls.model.folder_name, root=cls.runs)
+        cls.describe_root = storage.describe_dir("exp", "Tiny", LABEL, root=cls.runs)
         cls.describe_status = {view: describe_view(capture_dir=cls.capture, order_dir=cls.order_dir, view=view,
-                                                   model=cls.model, output_dir=cls.describe_root / view,
+                                                   model=cls.model, label=LABEL, output_dir=cls.describe_root / view,
                                                    usage_log=cls.log)
                                for view in ("v1", "v2", "v3")}
         cls.merges = {}
         for method, n in (("text_basic", 2), ("text_basic", 3), ("image_direct", 3)):
-            output = storage.merge_dir("exp", "Tiny", method, cls.model.folder_name, True, n, "v1", root=cls.runs)
+            output = storage.merge_dir("exp", "Tiny", method, LABEL, True, n, "v1", root=cls.runs)
             cls.merges[method, n] = (output, *run_merge(
                 method, output, scene="Tiny", n=n, reference_view="v1",
-                inputs=scene_files.input_views(cls.order, n), camera=True, model=cls.model,
+                inputs=scene_files.input_views(cls.order, n), camera=True, model=cls.model, label=LABEL,
                 usage_log=cls.log, capture_dir=cls.capture, order=cls.order, describe_dir=cls.describe_root))
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_import_keeps_source_and_orders_views(self):
-        self.assertTrue((self.old / "views.json").is_file())
+    def test_raw_scene_is_referenced_and_views_are_ordered(self):
+        capture = scene_files.load_capture(self.capture)
+        self.assertEqual([p.name for p in self.capture.iterdir() if p.suffix == ".png"], [])
+        self.assertEqual(scene_files.read_image(capture["views"][0]), (self.raw / "view_01.png").read_bytes())
         self.assertEqual([(v["view"], v["capture_view"], v["added_count"]) for v in self.order["views"]],
                          [("v1", "corner_1", 4), ("v2", "corner_3", 2), ("v3", "corner_2", 0)])
         self.assertEqual(self.order["views"][-1]["coverage"], 1.0)
 
     def test_truth_rules(self):
-        self.assertEqual(load_rules()["Shelf"], "on")
+        self.assertEqual(self.rules["parent_relations"]["Shelf"], "on")
         full = self.truth_files["full/v1.json"]
         edges = {(e["source"], e["relation"], e["target"]) for e in full["edges"]}
         self.assertIn(("Apple|1", "on", "CounterTop|1"), edges)
@@ -94,9 +101,11 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(all(c["think"] for c in self.model.calls))  # reasoning on for every request by default
 
     def test_model_errors_are_kept(self):
-        # v3 named an object it never listed: the edge stays in the graph as the model wrote it
+        # the model is known by its setting, and v3 named an object it never listed: the edge stays in the graph as the model wrote it
         graph = scene_files.load_graph(self.describe_root / "v3")
         self.assertIn("v3_o9", {e["source"] for e in graph["edges"]})
+        self.assertEqual(graph["model"], LABEL)
+        self.assertEqual({(r["model"]["name"], r["model"]["label"]) for r in self.log.read()}, {("fake-vlm", LABEL)})
 
     def test_merge_methods_write_graphs(self):
         for (method, n), (output, status, graph) in self.merges.items():
@@ -135,7 +144,7 @@ class PipelineTests(unittest.TestCase):
         markdown = to_markdown(rows, batch_totals(self.log.read()), "exp")
         for title in ("## Objects", "## on", "## inside", "## image_left_of", "## closer_to_camera", "## Cost"):
             self.assertIn(title, markdown)
-        self.assertIn("| Tiny | full | image_direct | 3 |", markdown)
+        self.assertIn("| Tiny | full | image_direct | fake_greedy | 3 |", markdown)
         self.assertNotIn("mean f1", markdown.lower())
         self.assertNotIn("average", markdown.lower())
 
@@ -143,7 +152,7 @@ class PipelineTests(unittest.TestCase):
         output, _, _ = self.merges["image_direct", 3]
         with self.assertRaises(storage.OutputExistsError):
             run_merge("image_direct", output, scene="Tiny", n=3, reference_view="v1", inputs=["v1", "v2", "v3"],
-                      camera=True, model=self.model, usage_log=self.log, capture_dir=self.capture,
+                      camera=True, model=self.model, label=LABEL, usage_log=self.log, capture_dir=self.capture,
                       order=self.order)
 
 
@@ -152,7 +161,7 @@ class FailureTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         self.root = root
-        self.capture = import_capture(write_old_capture(root / "old"), root / "c")
+        self.capture = write_special_objects(write_raw_scene(root / "raw"), root / "c", load_rules("legacy")[0])
         self.order = write_view_order(self.capture, root / "o")
         self.log = UsageLog(root / "usage.jsonl")
 
@@ -165,7 +174,7 @@ class FailureTests(unittest.TestCase):
                 return ModelReply(text=text, raw={"done": True})
 
         return run_merge("image_direct", self.root / folder, scene="Tiny", n=2, reference_view="v1",
-                         inputs=["v1", "v2"], camera=False, model=Fixed(), usage_log=self.log,
+                         inputs=["v1", "v2"], camera=False, model=Fixed(), label=LABEL, usage_log=self.log,
                          capture_dir=self.capture, order=self.order)
 
     def test_unusable_answer_is_a_build_failure_without_retry(self):

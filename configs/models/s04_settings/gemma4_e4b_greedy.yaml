@@ -4,6 +4,7 @@ name: gemma4:e4b
 url: http://localhost:11434
 timeout: 1800
 keep_alive: 10m
+think: "off"
 options:
   temperature: 0.0
   seed: 42
