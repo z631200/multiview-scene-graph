@@ -9,6 +9,7 @@
 - [最小實驗](docs/minimal_experiment.md)：FloorPlan1 的條件、規則與指令。
 - [模組操作指南](docs/module_guide.md)：單獨執行每個模組的參數、輸入輸出與範例。
 - [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點模組或箭頭查看輸入、方法與輸出。
+- [執行問題與解決方式](docs/known_issues.md)：執行時遇到的問題、原因、處理方式與目前狀態。
 - 舊程式文件暫存於 `old_docs/`：[操作指南](old_docs/operation_guide.md)、[架構與遷移](old_docs/architecture.md)、
   [GT 輸出與檢視](old_docs/ground_truth_outputs.md)、[Visible GT](old_docs/ground_truth_relations.md)、
   [Full GT](old_docs/full_ground_truth.md)、[本機拍攝](old_docs/local_capture.md)、[Colab 匯出](old_docs/colab_capture.md)、
