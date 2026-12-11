@@ -9,6 +9,7 @@
 - [最小實驗](docs/minimal_experiment.md)：從 FloorPlan1 的場景資料到比較多個模型的完整步驟。
 - [模組操作指南](docs/module_guide.md)：每個模組與階段的執行方式、參數、輸出與範例。
 - [評分規則](docs/scoring.md)：指標公式、共用分母、被排除物件的處理與解讀限制。
+- [物件定位測試](docs/object_grounding.md)：請模型指出每個描述的位置，並把框畫在場景照片上。
 - [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點階段或箭頭查看輸入、方法與輸出。
 - [執行問題與解決方式](docs/known_issues.md)：執行時遇到的問題、原因、處理方式與目前狀態。
 - 舊程式文件暫存於 `old_docs/`：[操作指南](old_docs/operation_guide.md)、[架構與遷移](old_docs/architecture.md)、
@@ -27,9 +28,11 @@ scene_graph/
 ├── m4_evaluate/               s06 評分、s08 報告與模型比較（s07 問答尚未實作）
 ├── core/、models/             共用功能、模型介面與 Ollama 實作
 └── run/                       一次執行多個模組
+object_grounding/              獨立的物件定位測試，不屬於 s01～s08
 configs/                       物件規則、模型設定、實驗設定、物件類型列表、評分規則
 outputs/processed/             m2 整理好的資料，多個實驗共用
 outputs/experiments/           m3、m4 的實驗
+outputs/grounding/             物件定位測試的圖片
 docs/、tests/                  新架構文件與測試
 old_data/、old_docs/           舊流程的資料與文件
 scene_capture/、gt/、reasoning/、visualization/、common/、evaluate/   舊流程程式

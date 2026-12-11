@@ -1,0 +1,8 @@
+# How each model family writes boxes. A model uses the entry with the longest prefix of its name.
+# Checked on 2026-12-11 with FloorPlan1 v1: objects that appear once in the list and once in the truth
+# (fridge, microwave, ...; no cabinets), under both orders and both scales. See docs/object_grounding.md.
+#   order: yxyx = [y1, x1, y2, x2], xyxy = [x1, y1, x2, y2]
+#   scale: thousand = 0-1000 of the image width and height, pixel = image pixels
+formats:
+  - {prefix: "gemma4", key: box_2d, order: yxyx, scale: thousand}
+  - {prefix: "qwen3.5", key: bbox_2d, order: xyxy, scale: thousand}

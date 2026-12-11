@@ -1,0 +1,2 @@
+# object_grounding: drawing boxes.
+Pillow>=10.1

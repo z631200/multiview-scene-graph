@@ -11,6 +11,7 @@
 | `experiments/s04_model_compare.yaml` | 整個實驗的設定：階段、模型清單 | `scene_graph.run --config <檔案>` |
 | `object_lists/` | 模型可用的物件類型 | `--object-list <名稱>` |
 | `stages/s06_score.yaml` | 評分門檻與同義詞 | s06 自動讀取 |
+| `grounding/formats.yaml` | 物件定位測試：各模型寫框的座標格式 | `object_grounding` 自動讀取 |
 | `scene_sets/<名稱>.yaml` | 場景清單（`scenes: [...]`），需要時自行建立 | `--scenes <名稱>` |
 
 ```sh
