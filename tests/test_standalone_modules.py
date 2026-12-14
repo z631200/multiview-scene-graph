@@ -52,10 +52,10 @@ class StandaloneTests(unittest.TestCase):
         describe = cls.paths["describe"] / "fake-vlm"
         merges = sorted(path.parent for path in cls.paths["merge"].glob("**/graph.json"))
         cls.codes["s06_single"] = quiet(s06, ["--truth", p["truth"], "--step", "single_view", "--predictions",
-                                              *[str(describe / v) for v in ("v1", "v2", "v3")],
+                                              *[str(describe / v) for v in ("order1", "order2", "order3")],
                                               "--output-dir", p["score"] + "/single"])
         cls.codes["s06_full"] = quiet(s06, ["--truth", p["truth"], "--step", "full", "--predictions",
-                                            str(describe / "v1"), *map(str, merges), "--output-dir", p["score"] + "/full"])
+                                            str(describe / "order1"), *map(str, merges), "--output-dir", p["score"] + "/full"])
         cls.codes["s08"] = quiet(s08, ["--scores", p["score"], "--usage-log", f"{p['describe']}/usage.jsonl",
                                        f"{p['merge']}/usage.jsonl", "--output-dir", p["report"]])
 
@@ -69,18 +69,18 @@ class StandaloneTests(unittest.TestCase):
 
     def test_outputs_follow_the_stage_layout(self):
         p = self.paths
-        for path in (p["capture"] / "capture.json", p["order"] / "view_order.json", p["truth"] / "full/v1.json",
-                     p["describe"] / "fake-vlm/v3/graph.json", p["describe"] / "usage.jsonl",
-                     p["merge"] / "text_basic/fake-vlm/camera-on/n2_ref-v1/graph.json",
-                     p["merge"] / "image_direct/fake-vlm/camera-on/n3_ref-v1/graph.json",
-                     p["score"] / "single/single_view/describe/fake-vlm/camera-off/n1_ref-v1/score.json",
-                     p["score"] / "full/full/image_direct/fake-vlm/camera-on/n3_ref-v1/score.json",
+        for path in (p["capture"] / "capture.json", p["order"] / "view_order.json", p["truth"] / "full/order1.json",
+                     p["describe"] / "fake-vlm/order3/graph.json", p["describe"] / "usage.jsonl",
+                     p["merge"] / "text_basic/fake-vlm/camera-on/n2_ref-order1/graph.json",
+                     p["merge"] / "image_direct/fake-vlm/camera-on/n3_ref-order1/graph.json",
+                     p["score"] / "single/single_view/describe/fake-vlm/camera-off/n1_ref-order1/score.json",
+                     p["score"] / "full/full/image_direct/fake-vlm/camera-on/n3_ref-order1/score.json",
                      p["report"] / "summary.md", p["report"] / "comparison.md"):
             self.assertTrue(path.is_file(), path)
         report = (p["report"] / "summary.md").read_text(encoding="utf-8")
         self.assertIn("| Tiny | full | text_basic | fake-vlm | 2 |", report)
         rows = (p["report"] / "summary.csv").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(len(rows), 1 + 3 + 3)  # header, three single views, v1 + two merges
+        self.assertEqual(len(rows), 1 + 3 + 3)  # header, three single views, order1 + two merges
 
     def test_cost_comes_from_the_given_usage_logs(self):
         import csv
@@ -119,7 +119,7 @@ class StandaloneTests(unittest.TestCase):
         import csv
 
         p, folder = self.paths, self.paths["describe"].parent / "named"
-        view = str(p["describe"] / "fake-vlm/v1")
+        view = str(p["describe"] / "fake-vlm/order1")
         argv = ["--truth", str(p["truth"]), "--step", "full", "--output-dir", str(folder / "score"), "--predictions"]
         self.assertEqual(quiet(s06, [*argv, view, view]), 1)  # both would be called fake-vlm
         self.assertEqual(quiet(s06, [*argv, f"first={view}", f"second={view}"]), 0)

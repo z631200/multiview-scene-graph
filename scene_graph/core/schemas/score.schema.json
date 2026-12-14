@@ -17,7 +17,7 @@
       "properties": {
         "path": {"type": "string"},
         "graph_kind": {"enum": ["visible_truth", "full_truth"]},
-        "reference_view": {"type": "string", "pattern": "^v[1-8]$"}
+        "reference_view": {"type": "string", "pattern": "^(order|v)[1-8]$"}
       }
     },
     "prediction": {

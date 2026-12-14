@@ -12,7 +12,7 @@ Layout (folder times are Taiwan time, YYMMDD_HHmm):
         manifest.json, run_summary.md, usage.jsonl          shared by all scenes and models
         08_report/<time>/                                   tables over all scenes
         <scene>/04_describe/<model label>/<v>/
-        <scene>/05_merge/<method>/<model label>/camera-<on|off>/n<k>_ref-v<r>/
+        <scene>/05_merge/<method>/<model label>/camera-<on|off>/n<k>_ref-<view>/
         <scene>/06_score/<single_view|full>/<same parts as 05_merge>/
 
 <stages> names the stages an experiment was made for: s04, s04_to_08 or s04_06.
@@ -50,7 +50,9 @@ STAGE_IDS = {key.split("_")[0]: key for key in STAGE_FOLDERS}  # s02 -> s02_view
 
 COMPARISON_FILE = "comparison.md"  # in 08_report/<time>/, shown in run_summary.md
 
-VIEW_PATTERN = re.compile(r"v[1-8]")
+# Ordered views are order1, order2, ...; the photos of the raw scene are view_01, view_02, ... in capture order.
+# Data made before 261211 calls the ordered views v1, v2, ...; it can still be read.
+VIEW_PATTERN = re.compile(r"(order|v)[1-8]")
 STAMP_PATTERN = re.compile(r"\d{6}_\d{4}(?:_\d{2})?")
 
 
@@ -68,7 +70,7 @@ def safe_name(value):
 
 def check_view(view):
     if not isinstance(view, str) or not VIEW_PATTERN.fullmatch(view):
-        raise ValueError(f"View must be v1..v8: {view!r}")
+        raise ValueError(f"View must be order1..order8: {view!r}")
     return view
 
 
@@ -149,7 +151,7 @@ def stage_dir(experiment, scene, stage, root=EXPERIMENTS):
 
 
 def condition_dir(base, method, model, camera, n, reference_view):
-    """<base>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>, as in 05_merge and 06_score/<step>."""
+    """<base>/<method>/<model>/camera-<on|off>/n<k>_ref-<view>, as in 05_merge and 06_score/<step>."""
     return Path(base).joinpath(*condition_parts(method, model, camera, n, reference_view))
 
 

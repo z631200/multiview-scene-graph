@@ -32,7 +32,7 @@ def prediction_dirs(scene_dir, reference_view):
     folder = Path(scene_dir)
     graphs = lambda pattern: sorted(p.parent for p in folder.glob(pattern)
                                     if (p.parent / MANIFEST_NAME).is_file())
-    described = graphs(f"{STAGE_FOLDERS['s04_describe']}/*/v*/graph.json")
+    described = graphs(f"{STAGE_FOLDERS['s04_describe']}/*/*/graph.json")
     return dict(single_view=described,
                 full=[p for p in described if p.name == reference_view]
                 + graphs(f"{STAGE_FOLDERS['s05_merge']}/**/graph.json"))

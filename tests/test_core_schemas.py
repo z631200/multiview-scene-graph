@@ -12,7 +12,7 @@ from scene_graph.core.usage_log import UsageLog
 def truth_graph():
     return {
         "schema": "scene_graph/v1", "graph_kind": "full_truth", "scene": "FloorPlan1",
-        "reference_view": "v1", "input_views": ["v1", "v2"], "n": None, "method": None, "model": None,
+        "reference_view": "order1", "input_views": ["order1", "order2"], "n": None, "method": None, "model": None,
         "status": "complete",
         "nodes": [{"id": "Plate_1", "category": "Plate", "visibility": "reference_view"},
                   {"id": "Teapot_1", "category": "Teapot", "visibility": "not_seen"},
@@ -33,12 +33,12 @@ def truth_graph():
 def prediction_graph():
     return {
         "schema": "scene_graph/v1", "graph_kind": "full_prediction", "scene": "FloorPlan1",
-        "reference_view": "v1", "input_views": ["v1", "v2"], "n": 2, "method": "text_basic",
+        "reference_view": "order1", "input_views": ["order1", "order2"], "n": 2, "method": "text_basic",
         "model": "qwen:8b", "status": "complete",
-        "nodes": [{"id": "g1", "category": "table", "sources": ["v1_o1", "v2_o2"]},
-                  {"id": "g3", "category": "teapot", "attributes": {"color": "white"}, "sources": ["v2_o1"]}],
+        "nodes": [{"id": "g1", "category": "table", "sources": ["order1_o1", "order2_o2"]},
+                  {"id": "g3", "category": "teapot", "attributes": {"color": "white"}, "sources": ["order2_o1"]}],
         "edges": [{"id": "e1", "relation": "on", "source": "g3", "target": "g1", "certainty": "confirmed",
-                   "basis": "observed", "sources": ["v2_r1"]},
+                   "basis": "observed", "sources": ["order2_r1"]},
                   {"id": "e2", "relation": "image_left_of", "source": "g1", "target": "g3",
                    "certainty": "tentative", "basis": "cross_view_inference", "evidence": "V2 faces V1"}],
     }
@@ -46,16 +46,16 @@ def prediction_graph():
 
 def description():
     return {
-        "schema": "description/v1", "scene": "FloorPlan1", "view": "v2",
+        "schema": "description/v1", "scene": "FloorPlan1", "view": "order2",
         "model": {"name": "qwen-vl", "version": None, "settings": {"temperature": 0.2}},
         "input_size": {"width": 1600, "height": 1600},
         "objects": [
-            {"id": "v2_o1", "category": "teapot", "color": "white", "parts": "round handle",
+            {"id": "order2_o1", "category": "teapot", "color": "white", "parts": "round handle",
              "horizontal": "left", "distance": "middle", "occlusion": "", "description": "a teapot"},
-            {"id": "v2_o2", "category": "table", "color": "brown", "parts": "four legs",
+            {"id": "order2_o2", "category": "table", "color": "brown", "parts": "four legs",
              "horizontal": "center", "distance": "middle", "occlusion": "", "description": "a table"},
         ],
-        "relations": [{"id": "v2_r1", "subject": "v2_o1", "relation": "on", "object": "v2_o2",
+        "relations": [{"id": "order2_r1", "subject": "order2_o1", "relation": "on", "object": "order2_o2",
                        "certainty": "confirmed", "evidence": "teapot base touches the table"}],
     }
 
@@ -111,7 +111,7 @@ class SchemaTests(unittest.TestCase):
         graph["nodes"].append(dict(graph["nodes"][0]))
         self.assertInvalid("scene_graph", graph, "duplicate node id")
         graph = prediction_graph()
-        graph["reference_view"] = "v3"
+        graph["reference_view"] = "order3"
         self.assertInvalid("scene_graph", graph, "reference_view")
 
     def test_description_checks(self):
@@ -119,9 +119,9 @@ class SchemaTests(unittest.TestCase):
         data["objects"][0]["horizontal"] = "middle"
         self.assertInvalid("description", data, "horizontal")
         data = description()
-        data["objects"][0]["id"] = "v3_o1"
+        data["objects"][0]["id"] = "order3_o1"
         data["relations"] = []
-        self.assertInvalid("description", data, "must start with v2_o")
+        self.assertInvalid("description", data, "must start with order2_o")
         # relation ends are kept as the model wrote them
         data = description()
         data["relations"][0]["object"] = data["relations"][0]["subject"]
@@ -138,11 +138,11 @@ class UsageLogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log = UsageLog(Path(tmp) / "usage.jsonl")
             with log.timed(stage="s04_describe", scene="FloorPlan1", task="describe",
-                           condition={"view": "v1"}, model={"name": "qwen-vl", "version": None}) as record:
+                           condition={"view": "order1"}, model={"name": "qwen-vl", "version": None}) as record:
                 record.update(input_tokens=1200, output_tokens=300, images=1)
             with self.assertRaises(RuntimeError):
                 with log.timed(stage="s05_merge", scene="FloorPlan1", task="match_objects",
-                               method="text_basic", condition={"n": 2, "reference_view": "v1"}):
+                               method="text_basic", condition={"n": 2, "reference_view": "order1"}):
                     raise RuntimeError("timeout")
             first, second = log.read()
             self.assertEqual((first["status"], first["input_tokens"]), ("ok", 1200))

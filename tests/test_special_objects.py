@@ -86,30 +86,30 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(int(masks["Sink|1"].sum()), 5 * 6)  # both masks together
         self.assertNotIn("Sink|1|SinkBasin", scene_files.load_objects(folder, capture))
         # the plate stood in both the sink and its basin: one parent is left, and Sink has a rule now
-        self.assertIn(("Plate|1", "inside", "Sink|1"), self.edges(truth["full/v1.json"]))
-        self.assertEqual(truth["full/v1.json"]["review_tasks"], [])
-        self.assertEqual(self.excluded(truth["full/v1.json"])["Sink|1|SinkBasin"], "merged")
+        self.assertIn(("Plate|1", "inside", "Sink|1"), self.edges(truth["full/order1.json"]))
+        self.assertEqual(truth["full/order1.json"]["review_tasks"], [])
+        self.assertEqual(self.excluded(truth["full/order1.json"])["Sink|1|SinkBasin"], "merged")
         # only the listed part types are merged: the sliced apple has a similar id but stays an object
-        self.assertIn("Apple|1|AppleSliced_0", {n["id"] for n in truth["full/v1.json"]["nodes"]})
+        self.assertIn("Apple|1|AppleSliced_0", {n["id"] for n in truth["full/order1.json"]["nodes"]})
 
     def test_merging_can_be_off(self):
         _, changes, _, truth, _ = self.prepare(merge_parts={})
         self.assertEqual(changes["merged"], [])
-        self.assertIn("Sink|1|SinkBasin", {n["id"] for n in truth["full/v1.json"]["nodes"]})
-        self.assertEqual([t["objects"][0] for t in truth["full/v1.json"]["review_tasks"]], ["Plate|1"])  # two parents
+        self.assertIn("Sink|1|SinkBasin", {n["id"] for n in truth["full/order1.json"]["nodes"]})
+        self.assertEqual([t["objects"][0] for t in truth["full/order1.json"]["review_tasks"]], ["Plate|1"])  # two parents
 
     def test_background_is_excluded_with_its_relations(self):
         _, _, _, truth, _ = self.prepare()
-        full = truth["full/v1.json"]
+        full = truth["full/order1.json"]
         self.assertFalse({"Floor|1", "Window|1"} & {n["id"] for n in full["nodes"]})
         self.assertFalse([e for e in self.edges(full) if "Floor|1" in e])
         self.assertEqual(self.excluded(full)["Floor|1"], "background")
         # a visible truth only lists what its own photo shows
-        visible = truth["visible/v1.json"]
+        visible = truth["visible/order1.json"]
         self.assertIn("Floor|1", self.excluded(visible))
         self.assertNotIn("Window|1", self.excluded(visible))
         _, _, _, truth, _ = self.prepare(exclude_background=[])
-        self.assertIn(("Chair|1", "on", "Floor|1"), self.edges(truth["full/v1.json"]))
+        self.assertIn(("Chair|1", "on", "Floor|1"), self.edges(truth["full/order1.json"]))
 
     def test_too_few_pixels_count_per_view(self):
         capture, changes, order, truth, _ = self.prepare()
@@ -134,7 +134,7 @@ class RuleTests(unittest.TestCase):
         legacy = processed.load_rules("legacy")[0]
         capture, changes, _, truth, folder = self.prepare(**legacy)
         self.assertEqual((changes["merged"], changes["excluded"]), ([], []))
-        self.assertEqual(truth["full/v1.json"]["excluded"], [])
+        self.assertEqual(truth["full/order1.json"]["excluded"], [])
         self.assertEqual(list(scene_files.load_objects(folder, capture).values()), SPECIAL_OBJECTS)
         seen = set().union(*(view["visible"] for view in capture["views"]))
         self.assertEqual(seen, set().union(*SPECIAL_BOXES.values()))
@@ -210,7 +210,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(quiet(s02, ["--objects", o, "--output-dir", v])[0], 0)
         self.assertEqual(quiet(s03, ["--objects", o, "--view-order", v, "--output-dir", t])[0], 0)
         self.assertEqual(read_manifest(t)["settings"]["rules"], "default")
-        self.assertTrue((Path(t) / "full/v1.json").is_file())
+        self.assertTrue((Path(t) / "full/order1.json").is_file())
 
     def test_wrong_arguments_exit_with_one(self):
         for argv in ([], ["--data", "x", "--rules", "legacy"], ["--data", "x", "--output-dir", "y"],

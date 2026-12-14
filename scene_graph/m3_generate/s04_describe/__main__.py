@@ -2,9 +2,9 @@
 
     python3 -m scene_graph.m3_generate.s04_describe --data <processed folder> --models gemma4_e4b qwen3_5_9b
         [--name compare]
-    python3 -m scene_graph.m3_generate.s04_describe --experiment <experiment> [--scenes FloorPlan1] [--views v1 v2]
+    python3 -m scene_graph.m3_generate.s04_describe --experiment <experiment> [--scenes FloorPlan1] [--views order1 order2]
     python3 -m scene_graph.m3_generate.s04_describe --objects <01_special_objects> --view-order <02_view_order>
-        --models gemma4_e4b --output-dir <new folder> [--views v1 v2] [--usage-log FILE]
+        --models gemma4_e4b --output-dir <new folder> [--views order1 order2] [--usage-log FILE]
 
 Every view goes to 04_describe/<model>/<view>/, or <output-dir>/<model>/<view>/ with paths; <model> is the name
 of the config file. With --object-list (default ai2thor) every category must be a name from

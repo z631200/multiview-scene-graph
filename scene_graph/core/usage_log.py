@@ -2,7 +2,7 @@
 
     log = UsageLog(storage.usage_log_path("261211_1030-s04_to_08-compare"))
     with log.timed(stage="s04_describe", scene="FloorPlan1", task="describe",
-                   condition=dict(view="v1"), model=dict(name="qwen-vl")) as record:
+                   condition=dict(view="order1"), model=dict(name="qwen-vl")) as record:
         response = model.chat(...)
         record.update(input_tokens=..., output_tokens=..., images=1)
 """

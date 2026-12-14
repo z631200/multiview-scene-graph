@@ -35,7 +35,7 @@ PROCESS_STAGES = ("s01", "s02", "s03")
 GENERATE_STAGES = ("s04", "s05")
 EVALUATE_STAGES = ("s06", "s08")
 
-DEFAULT_SETTINGS = dict(think="on", camera="on", reference_view="v1", merge=["text_basic:2,3,4", "image_direct:4"],
+DEFAULT_SETTINGS = dict(think="on", camera="on", reference_view="order1", merge=["text_basic:2,3,4", "image_direct:4"],
                         object_list=DEFAULT_OBJECT_LIST)
 
 
@@ -169,7 +169,6 @@ def start_experiment(stages, data, *, models=None, name=None, scenes=None, reuse
     defaults = sources[0]["settings"] if sources else DEFAULT_SETTINGS
     settings = {key: defaults[key] if value is None else value for key, value in given.items()}
     settings["object_list"] = str(settings["object_list"])
-    check_view(settings["reference_view"])
     if settings["camera"] not in ("on", "off"):
         raise ValueError("camera must be on or off")
     load_object_list(settings["object_list"])
@@ -186,6 +185,10 @@ def start_experiment(stages, data, *, models=None, name=None, scenes=None, reuse
                               scenes=_data_record(processed, chosen, stages, processed_root)),
                     scenes=chosen, created_at=None, settings=settings, models=entries, model_configs=configs,
                     reused=[], runs=[], status="running")
+    if reference_view is None and not sources:  # the first view: order1, or v1 in data made before the rename
+        order = scene_files.load_view_order(processed_stage_dir(processed["name"], chosen[0], "s02", processed_root))
+        settings["reference_view"] = order["views"][0]["view"]
+    check_view(settings["reference_view"])
     if "s05" in stages:
         if "s05" in steps and steps["s05"].check:
             steps["s05"].check(settings)

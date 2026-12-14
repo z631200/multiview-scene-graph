@@ -1,8 +1,8 @@
 """Ask models where the objects they described are, and draw the boxes on the photo exactly as answered.
 
-    python3 -m object_grounding --data <processed folder> --scene FloorPlan1 --views v1 v3
+    python3 -m object_grounding --data <processed folder> --scene FloorPlan1 --views order1 order3
         --models gemma4_12b_greedy qwen3_5_9b_greedy [--name test]
-    python3 -m object_grounding --data <processed folder> --scene FloorPlan1 --views v1
+    python3 -m object_grounding --data <processed folder> --scene FloorPlan1 --views order1
         --first-answer <experiment>/FloorPlan1/04_describe/<model> [more folders] [--repeat 3]
 
 Two questions per view: the first lists the objects (as s04 does, or a stored s04 answer), the second gets only the
@@ -31,7 +31,7 @@ def build_parser():
     parser = stage_cli.new_parser("python3 -m object_grounding", __doc__)
     parser.add_argument("--data", required=True, help="Folder in outputs/processed/ (name or path)")
     parser.add_argument("--scene", required=True)
-    parser.add_argument("--views", nargs="+", required=True, help="v1, v1 v3 ... or all")
+    parser.add_argument("--views", nargs="+", required=True, help="order1, order1 order3 ... or all")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--models", nargs="+", help="Model configs; both questions are asked")
     source.add_argument("--first-answer", nargs="+", metavar="FOLDER",

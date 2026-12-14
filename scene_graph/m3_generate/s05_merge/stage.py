@@ -1,4 +1,4 @@
-"""Stage 5 as a step: run merge conditions into <stage folder>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/,
+"""Stage 5 as a step: run merge conditions into <stage folder>/<method>/<model>/camera-<on|off>/n<k>_ref-<view>/,
 skipping conditions already there.
 
 The stage folder is 05_merge/ inside an experiment, or --output-dir when run with paths. <model> is the name of
@@ -31,11 +31,12 @@ def needed_stages(settings):
 
 
 def merge_views(*, capture_dir, order_dir, conditions, model, label, output_dir, usage_log, describe_dir=None,
-                reference_view="v1", camera=True, think="on", prepare=None, object_list=None):
-    """label: the model folder name; prepare: called before the first request (default: model.prepare);
-    object_list: ObjectList for methods that name objects from photos (image_direct), or None."""
+                reference_view=None, camera=True, think="on", prepare=None, object_list=None):
+    """label: the model folder name; reference_view: default the first ordered view;
+    prepare: called before the first request (default: model.prepare); object_list: ObjectList for methods that name objects from photos (image_direct), or None."""
     order = scene_files.load_view_order(order_dir)
     scene = order["scene"]
+    reference_view = reference_view or order["views"][0]["view"]
     results, ready = [], False
     for method, n in conditions:
         output = condition_dir(output_dir, method, label, camera, n, reference_view)

@@ -98,7 +98,12 @@ python3 -m scene_graph.m2_process.s02_view_order --data <處理資料夾>
 python3 -m scene_graph.m2_process.s02_view_order --objects <01_special_objects> --output-dir <新資料夾>
 ```
 
-- **方法**：v1 是單獨看得到最多物件的視角，之後每次加入新增物件最多的視角。之後的「N=3」就是 v1～v3。
+- **方法**：order1 是單獨看得到最多物件的視角，之後每次加入新增物件最多的視角。之後的「N=3」就是 order1～order3。
+- **視角名稱**：`view_01`… 是 Colab 的拍攝編號（`corner_1`… 是 s01 給同一張照片的名稱），`order1`… 是排序後的名稱，
+  兩者的數字不對應，例如 FloorPlan1 的 order1 是 `view_03.png`。對照記錄在 `view_order.json` 與 `capture.json`。
+- **舊名稱**：2026-12-11 改名以前整理的資料與實驗，排序後的視角叫 v1、v2…，順序相同（v1 就是 order1）。
+  舊資料仍可讀取、接續與評分，命令要用舊名稱，例如 `--views v1`；沒有指定 `--ref` 時自動用第一個視角。
+  視角名稱會寫進提示詞，模型的回答可能因此不同，所以新舊資料的預測不能互相沿用（`--reuse`），比較時也要分開。
 - **輸出**：`view_order.json`：每個 v 對應的拍攝視角、新增數、累計覆蓋比例、每個物件被哪些視角看到。
 
 ### s03 真值 `s03_ground_truth`
@@ -108,7 +113,7 @@ python3 -m scene_graph.m2_process.s03_ground_truth --data <處理資料夾>
 python3 -m scene_graph.m2_process.s03_ground_truth --objects <01_special_objects> --view-order <02_view_order> --output-dir <新資料夾>
 ```
 
-- **輸出**：`visible/<v>.json`（該視角看得到的物件與關係）、`full/<v>.json`（以 v 為參考視角，
+- **輸出**：`visible/<視角>.json`（該視角看得到的物件與關係）、`full/<視角>.json`（以該視角為參考視角，
   至少一個視角看得到的所有物件）。
 - **on／inside**：依直接父物件的類型決定。不在規則內的類型列為人工核對，結束碼 `2`。
 - **左右、遠近**：只存每個物件的位置和距離，評分時才換算成關係。
@@ -133,7 +138,7 @@ python3 -m scene_graph.m3_generate --experiment <實驗>
 | `--think` | `on` | 設定檔沒有寫 `think` 時使用：`auto`、`on`、`off` |
 | `--object-list` | `ai2thor` | 模型可用的物件類型，見[物件類型列表](#物件類型列表---object-list) |
 | `--merge` | `text_basic:2,3,4 image_direct:4` | 融合條件（s05） |
-| `--ref` | `v1` | 參考視角（s05） |
+| `--ref` | `order1` | 參考視角（s05） |
 | `--camera` | `on` | 是否提供相機位置（s05）：`on`、`off` |
 | `--reuse` | | 從其他實驗複製已完成的預測，可給多個，見[沿用預測](#沿用預測---reuse) |
 | `--scenes` | 全部 | 只使用部分場景 |
@@ -148,13 +153,13 @@ python3 -m scene_graph.m3_generate --experiment <實驗>
 # 只用 s04 比較多個設定
 python3 -m scene_graph.m3_generate.s04_describe --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy --name two_models
 # 在既有實驗內補上缺少的視角
-python3 -m scene_graph.m3_generate.s04_describe --experiment <實驗> --views v1 v2
+python3 -m scene_graph.m3_generate.s04_describe --experiment <實驗> --views order1 order2
 # 用路徑
 python3 -m scene_graph.m3_generate.s04_describe --objects <01_special_objects> --view-order <02_view_order> --models gemma4_e4b --output-dir <新資料夾>
 ```
 
 - 另有 `--views`（只描述指定視角）；路徑方式可用 `--usage-log` 指定呼叫紀錄的檔案。
-- **輸出**：`<設定名稱>/<v>/` 內的 `description.json`（給文字融合用）、`graph.json`（單視角場景圖）、
+- **輸出**：`<設定名稱>/<視角>/` 內的 `description.json`（給文字融合用）、`graph.json`（單視角場景圖）、
   `records/`（每次請求的提示詞與原始回覆）、`manifest.json`。
 - 任一次請求無法存成圖時，該視角記為建圖失敗：`graph.json` 是空圖，沒有 `description.json`。
 
@@ -180,7 +185,7 @@ python3 -m scene_graph.m3_generate.s05_merge --objects <01_special_objects> --vi
 - `text_basic` 缺少描述時會在建立資料夾前停止，請先跑 s04 或用 `--reuse`。
 - 在既有實驗內，`--merge`、`--ref`、`--camera` 只有在還沒有任何 s05 輸出時能更改；之後要改就建立新實驗。
 - 描述建圖失敗的視角，在 `text_basic` 中視為沒有物件。
-- **輸出**：`<方法>/<名稱>/camera-<on|off>/n<N>_ref-<v>/` 內的 `graph.json`、`records/`、`manifest.json`。
+- **輸出**：`<方法>/<名稱>/camera-<on|off>/n<N>_ref-<視角>/` 內的 `graph.json`、`records/`、`manifest.json`。
 
 ### 模型設定
 
@@ -259,7 +264,7 @@ python3 -m scene_graph.m4_evaluate --experiment <實驗>
 ```sh
 python3 -m scene_graph.m4_evaluate.s06_score --experiment <實驗>
 # 用路徑；<名稱>= 用來區分同一模型的不同設定，也可用來評分舊實驗
-python3 -m scene_graph.m4_evaluate.s06_score --truth <03_ground_truth> --step single_view --predictions seed_42=<描述資料夾 A>/v1 seed_43=<描述資料夾 B>/v1 --output-dir <新資料夾>
+python3 -m scene_graph.m4_evaluate.s06_score --truth <03_ground_truth> --step single_view --predictions seed_42=<描述資料夾 A>/order1 seed_43=<描述資料夾 B>/order1 --output-dir <新資料夾>
 ```
 
 | 路徑方式的參數 | 說明 |
@@ -270,7 +275,7 @@ python3 -m scene_graph.m4_evaluate.s06_score --truth <03_ground_truth> --step si
 
 - **要比較的預測必須一起評分**，左右與遠近才會共用同一個分母。在實驗內會自動包含所有模型。
 - 實驗還有預測沒有完成時不評分。評分後又增加預測時會停止，並提示用 `--reuse` 建立新實驗。
-- **輸出**：`<step>/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<v>/score.json`。
+- **輸出**：`<step>/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<視角>/score.json`。
 - 評分門檻與同義詞在 `configs/stages/s06_score.yaml`。
 
 ### s08 報告 `s08_report`

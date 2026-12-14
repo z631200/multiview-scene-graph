@@ -69,7 +69,7 @@
     }
   ],
   "$defs": {
-    "view": {"type": "string", "pattern": "^v[1-8]$"},
+    "view": {"type": "string", "pattern": "^(order|v)[1-8]$"},
     "relation": {"enum": ["on", "inside", "image_left_of", "closer_to_camera"]},
     "node": {
       "type": "object",

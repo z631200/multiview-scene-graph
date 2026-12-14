@@ -30,7 +30,7 @@ def view_regions(truth_dir):
     """view -> {object id: left/center/right} from every visible truth graph in the folder; None for objects
     the view shows with too few pixels to count."""
     regions = {}
-    for path in sorted((Path(truth_dir) / "visible").glob("v*.json")):
+    for path in sorted((Path(truth_dir) / "visible").glob("*.json")):
         graph = scene_files.load_graph(path)
         regions[graph["reference_view"]] = {
             **{e["id"]: None for e in graph.get("excluded", []) if e["reason"] == "too_small"},
@@ -109,7 +109,7 @@ def score_batch(step, truth_dir, predictions, rules):
 
 
 def write_scores(step, truth_dir, prediction_dirs, output_dir, rules_path=CONFIG_FILE):
-    """Score into <output_dir>/<step>/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/score.json.
+    """Score into <output_dir>/<step>/<method>/<model>/camera-<on|off>/n<k>_ref-<view>/score.json.
 
     output_dir is the stage folder: 06_score/ inside an experiment, or --output-dir with paths.
     prediction_dirs: folders, or (label, folder) pairs. The whole <step>/ folder appears at once, so a

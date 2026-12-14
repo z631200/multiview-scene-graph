@@ -2,9 +2,9 @@
 simulator or Ollama.
 
 Three 20 x 20 views:
-- old view_1 sees CounterTop, Apple (left), Mug (right), Cabinet (right)  -> becomes v1
-- old view_2 sees CounterTop and Apple                                    -> becomes v3
-- old view_3 sees CounterTop, Sink and Plate (the legacy rules know no Sink parent) -> v2
+- old view_1 sees CounterTop, Apple (left), Mug (right), Cabinet (right)  -> becomes order1
+- old view_2 sees CounterTop and Apple                                    -> becomes order3
+- old view_3 sees CounterTop, Sink and Plate (the legacy rules know no Sink parent) -> order2
 Bowl is never seen, so it is left out of the full truth.
 """
 
@@ -81,9 +81,9 @@ def write_model_config(folder, label, think=None, **settings):
 
 
 DESCRIPTIONS = {
-    "v1": [("apple", "left", "near"), ("mug", "right", "middle"), ("countertop", "center", "middle")],
-    "v2": [("sink", "left", "middle"), ("countertop", "center", "middle")],
-    "v3": [("apple", "center", "near"), ("countertop", "center", "middle")],
+    "order1": [("apple", "left", "near"), ("mug", "right", "middle"), ("countertop", "center", "middle")],
+    "order2": [("sink", "left", "middle"), ("countertop", "center", "middle")],
+    "order3": [("apple", "center", "near"), ("countertop", "center", "middle")],
 }
 
 
@@ -92,8 +92,8 @@ def _reply(data):
 
 
 class FakeModel(ChatModel):
-    """Answers each task from the prompt text. In v3 it also writes a relation to an object id
-    that is not in its list (v3_o9), an error the pipeline must keep and score.
+    """Answers each task from the prompt text. In order3 it also writes a relation to an object id
+    that is not in its list (order3_o9), an error the pipeline must keep and score.
 
     settings: as in a model config. options.drop names a category the model never lists; a model
     named "down" cannot be reached."""
@@ -113,13 +113,13 @@ class FakeModel(ChatModel):
     def chat(self, system, prompt, images=(), schema=None, think=False):
         self.calls.append(dict(prompt=prompt, images=len(images), think=think))
         if "List every object you can recognize" in prompt:
-            view = re.search(r"This photo is view (v\d)", prompt).group(1)
+            view = "order" + re.search(r"This photo is view (?:order|v)(\d)", prompt).group(1)  # v: older data
             return _reply(dict(objects=[dict(category=c, color="white", parts="", horizontal=h, distance=d,
                                              occlusion="", description=c) for c, h, d in DESCRIPTIONS[view]
                                         if c != self.settings.get("options", {}).get("drop")]))
         if "These objects were listed in it" in prompt:
-            view = re.search(r"This photo is view (v\d)", prompt).group(1)
-            ids = {c.strip(): i for i, c in re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)}
+            view = "order" + re.search(r"This photo is view (?:order|v)(\d)", prompt).group(1)  # v: older data
+            ids = {c.strip(): i for i, c in re.findall(r"- ((?:order|v)\d_o\d+): ([^;]+);", prompt)}
             relations = []
             if "apple" in ids:
                 relations.append(dict(subject=ids["apple"], relation="on", object=ids["countertop"],
@@ -127,20 +127,20 @@ class FakeModel(ChatModel):
             if "mug" in ids and "apple" in ids:
                 relations.append(dict(subject=ids["apple"], relation="image_left_of", object=ids["mug"],
                                       certainty="confirmed", evidence="left"))
-            if view == "v3":
-                relations.append(dict(subject="v3_o9", relation="on", object=ids["countertop"],
+            if view == "order3":
+                relations.append(dict(subject="order3_o9", relation="on", object=ids["countertop"],
                                       certainty="confirmed", evidence="an object it never listed"))
             return _reply(dict(relations=relations))
         if "same physical object seen from different views" in prompt:
-            return _reply(dict(objects=_group(re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)), unsure=[]))
+            return _reply(dict(objects=_group(re.findall(r"- ((?:order|v)\d_o\d+): ([^;]+);", prompt)), unsure=[]))
         if "Write the relations between the global objects" in prompt:
             ids = dict((c, g) for g, c in re.findall(r"- (g\d+): ([^;]+); members", prompt))
             return _reply(dict(relations=_relations(ids, sources=True)))
         if "Build one scene graph" in prompt:
             objects = [dict(id="g1", category="apple", color="red", parts="",
-                            seen_in=[dict(view="v1", horizontal="left", distance="near")]),
+                            seen_in=[dict(view="order1", horizontal="left", distance="near")]),
                        dict(id="g2", category="mug", color="white", parts="",
-                            seen_in=[dict(view="v1", horizontal="right", distance="middle")]),
+                            seen_in=[dict(view="order1", horizontal="right", distance="middle")]),
                        dict(id="g3", category="countertop", color="gray", parts="", seen_in=[])]
             return _reply(dict(objects=objects, relations=_relations({"apple": "g1", "mug": "g2", "countertop": "g3"})))
         raise AssertionError("Unexpected prompt: " + prompt[:200])
