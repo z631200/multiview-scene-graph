@@ -1,2 +1,2 @@
-# Visible ground-truth generation and capture-array tests; no Ollama required.
+# s01 reads depth maps and masks (.npy, .npz); s03 and the tests need it too. No Ollama required.
 numpy>=1.24,<3

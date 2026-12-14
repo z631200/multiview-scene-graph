@@ -38,7 +38,7 @@ ollama pull qwen3.5:9b
 
 ```sh
 mkdir -p scene_graph/m1_ai2thor/scenes/FloorPlan1
-cp -r old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic scene_graph/m1_ai2thor/scenes/FloorPlan1/20261105T120357_736949Z
+cp -r samples/FloorPlan1/20261105T120357_736949Z scene_graph/m1_ai2thor/scenes/FloorPlan1/20261105T120357_736949Z
 ```
 
 ## 2. 整理資料（m2）

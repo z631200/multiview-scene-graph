@@ -27,7 +27,7 @@ scenes/
 
 - `scenes/` 的檔案放入後不再修改。處理結果記錄了照片與深度圖的雜湊，改動後會拒絕使用。
 - `scenes/` 不提交到 Git（每個場景約 55 MB）。FloorPlan1 的相同檔案另存於
-  `old_data/scenes/sample/FloorPlan1/20261105T120357_736949Z/basic/`，可複製過來。
+  `samples/FloorPlan1/20261105T120357_736949Z/`，可複製過來。
 - notebook 維持原始檔，不修改內容。
 
 下一步：`python3 -m scene_graph.m2_process --scenes FloorPlan1`
