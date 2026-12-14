@@ -31,18 +31,18 @@ class CategoryTests(unittest.TestCase):
 
 
 class MatchTests(unittest.TestCase):
-    regions = {"v1": {"Cab|1": "left", "Cab|2": "right", "Cab|3": "right", "Fridge|1": "left"}}
+    regions = {"order1": {"Cab|1": "left", "Cab|2": "right", "Cab|3": "right", "Fridge|1": "left"}}
 
     def test_single_candidate_and_contradiction(self):
         truth = [dict(id="Fridge|1", category="Fridge")]
         matches, _ = match_objects([node("g1", "fridge")], truth, self.regions, {})
         self.assertEqual(matches[0]["rule"], "single_candidate")
-        matches, _ = match_objects([node("g1", "fridge", ("v1", "right"))], truth, self.regions, {})
+        matches, _ = match_objects([node("g1", "fridge", ("order1", "right"))], truth, self.regions, {})
         self.assertEqual(matches, [])
 
     def test_position_score_and_ties_go_to_review(self):
         truth = [dict(id=i, category="Cabinet") for i in ("Cab|1", "Cab|2", "Cab|3")]
-        predictions = [node("g1", "cabinet", ("v1", "left")), node("g2", "cabinet", ("v1", "right"))]
+        predictions = [node("g1", "cabinet", ("order1", "left")), node("g2", "cabinet", ("order1", "right"))]
         matches, review = match_objects(predictions, truth, self.regions, {})
         self.assertEqual([(m["prediction"], m["truth"]) for m in matches], [("g1", "Cab|1")])
         self.assertEqual(len(review), 1)
@@ -54,9 +54,9 @@ class MatchTests(unittest.TestCase):
 
     def test_view_with_too_few_pixels_is_no_counter_evidence(self):
         truth = [dict(id="Fork|1", category="Fork")]
-        seen = node("g1", "fork", ("v1", "left"), ("v2", "right"))
-        self.assertEqual(match_objects([seen], truth, {"v1": {}, "v2": {"Fork|1": "right"}}, {})[0], [])
-        matches, _ = match_objects([seen], truth, {"v1": {"Fork|1": None}, "v2": {"Fork|1": "right"}}, {})
+        seen = node("g1", "fork", ("order1", "left"), ("order2", "right"))
+        self.assertEqual(match_objects([seen], truth, {"order1": {}, "order2": {"Fork|1": "right"}}, {})[0], [])
+        matches, _ = match_objects([seen], truth, {"order1": {"Fork|1": None}, "order2": {"Fork|1": "right"}}, {})
         self.assertEqual([(m["truth"], m["score"]) for m in matches], [("Fork|1", 1)])
 
 
@@ -81,11 +81,11 @@ class IgnoredTests(unittest.TestCase):
 
     def test_matched_predictions_are_never_ignored(self):
         self.assertEqual(self.ignored([node("g1", "fork")])[0], [])  # matched to Fork|1
-        nodes = [node("g1", "fork", ("v1", "left")), node("g2", "fork", ("v1", "right"))]
-        self.assertEqual(self.ignored(nodes, {"v1": {"Fork|1": "left"}})[0], [("g2", "Fork|2")])
+        nodes = [node("g1", "fork", ("order1", "left")), node("g2", "fork", ("order1", "right"))]
+        self.assertEqual(self.ignored(nodes, {"order1": {"Fork|1": "left"}})[0], [("g2", "Fork|2")])
 
     def test_predictions_waiting_for_review_stay(self):
-        ignored, review = self.ignored([node("g1", "cabinet", ("v1", "left"))], {"v1": {"Cab|1": "left", "Cab|2": "left"}})
+        ignored, review = self.ignored([node("g1", "cabinet", ("order1", "left"))], {"order1": {"Cab|1": "left", "Cab|2": "left"}})
         self.assertEqual((ignored, len(review)), ([], 1))
 
     def test_nothing_is_ignored_without_exclusions(self):

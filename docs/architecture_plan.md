@@ -25,7 +25,7 @@ m1_ai2thor/scenes/ ──→ m2_process ──→ outputs/processed/ ──→ m
 |---|---|---|---|---|
 | `m1_ai2thor` | — | 在 Colab 拍攝 AI2-THOR 場景 | 照片、深度圖、遮罩、物件資料 | 否 |
 | `m2_process` | `s01_special_objects` | 合併、排除特殊物件 | 處理後的物件與遮罩、變更紀錄 | 否 |
-| | `s02_view_order` | 依新增可見物件數排定視角順序 | v1～v4 的對照、覆蓋比例 | 否 |
+| | `s02_view_order` | 依新增可見物件數排定視角順序 | order1～order4 的對照、覆蓋比例 | 否 |
 | | `s03_ground_truth` | 由模擬器資料建立真值場景圖 | 可視真值、全物件真值 | 否 |
 | `m3_generate` | `s04_describe` | 每張照片單獨描述 | 物件描述、單視角場景圖 | 是 |
 | | `s05_merge` | 把前 N 個視角合成一張場景圖 | 以參考視角表示的全物件場景圖 | 是 |
@@ -111,16 +111,16 @@ outputs/
 │   └── <場景>/
 │       ├── 01_special_objects/                   capture.json、objects.json、changes.json、masks/
 │       ├── 02_view_order/view_order.json
-│       └── 03_ground_truth/visible/<v>.json、full/<v>.json
+│       └── 03_ground_truth/visible/<視角>.json、full/<視角>.json
 └── experiments/<時間>-<階段>[-<名稱>]/            例如 261211_0023-s04-two_models
     ├── manifest.json                             設定、模型設定的完整內容、使用的處理資料夾、執行紀錄
     ├── run_summary.md                            完成情況、模型比較表、用量；每次執行後重建
     ├── usage.jsonl                               每次模型呼叫的時間與 token
     ├── 08_report/<時間>/                          comparison、summary（.md 與 .csv）
     └── <場景>/
-        ├── 04_describe/<設定名稱>/<v>/
-        ├── 05_merge/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<v>/
-        └── 06_score/<single_view|full>/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<v>/
+        ├── 04_describe/<設定名稱>/<視角>/
+        ├── 05_merge/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<視角>/
+        └── 06_score/<single_view|full>/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<視角>/
 ```
 
 - **原始資料**：`m1_ai2thor/scenes/` 只讀。`01_special_objects/capture.json` 指向原始照片和深度圖，不複製，

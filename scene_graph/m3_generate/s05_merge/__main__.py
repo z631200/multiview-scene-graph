@@ -7,7 +7,7 @@
         --models qwen3_5_9b --merge text_basic:2,3 --describe-dir <s04 output>/<model> --output-dir <new folder>
 
 Methods: text_basic (needs s04 descriptions) and image_direct (reads the photos; --object-list applies to it).
-Every condition goes to 05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-v<r>/, or the same folders in
+Every condition goes to 05_merge/<method>/<model>/camera-<on|off>/n<k>_ref-<view>/, or the same folders in
 --output-dir. With --experiment, --merge, --ref and --camera can only be chosen before its first s05 run.
 """
 
@@ -24,7 +24,7 @@ def build_parser():
     group = parser.add_argument_group("with paths")
     group.add_argument("--objects", type=Path, help="01_special_objects folder (s01 output)")
     group.add_argument("--view-order", type=Path, help="02_view_order folder (s02 output)")
-    group.add_argument("--describe-dir", type=Path, help="s04 descriptions: the folder holding v1/, v2/ ...")
+    group.add_argument("--describe-dir", type=Path, help="s04 descriptions: the folder holding order1/, order2/ ...")
     group.add_argument("--usage-log", type=Path, help="Default: <output-dir>/usage.jsonl")
     group.add_argument("--output-dir", type=Path, help="New folder for the condition folders")
     stage_cli.add_experiment_arguments(parser)
@@ -40,7 +40,7 @@ def main(argv=None, model_loader=None, **places):
             results += merge_views(capture_dir=args.objects, order_dir=args.view_order,
                                    conditions=stage_cli.merge_conditions(args.merge), model=model, label=label,
                                    output_dir=args.output_dir, describe_dir=args.describe_dir,
-                                   reference_view=stage_cli.setting(args, "reference_view"),
+                                   reference_view=args.reference_view,
                                    camera=stage_cli.setting(args, "camera") == "on", think=think,
                                    object_list=object_list,
                                    usage_log=UsageLog(args.usage_log or args.output_dir / "usage.jsonl"))

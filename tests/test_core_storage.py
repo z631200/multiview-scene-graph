@@ -13,14 +13,14 @@ from scene_graph.core.config import parse_args
 class PathTests(unittest.TestCase):
     def test_paths_follow_stage_numbers_and_conditions(self):
         root = Path("runs")
-        path = storage.merge_dir("exp 1", "FloorPlan1", "text_anchor", "qwen:8b", False, 4, "v1", root=root)
+        path = storage.merge_dir("exp 1", "FloorPlan1", "text_anchor", "qwen:8b", False, 4, "order1", root=root)
         self.assertEqual(path.as_posix(),
-                         "runs/exp_1/FloorPlan1/05_merge/text_anchor/qwen_8b/camera-off/n4_ref-v1")
-        score = storage.score_dir("exp 1", "FloorPlan1", "full", "text_anchor", "qwen:8b", False, 4, "v1", root=root)
+                         "runs/exp_1/FloorPlan1/05_merge/text_anchor/qwen_8b/camera-off/n4_ref-order1")
+        score = storage.score_dir("exp 1", "FloorPlan1", "full", "text_anchor", "qwen:8b", False, 4, "order1", root=root)
         self.assertEqual(score.parts[-4:], path.parts[-4:])
         self.assertEqual(score.parts[3:5], ("06_score", "full"))
         with self.assertRaises(ValueError):
-            storage.score_dir("e", "s", "overall", "m", "x", False, 1, "v1")
+            storage.score_dir("e", "s", "overall", "m", "x", False, 1, "order1")
         for stage, folder in (("s01", "01_special_objects"), ("s02", "02_view_order"), ("s03_ground_truth", "03_ground_truth")):
             self.assertEqual(storage.processed_stage_dir("p", "F", stage, root=Path("d")).as_posix(), f"d/p/F/{folder}")
         self.assertEqual(storage.usage_log_path("e", root=root).as_posix(), "runs/e/usage.jsonl")
@@ -44,8 +44,8 @@ class PathTests(unittest.TestCase):
             self.assertEqual(storage.unique_name(tmp, make, "261206_1700"), "261206_1700_02-FloorPlan1")
 
     def test_invalid_conditions_are_rejected(self):
-        for n, view, camera in ((0, "v1", True), (9, "v1", True), (2, "v9", True), (2, "view_1", True),
-                                (True, "v1", True), (2, "v1", "yes")):
+        for n, view, camera in ((0, "order1", True), (9, "order1", True), (2, "order9", True), (2, "view_1", True),
+                                (True, "order1", True), (2, "order1", "yes")):
             with self.subTest(n=n, view=view, camera=camera), self.assertRaises(ValueError):
                 storage.merge_dir("e", "s", "m", "x", camera, n, view)
         with self.assertRaises(ValueError):

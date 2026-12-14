@@ -10,14 +10,14 @@
 | 場景 | FloorPlan1，4 個視角，1600 × 1600 |
 | 物件規則 | `default` |
 | 模型設定 | `gemma4_e4b_greedy`、`qwen3_5_9b_greedy`（不思考、temperature 0、seed 42） |
-| 參考視角 | v1，提供相機資訊 |
+| 參考視角 | order1，提供相機資訊 |
 | 物件類型列表 | `ai2thor`（125 類） |
 
 每個模型設定共 15 次呼叫：
 
 | 條件 | N | 階段 | 呼叫 |
 |---|---|---|---|
-| 單張描述 | — | s04 | v1～v4 各 2 次 |
+| 單張描述 | — | s04 | order1～order4 各 2 次 |
 | 文字融合 `text_basic` | 2、3、4 | s05 | 各 2 次，使用 s04 的描述 |
 | 照片直接輸入 `image_direct` | 4 | s05 | 1 次 |
 
@@ -52,12 +52,12 @@ python3 -m scene_graph.m2_process --scenes FloorPlan1
 
 FloorPlan1 的結果：
 
-| 視角 | 拍攝視角 | 單獨可見 | 新增 | 累計覆蓋 |
+| 排序視角 | 拍攝視角（照片） | 單獨可見 | 新增 | 累計覆蓋 |
 |---|---|---|---|---|
-| v1 | corner_3 | 50 | 50 | 78% |
-| v2 | corner_4 | 37 | 12 | 97% |
-| v3 | corner_2 | 20 | 2 | 100% |
-| v4 | corner_1 | 9 | 0 | 100% |
+| order1 | corner_3（`view_03.png`） | 50 | 50 | 78% |
+| order2 | corner_4（`view_04.png`） | 37 | 12 | 97% |
+| order3 | corner_2（`view_02.png`） | 20 | 2 | 100% |
+| order4 | corner_1（`view_01.png`） | 9 | 0 | 100% |
 
 - 全物件真值有 64 個物件、24 條 `on` 關係，沒有 `inside` 關係。
 - 排除 Floor、Window（背景）和 Spatula（每個視角的像素都太少）；SinkBasin 併入 Sink。
@@ -92,7 +92,7 @@ python3 -m scene_graph.m4_evaluate.s08_report --experiment <實驗>
 | `run_summary.md` | 設定、各階段完成數、模型比較表、用量 |
 | `08_report/<時間>/comparison.md` | 每個模型設定一列的比較表 |
 | `08_report/<時間>/summary.md` | 每張場景圖的 P、R、F1 與計數 |
-| `<場景>/04_describe/<設定名稱>/<v>/records/` | 提示詞與模型的原始回覆 |
+| `<場景>/04_describe/<設定名稱>/<視角>/records/` | 提示詞與模型的原始回覆 |
 
 s06 的結束碼 `2` 表示有同分的物件配對需要人工核對，分數已經寫出。
 分數的計算方式和解讀限制見[評分規則](scoring.md)。

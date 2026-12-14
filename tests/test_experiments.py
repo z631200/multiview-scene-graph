@@ -5,6 +5,7 @@ import csv
 import io
 import json
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -154,17 +155,40 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(manifest["data"]["name"], "261211_1000-Tiny-default")
         scene = self.scene(manifest)
         self.assertEqual(sorted(p.name for p in scene.iterdir()), ["04_describe", "05_merge", "06_score"])
-        for part in ("04_describe/seed_1/v3/graph.json", "04_describe/seed_2/v3/graph.json",
-                     "05_merge/text_basic/seed_2/camera-on/n3_ref-v1/graph.json",
-                     "05_merge/image_direct/no_mug/camera-on/n3_ref-v1/graph.json",
-                     "06_score/single_view/describe/seed_1/camera-off/n1_ref-v2/score.json",
-                     "06_score/full/text_basic/seed_2/camera-on/n2_ref-v1/score.json"):
+        for part in ("04_describe/seed_1/order3/graph.json", "04_describe/seed_2/order3/graph.json",
+                     "05_merge/text_basic/seed_2/camera-on/n3_ref-order1/graph.json",
+                     "05_merge/image_direct/no_mug/camera-on/n3_ref-order1/graph.json",
+                     "06_score/single_view/describe/seed_1/camera-off/n1_ref-order2/score.json",
+                     "06_score/full/text_basic/seed_2/camera-on/n2_ref-order1/score.json"):
             self.assertTrue((scene / part).is_file(), part)
-        self.assertEqual(read_json(scene / "04_describe/seed_2/v1/graph.json")["model"], "seed_2")
+        self.assertEqual(read_json(scene / "04_describe/seed_2/order1/graph.json")["model"], "seed_2")
+
+    def test_data_with_the_older_view_names_still_works(self):
+        """Data prepared before the rename calls the ordered views v1, v2, ...; it is read, merged and scored as it is."""
+        older = self.processed / "261210_0900-Tiny-default"
+        shutil.copytree(self.processed / "261211_1000-Tiny-default", older)
+        for path in sorted(p for p in older.rglob("*.json")):
+            text = re.sub(r"\border([1-8])\b", r"v\1", path.read_text(encoding="utf-8"))
+            text = re.sub(r"\border([1-8])(?=_r)", r"v\1", text).replace("261211_1000-", "261210_0900-")
+            path.write_text(text, encoding="utf-8")
+            path.rename(path.with_name(re.sub(r"^order([1-8])\.json$", r"v\1.json", path.name)))
+        code, text, manifest = self.go(run, ["--stages", "s04_to_08", "--data", older.name, "--models", self.a,
+                                             "--merge", "text_basic:2", "--name", "older"])
+        self.assertEqual(code, 0, text)
+        self.assertEqual(manifest["settings"]["reference_view"], "v1")
+        scene = self.scene(manifest)
+        for part in ("04_describe/seed_1/v3/graph.json", "05_merge/text_basic/seed_1/camera-on/n2_ref-v1/graph.json",
+                     "06_score/single_view/describe/seed_1/camera-off/n1_ref-v3/score.json",
+                     "06_score/full/text_basic/seed_1/camera-on/n2_ref-v1/score.json"):
+            self.assertTrue((scene / part).is_file(), part)
+        new = self.report(self.full[2])
+        for row in self.report(manifest):
+            same = next(r for r in new if all(r[k] == row[k] for k in ("step", "method", "n", "model")))
+            self.assertEqual(row["object_f1"], same["object_f1"])
 
     def test_reasoning_follows_each_setting(self):
         manifest = self.full[2]
-        think = {label: read_manifest(self.scene(manifest) / f"04_describe/{label}/v1")["settings"]["think"]
+        think = {label: read_manifest(self.scene(manifest) / f"04_describe/{label}/order1")["settings"]["think"]
                  for label in ("seed_1", "seed_2", "no_mug")}
         self.assertEqual(think, dict(seed_1="on", seed_2="off", no_mug="on"))
 
@@ -184,10 +208,10 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(set(rows), {"seed_1", "seed_2", "no_mug"})
         self.assertEqual((rows["seed_1"]["image_left_of_f1"], rows["seed_1"]["built"]), ("1.0", "3"))
         # no_mug never mentions apple and mug, but other models do: a miss, not an empty denominator
-        score = read_json(self.scene(manifest) / "06_score/single_view/describe/no_mug/camera-off/n1_ref-v1/score.json")
+        score = read_json(self.scene(manifest) / "06_score/single_view/describe/no_mug/camera-off/n1_ref-order1/score.json")
         left = score["relations"]["confirmed"]["image_left_of"]
         self.assertEqual((left["hits"], left["false_negatives"], left["recall"]), (0, 1, 0.0))
-        settings = read_manifest(self.scene(manifest) / "06_score/single_view/describe/no_mug/camera-off/n1_ref-v1")["settings"]
+        settings = read_manifest(self.scene(manifest) / "06_score/single_view/describe/no_mug/camera-off/n1_ref-order1")["settings"]
         self.assertEqual(settings["models"], ["no_mug", "seed_1", "seed_2"])
 
     def test_comparison_is_in_the_run_summary(self):
@@ -214,7 +238,7 @@ class ExperimentTests(unittest.TestCase):
                             ([*self.data, "--models", self.a, "--scenes", "Other"], "Not in the processed data"),
                             ([*self.data, "--models", self.a, "--merge", "magic:2"], "Unknown merge 'magic'"),
                             ([*self.data, "--models", self.a, "--merge", "image_direct:7"], ""),
-                            ([*self.data, "--models", self.a, "--ref", "v3", "--merge", "image_direct:2"], "reference view")):
+                            ([*self.data, "--models", self.a, "--ref", "order3", "--merge", "image_direct:2"], "reference view")):
             with self.subTest(argv=argv):
                 code, text, _ = self.go(generate, argv)
                 self.assertEqual(code, 1)
@@ -242,7 +266,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(list(manifest["runs"][0]["failed_models"]), ["unreachable"])
         scene = self.scene(manifest)
-        self.assertTrue((scene / "04_describe/seed_1/v3/graph.json").is_file())
+        self.assertTrue((scene / "04_describe/seed_1/order3/graph.json").is_file())
         self.assertFalse((scene / "06_score").exists())  # never scored with a model missing
         self.assertIn("Not scored: 3 predictions are missing", text)
         # the model works again: only its own work is done, then everything is scored. The stored copy of the
@@ -257,7 +281,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(code, 0, text)
         self.assertEqual(len(manifest["runs"]), 2)
         self.assertEqual({k: v for k, v in manifest["runs"][1]["results"]["s04"].items() if "seed_1" in k},
-                         {f"Tiny seed_1 {v}": "skipped" for v in ("v1", "v2", "v3")})
+                         {f"Tiny seed_1 {v}": "skipped" for v in ("order1", "order2", "order3")})
         self.assertEqual(len(self.usage(manifest)), 2 * 3 * 2)
         self.assertTrue((scene / "06_score/full").is_dir())
 
@@ -358,7 +382,7 @@ class ExperimentTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn(words, text)
         # other prompts: the stored prompt version no longer fits
-        path = self.scene(first) / "04_describe/seed_1/v2/manifest.json"
+        path = self.scene(first) / "04_describe/seed_1/order2/manifest.json"
         manifest = read_json(path)
         manifest["settings"]["prompt_version"] = "00000000"
         storage.write_json(path, manifest)

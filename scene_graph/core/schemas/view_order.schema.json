@@ -18,7 +18,7 @@
         "required": ["view", "capture_view", "alone_count", "added_count", "cumulative_count", "coverage"],
         "additionalProperties": false,
         "properties": {
-          "view": {"type": "string", "pattern": "^v[1-8]$"},
+          "view": {"type": "string", "pattern": "^(order|v)[1-8]$"},
           "capture_view": {"type": "string", "minLength": 1},
           "alone_count": {"type": "integer", "minimum": 0, "description": "Objects visible in this view alone."},
           "added_count": {"type": "integer", "minimum": 0, "description": "New objects compared with the earlier views."},
@@ -30,8 +30,8 @@
     "total_visible_count": {"type": "integer", "minimum": 0},
     "visible_in": {
       "type": "object",
-      "description": "Simulator object id -> views (v1..v8) where it counts as visible (see 01_special_objects/capture.json).",
-      "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^v[1-8]$"}, "uniqueItems": true}
+      "description": "Simulator object id -> views (order1..order8) where it counts as visible (see 01_special_objects/capture.json).",
+      "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^(order|v)[1-8]$"}, "uniqueItems": true}
     }
   }
 }

@@ -66,7 +66,7 @@ class ObjectListTests(unittest.TestCase):
 
     def test_prompt_and_format(self):
         object_list = load_object_list("ai2thor")
-        free, listed = objects_prompt("v1"), objects_prompt("v1", object_list)
+        free, listed = objects_prompt("order1"), objects_prompt("order1", object_list)
         self.assertIn('such as "mug", "cabinet" or "counter top"', free)
         self.assertNotIn("alarmclock", free)
         self.assertIn("alarmclock, aluminumfoil, apple", listed)
@@ -94,8 +94,8 @@ class StageTests(unittest.TestCase):
 
     def describe(self, folder, model, object_list):
         log = UsageLog(self.root / folder / "usage.jsonl")
-        output = self.root / folder / "v1"
-        status = describe_view(capture_dir=self.capture, order_dir=self.order_dir, view="v1", model=model, label="fake",
+        output = self.root / folder / "order1"
+        status = describe_view(capture_dir=self.capture, order_dir=self.order_dir, view="order1", model=model, label="fake",
                                output_dir=output, usage_log=log, object_list=object_list)
         return status, output
 
@@ -126,7 +126,7 @@ class StageTests(unittest.TestCase):
 
     def test_image_direct_uses_the_list_and_text_basic_does_not(self):
         describe_dir = self.root / "merge_describe"
-        for view in ("v1", "v2"):
+        for view in ("order1", "order2"):
             describe_view(capture_dir=self.capture, order_dir=self.order_dir, view=view, model=FakeModel(), label="fake",
                           output_dir=describe_dir / view, usage_log=UsageLog(self.root / "merge_usage.jsonl"),
                           object_list=self.list)
@@ -134,7 +134,7 @@ class StageTests(unittest.TestCase):
             with self.subTest(method=method):
                 model = SchemaModel()
                 output = self.root / "merge" / method
-                status, _ = run_merge(method, output, scene="Tiny", n=2, reference_view="v1",
+                status, _ = run_merge(method, output, scene="Tiny", n=2, reference_view="order1",
                                       inputs=scene_files.input_views(self.order, 2), camera=True, model=model, label="fake",
                                       usage_log=UsageLog(self.root / "merge_usage.jsonl"), capture_dir=self.capture,
                                       order=self.order, describe_dir=describe_dir, object_list=self.list)
@@ -174,7 +174,7 @@ class ExperimentSettingTests(unittest.TestCase):
             return command(argv, **self.places), errors.getvalue()
 
     def describe_setting(self, name):
-        folder = storage.describe_dir(name, "Tiny", "fake", root=self.places["root"]) / "v1"
+        folder = storage.describe_dir(name, "Tiny", "fake", root=self.places["root"]) / "order1"
         return read_manifest(folder)["settings"]["object_list"]
 
     def test_default_is_on_and_off_is_stored(self):

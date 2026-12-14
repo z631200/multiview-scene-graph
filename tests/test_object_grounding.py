@@ -26,9 +26,9 @@ from scene_graph.m3_generate.s04_describe.__main__ import main as s04
 from scene_graph.m3_generate.s04_describe.prompts import object_lines, objects_prompt
 
 # boxes of the tiny scene as a model writes them: [x1, y1, x2, y2], 0-1000
-BOXES = {"v1": {"apple": [100, 500, 300, 700], "mug": [600, 500, 800, 700], "countertop": [0, 750, 1000, 1000]},
-         "v2": {"sink": [0, 500, 300, 800], "countertop": [0, 750, 1000, 1000]},
-         "v3": {"apple": [500, 500, 700, 700], "countertop": [0, 750, 1000, 1000]}}
+BOXES = {"order1": {"apple": [100, 500, 300, 700], "mug": [600, 500, 800, 700], "countertop": [0, 750, 1000, 1000]},
+         "order2": {"sink": [0, 500, 300, 800], "countertop": [0, 750, 1000, 1000]},
+         "order3": {"apple": [500, 500, 700, 700], "countertop": [0, 750, 1000, 1000]}}
 
 
 class Grounder(FakeModel):
@@ -43,9 +43,9 @@ class Grounder(FakeModel):
                              seed=self.settings["options"].get("seed"), settings=self.settings))
         if "show where it is in the photo" not in prompt:
             return super().chat(system, prompt, images, schema, think)
-        view = re.search(r"view (v\d)", prompt).group(1)
+        view = re.search(r"view (order\d)", prompt).group(1)
         objects = [dict(id=i, boxes=[dict(bbox_2d=BOXES[view][c])])
-                   for i, c in re.findall(r"- (v\d_o\d+): ([^;]+);", prompt)]
+                   for i, c in re.findall(r"- (order\d_o\d+): ([^;]+);", prompt)]
         answer = dict(objects=objects)
         if self.change:
             answer = self.change(view, answer)
@@ -104,88 +104,88 @@ class FlowTests(unittest.TestCase):
         return sorted(p.name for p in self.folder().iterdir() if p.name != "records")
 
     def test_one_view_two_questions_one_picture(self):
-        self.assertEqual(self.ask("--views", "v1", "--models", self.config), 0, self.lines)
+        self.assertEqual(self.ask("--views", "order1", "--models", self.config), 0, self.lines)
         first, second = self.calls
-        self.assertEqual(first["prompt"], objects_prompt("v1", load_object_list("ai2thor")))  # exactly s04's
-        objects = self.read("records/warm/v1/first_answer.json")["objects"]
-        self.assertEqual(second["prompt"], prompts.boxes_prompt("v1", objects, load_format("qwen3.5:9b")))
+        self.assertEqual(first["prompt"], objects_prompt("order1", load_object_list("ai2thor")))  # exactly s04's
+        objects = self.read("records/warm/order1/first_answer.json")["objects"]
+        self.assertEqual(second["prompt"], prompts.boxes_prompt("order1", objects, load_format("qwen3.5:9b")))
         self.assertIn(object_lines(objects), second["prompt"])  # the complete first answer
         self.assertEqual((first["images"], len(second["images"])), (second["images"], 1))
-        self.assertEqual(self.pictures(), ["warm_v1.png"])  # nothing else is produced
+        self.assertEqual(self.pictures(), ["warm_order1.png"])  # nothing else is produced
         for name in ("first_question.reply.json", "second_question.prompt.txt", "second_question.reply.json"):
-            self.assertTrue((self.folder() / "records/warm/v1" / name).is_file(), name)
+            self.assertTrue((self.folder() / "records/warm/order1" / name).is_file(), name)
         log = (self.folder() / "records/usage.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual([json.loads(line)["task"] for line in log], ["first_question", "second_question"])
 
     def test_several_views_and_models_stay_apart(self):
-        self.assertEqual(self.ask("--views", "v3", "v1", "--models", self.config, self.greedy), 0, self.lines)
-        self.assertEqual(self.pictures(), ["greedy_v1.png", "greedy_v3.png", "warm_v1.png", "warm_v3.png"])
+        self.assertEqual(self.ask("--views", "order3", "order1", "--models", self.config, self.greedy), 0, self.lines)
+        self.assertEqual(self.pictures(), ["greedy_order1.png", "greedy_order3.png", "warm_order1.png", "warm_order3.png"])
         for call in self.calls:
-            view = re.search(r"view (v\d)", call["prompt"]).group(1)
-            self.assertEqual(set(re.findall(r"- (v\d)_o", call["prompt"])) | {view}, {view})
-        photos = {re.search(r"view (v\d)", c["prompt"]).group(1): c["images"][0] for c in self.calls}
-        self.assertNotEqual(photos["v1"], photos["v3"])
+            view = re.search(r"view (order\d)", call["prompt"]).group(1)
+            self.assertEqual(set(re.findall(r"- (order\d)_o", call["prompt"])) | {view}, {view})
+        photos = {re.search(r"view (order\d)", c["prompt"]).group(1): c["images"][0] for c in self.calls}
+        self.assertNotEqual(photos["order1"], photos["order3"])
 
     def test_all_views_and_bad_view_names(self):
         self.assertEqual(self.ask("--views", "all", "--models", self.config), 0, self.lines)
-        self.assertEqual(self.pictures(), ["warm_v1.png", "warm_v2.png", "warm_v3.png"])
+        self.assertEqual(self.pictures(), ["warm_order1.png", "warm_order2.png", "warm_order3.png"])
         self.calls.clear()
-        for views in (["v9"], ["v1", "v1"], ["all", "v1"]):
+        for views in (["order9"], ["order1", "order1"], ["all", "order1"]):
             with self.subTest(views=views):
                 self.assertEqual(self.ask("--views", *views, "--models", self.config), 1)
-        self.assertEqual(self.ask("--views", "v1", "--models", self.config, scene="Nowhere"), 1)
+        self.assertEqual(self.ask("--views", "order1", "--models", self.config, scene="Nowhere"), 1)
         self.assertEqual(self.calls, [])
         with self.assertRaises(SystemExit):
             quiet(main, ["--data", "data", "--scene", "Tiny", "--models", self.config])  # --views is required
 
     def test_stored_first_answer(self):
         source = self.base / "describe" / "warm"
-        self.assertEqual(self.ask("--views", "v1", "v2", "--first-answer", str(source)), 0, self.lines)
+        self.assertEqual(self.ask("--views", "order1", "order2", "--first-answer", str(source)), 0, self.lines)
         self.assertEqual(len(self.calls), 2)  # only the second question, once per view
         call = self.calls[0]
         self.assertEqual((call["settings"]["options"], call["think"]), (dict(temperature=1.0, seed=5), False))
-        stored = json.loads((source / "v1" / "description.json").read_text(encoding="utf-8"))["objects"]
-        self.assertEqual(self.read("records/warm/v1/first_answer.json")["objects"], stored)
+        stored = json.loads((source / "order1" / "description.json").read_text(encoding="utf-8"))["objects"]
+        self.assertEqual(self.read("records/warm/order1/first_answer.json")["objects"], stored)
 
     def test_stored_answer_is_checked_before_asking(self):
         import shutil
 
         source = self.base / "describe" / "warm"
-        self.assertEqual(self.ask("--views", "v1", "--first-answer", str(source), version="newer"), 1)
+        self.assertEqual(self.ask("--views", "order1", "--first-answer", str(source), version="newer"), 1)
         self.assertIn("is now version newer", self.lines[-1])
-        self.assertEqual(self.ask("--views", "v1", "--first-answer", str(source), str(source)), 1)  # same name
+        self.assertEqual(self.ask("--views", "order1", "--first-answer", str(source), str(source)), 1)  # same name
         changed = self.root.parent / f"{self.root.name}_changed"
         shutil.copytree(source, changed)
-        manifest = json.loads((changed / "v1/manifest.json").read_text(encoding="utf-8"))
+        manifest = json.loads((changed / "order1/manifest.json").read_text(encoding="utf-8"))
         manifest["inputs"]["image"]["sha256"] = "0" * 64
-        (changed / "v1/manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-        self.assertEqual(self.ask("--views", "v1", "--first-answer", str(changed)), 1)
+        (changed / "order1/manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        self.assertEqual(self.ask("--views", "order1", "--first-answer", str(changed)), 1)
         self.assertIn("another photo", self.lines[-1])
-        shutil.rmtree(changed / "v2")
-        self.assertEqual(self.ask("--views", "v2", "--first-answer", str(changed)), 1)
+        shutil.rmtree(changed / "order2")
+        self.assertEqual(self.ask("--views", "order2", "--first-answer", str(changed)), 1)
         self.assertEqual((self.calls, list(self.root.iterdir())), ([], []))
 
     def test_repeat_changes_only_the_seed_of_the_second_question(self):
-        self.assertEqual(self.ask("--views", "v1", "--models", self.config, "--repeat", "3"), 0, self.lines)
+        self.assertEqual(self.ask("--views", "order1", "--models", self.config, "--repeat", "3"), 0, self.lines)
         self.assertEqual([c["seed"] for c in self.calls], [5, 5, 6, 7])
         self.assertEqual(len({c["prompt"] for c in self.calls[1:]}), 1)
-        self.assertEqual(self.pictures(), ["warm_v1_run1.png", "warm_v1_run2.png", "warm_v1_run3.png"])
+        self.assertEqual(self.pictures(), ["warm_order1_run1.png", "warm_order1_run2.png", "warm_order1_run3.png"])
         self.assertEqual(len(run_settings(dict(options=dict(temperature=0.0, seed=5)), 3)), 1)
 
     def test_one_failed_view_does_not_stop_the_others(self):
-        change = lambda view, answer: dict(wrong=1) if view == "v1" else answer
-        self.assertEqual(self.ask("--views", "v1", "v2", "--models", self.config, change=change), 1)
-        self.assertEqual(self.pictures(), ["warm_v2.png"])
+        change = lambda view, answer: dict(wrong=1) if view == "order1" else answer
+        self.assertEqual(self.ask("--views", "order1", "order2", "--models", self.config, change=change), 1)
+        self.assertEqual(self.pictures(), ["warm_order2.png"])
         results = self.read("records/manifest.json")["results"]
-        self.assertEqual([r["picture"] for r in results], [None, "warm_v2.png"])
+        self.assertEqual([r["picture"] for r in results], [None, "warm_order2.png"])
         self.assertIn("objects", results[0]["error"])
-        self.assertTrue((self.folder() / "records/warm/v1/second_question.reply.json").is_file())
+        self.assertTrue((self.folder() / "records/warm/order1/second_question.reply.json").is_file())
 
     def test_odd_answers_are_drawn_as_they_are(self):
         """Unknown ids, swapped corners, boxes past the edge and missing objects are not refused or repaired."""
-        change = lambda view, answer: dict(objects=[dict(id="v1_o99", boxes=[dict(bbox_2d=[1200, 900, -50, 100])])])
-        self.assertEqual(self.ask("--views", "v1", "--models", self.config, change=change), 0, self.lines)
-        self.assertEqual(self.pictures(), ["warm_v1.png"])
+        change = lambda view, answer: dict(objects=[dict(id="order1_o99", boxes=[dict(bbox_2d=[1200, 900, -50, 100])])])
+        self.assertEqual(self.ask("--views", "order1", "--models", self.config, change=change), 0, self.lines)
+        self.assertEqual(self.pictures(), ["warm_order1.png"])
 
 
 class BoxTests(unittest.TestCase):
@@ -213,9 +213,9 @@ class BoxTests(unittest.TestCase):
     def test_box_is_drawn_at_its_place_with_a_legend_below(self):
         data = io.BytesIO()
         Image.new("RGB", (400, 300), "white").save(data, "PNG")
-        objects = [dict(id="v1_o1", category="mug", description="A mug."),
-                   dict(id="v1_o2", category="pan", description="A pan.")]
-        page = draw_boxes(data.getvalue(), objects, [("v1_o2", [(100, 100, 200, 250)])])
+        objects = [dict(id="order1_o1", category="mug", description="A mug."),
+                   dict(id="order1_o2", category="pan", description="A pan.")]
+        page = draw_boxes(data.getvalue(), objects, [("order1_o2", [(100, 100, 200, 250)])])
         self.assertEqual(page.width, 400)
         self.assertGreater(page.height, 300)
         for place in ((150, 100), (150, 250), (100, 200), (200, 200)):
@@ -224,9 +224,9 @@ class BoxTests(unittest.TestCase):
             self.assertEqual(page.getpixel(place), (255, 255, 255), place)
 
     def test_select_views(self):
-        order = dict(views=[dict(view="v1"), dict(view="v2")])
-        self.assertEqual(select_views(order, ["all"]), ["v1", "v2"])
-        self.assertEqual(select_views(order, ["v2"]), ["v2"])
+        order = dict(views=[dict(view="order1"), dict(view="order2")])
+        self.assertEqual(select_views(order, ["all"]), ["order1", "order2"])
+        self.assertEqual(select_views(order, ["order2"]), ["order2"])
 
 
 class IndependenceTests(unittest.TestCase):

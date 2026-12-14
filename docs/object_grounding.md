@@ -28,20 +28,20 @@ python3 -m pip install -r requirements.txt -r requirements-grounding.txt
 重新問兩次，可指定一個、多個或全部視角：
 
 ```sh
-python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views v1 --models gemma4_12b_greedy
-python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views v1 v3 --models gemma4_12b_greedy qwen3_5_9b_greedy
+python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views order1 --models gemma4_12b_greedy
+python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views order1 order3 --models gemma4_12b_greedy qwen3_5_9b_greedy
 python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views all --models gemma4_12b_greedy
 ```
 
 沿用既有 s04 的結果當作第一次回答，只問第二次。要查已經出現過的句子時用這種方式：
 
 ```sh
-python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views v1 --first-answer outputs/experiments/<實驗>/FloorPlan1/04_describe/<模型>
+python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views order1 --first-answer outputs/experiments/<實驗>/FloorPlan1/04_describe/<模型>
 ```
 
 | 參數 | 說明 |
 |---|---|
-| `--views` | 必填：`v1`、`v1 v3` 或 `all` |
+| `--views` | 必填：`order1`、`order1 order3` 或 `all`；改名前整理的資料用 `v1`… |
 | `--models` | 模型設定名稱，可多個；和 `--first-answer` 二選一 |
 | `--first-answer` | s04 的模型資料夾，可多個。名稱重複時用 `名稱=資料夾` |
 | `--repeat N` | 第二次問 N 次，每次種子加 1，各畫一張圖；溫度為 0 時只問一次 |
@@ -49,6 +49,7 @@ python3 -m object_grounding --data <處理資料夾> --scene FloorPlan1 --views 
 | `--think`、`--object-list` | 只用於 `--models`，意義和 s04 相同 |
 
 沿用既有結果時，模型、溫度、種子與思考設定取自該結果的 `manifest.json`。
+`--data` 要用視角名稱相同的資料：v1… 的舊結果配舊的處理資料夾。
 開始前會核對照片與模型版本，不同就停止。s04 的 manifest 沒有記錄思考長度上限，因此這裡不設上限。
 
 結束碼：`0` 完成；`1` 錯誤，或有圖片無法產生（其他圖片仍會保留）。
@@ -61,7 +62,7 @@ outputs/grounding/<YYMMDD_HHmm>[-<名稱>]/
 └── records/                      設定、提示詞、模型原始回答與用量，供查證，平常不用看
 ```
 
-- 圖上的編號 `o5` 就是物件清單的 `v1_o5`；照片下方列出每個編號的類別與描述，顏色和框相同。
+- 圖上的編號 `o5` 就是物件清單的 `order1_o5`；照片下方列出每個編號的類別與描述，顏色和框相同。
 - 一個編號的框不是剛好一個時，描述後面會註明數量；`no boxes` 表示模型沒有給框。
 
 ## 座標與框
@@ -76,7 +77,7 @@ outputs/grounding/<YYMMDD_HHmm>[-<名稱>]/
 | gemma4 | [y1, x1, y2, x2] | 0～1000 |
 | qwen3.5 | [x1, y1, x2, y2] | 0～1000 |
 
-- 2026-12-11 以 FloorPlan1 v1 的冰箱、微波爐等物件確認過。新增模型時要先確認格式再加入，沒有設定的模型會報錯。
+- 2026-12-11 以 FloorPlan1 order1（`view_03.png`）的冰箱、微波爐等物件確認過。新增模型時要先確認格式再加入，沒有設定的模型會報錯。
 - 每個框要寫成獨立的 `{"box_2d": [...]}`。若要求「清單中的清單」，gemma4:12b 會全部回傳空清單。
 
 ## 解讀限制

@@ -1,6 +1,6 @@
 """Greedy coverage order (實驗步驟 §1).
 
-V1 is the view that sees the most objects alone. Each next view adds the most objects
+order1 is the view that sees the most objects alone. Each next view adds the most objects
 not seen yet. Ties: more objects seen alone first, then the capture's own view order.
 A view that adds nothing is still added. Which objects count as visible is decided by s01.
 """
@@ -38,7 +38,7 @@ def build_view_order(capture_dir):
         objects = by_name[name]
         added = objects - seen
         seen |= objects
-        view = f"v{index}"
+        view = f"order{index}"
         for object_id in objects:
             visible_in.setdefault(object_id, []).append(view)
         views.append(dict(view=view, capture_view=name, alone_count=len(objects), added_count=len(added),

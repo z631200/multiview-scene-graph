@@ -109,7 +109,7 @@ Rewrite the reported relations with global ids, and add relations for objects th
 does not show by reasoning from the other views. For image_left_of and closer_to_camera, a relation
 seen in another view must be converted to how it looks from view {context.reference_view}.
 {RELATION_RULES}
-- sources: ids of the reported relations used (for example v2_r1), or [] if none."""
+- sources: ids of the reported relations used (for example order2_r1), or [] if none."""
 
     def run(self, context):
         descriptions = {}

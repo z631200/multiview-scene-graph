@@ -117,8 +117,9 @@ def _check_capture(capture):
 def _check_view_order(order):
     errors = []
     views = [item["view"] for item in order["views"]]
-    if views != [f"v{i}" for i in range(1, len(views) + 1)]:
-        errors.append("views must be v1, v2, ... in order")
+    numbers = range(1, len(views) + 1)
+    if views not in ([f"order{i}" for i in numbers], [f"v{i}" for i in numbers]):  # v: data made before the rename
+        errors.append("views must be order1, order2, ... in order")
     errors += [f"capture view {name} is used twice"
                for name in _duplicates([item["capture_view"] for item in order["views"]])]
     known = set(views)

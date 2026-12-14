@@ -43,12 +43,12 @@ class PipelineTests(unittest.TestCase):
         cls.describe_status = {view: describe_view(capture_dir=cls.capture, order_dir=cls.order_dir, view=view,
                                                    model=cls.model, label=LABEL, output_dir=cls.describe_root / view,
                                                    usage_log=cls.log)
-                               for view in ("v1", "v2", "v3")}
+                               for view in ("order1", "order2", "order3")}
         cls.merges = {}
         for method, n in (("text_basic", 2), ("text_basic", 3), ("image_direct", 3)):
-            output = storage.merge_dir("exp", "Tiny", method, LABEL, True, n, "v1", root=cls.runs)
+            output = storage.merge_dir("exp", "Tiny", method, LABEL, True, n, "order1", root=cls.runs)
             cls.merges[method, n] = (output, *run_merge(
-                method, output, scene="Tiny", n=n, reference_view="v1",
+                method, output, scene="Tiny", n=n, reference_view="order1",
                 inputs=scene_files.input_views(cls.order, n), camera=True, model=cls.model, label=LABEL,
                 usage_log=cls.log, capture_dir=cls.capture, order=cls.order, describe_dir=cls.describe_root))
 
@@ -61,12 +61,12 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual([p.name for p in self.capture.iterdir() if p.suffix == ".png"], [])
         self.assertEqual(scene_files.read_image(capture["views"][0]), (self.raw / "view_01.png").read_bytes())
         self.assertEqual([(v["view"], v["capture_view"], v["added_count"]) for v in self.order["views"]],
-                         [("v1", "corner_1", 4), ("v2", "corner_3", 2), ("v3", "corner_2", 0)])
+                         [("order1", "corner_1", 4), ("order2", "corner_3", 2), ("order3", "corner_2", 0)])
         self.assertEqual(self.order["views"][-1]["coverage"], 1.0)
 
     def test_truth_rules(self):
         self.assertEqual(self.rules["parent_relations"]["Shelf"], "on")
-        full = self.truth_files["full/v1.json"]
+        full = self.truth_files["full/order1.json"]
         edges = {(e["source"], e["relation"], e["target"]) for e in full["edges"]}
         self.assertIn(("Apple|1", "on", "CounterTop|1"), edges)
         self.assertIn(("Mug|1", "inside", "Cabinet|1"), edges)
@@ -84,26 +84,26 @@ class PipelineTests(unittest.TestCase):
         # Plate's parent Sink has no rule: a review task, and the run reports needs_review.
         self.assertEqual(self.truth_status, "needs_review")
         self.assertEqual(len(full["review_tasks"]), 1)
-        self.assertNotIn("object_lists/v1.json", self.truth_files)
+        self.assertNotIn("object_lists/order1.json", self.truth_files)
 
     def test_describe_two_requests_once_each(self):
         self.assertEqual(set(self.describe_status.values()), {"complete"})
-        description = scene_files.load_description(self.describe_root / "v1")
-        self.assertEqual([o["id"] for o in description["objects"]], ["v1_o1", "v1_o2", "v1_o3"])
-        self.assertEqual([r["id"] for r in description["relations"]], ["v1_r1", "v1_r2"])
+        description = scene_files.load_description(self.describe_root / "order1")
+        self.assertEqual([o["id"] for o in description["objects"]], ["order1_o1", "order1_o2", "order1_o3"])
+        self.assertEqual([r["id"] for r in description["relations"]], ["order1_r1", "order1_r2"])
         records = [r for r in self.log.read() if r["stage"] == "s04_describe"]
         self.assertEqual([r["task"] for r in records], ["describe_objects", "describe_relations"] * 3)
         self.assertTrue(all(r["status"] == "ok" and r["attempt"] == 1 for r in records))
-        folder = self.describe_root / "v1/records"
+        folder = self.describe_root / "order1/records"
         self.assertTrue((folder / "describe_objects.prompt.txt").is_file())
         relations_prompt = (folder / "describe_relations.prompt.txt").read_text(encoding="utf-8")
-        self.assertIn("- v1_o1: apple", relations_prompt)
+        self.assertIn("- order1_o1: apple", relations_prompt)
         self.assertTrue(all(c["think"] for c in self.model.calls))  # reasoning on for every request by default
 
     def test_model_errors_are_kept(self):
-        # the model is known by its setting, and v3 named an object it never listed: the edge stays in the graph as the model wrote it
-        graph = scene_files.load_graph(self.describe_root / "v3")
-        self.assertIn("v3_o9", {e["source"] for e in graph["edges"]})
+        # the model is known by its setting, and order3 named an object it never listed: the edge stays in the graph as the model wrote it
+        graph = scene_files.load_graph(self.describe_root / "order3")
+        self.assertIn("order3_o9", {e["source"] for e in graph["edges"]})
         self.assertEqual(graph["model"], LABEL)
         self.assertEqual({(r["model"]["name"], r["model"]["label"]) for r in self.log.read()}, {("fake-vlm", LABEL)})
 
@@ -111,25 +111,25 @@ class PipelineTests(unittest.TestCase):
         for (method, n), (output, status, graph) in self.merges.items():
             with self.subTest(method=method, n=n):
                 self.assertEqual(status, "complete")
-                self.assertEqual(graph["input_views"], ["v1", "v2", "v3"][:n])
+                self.assertEqual(graph["input_views"], ["order1", "order2", "order3"][:n])
                 self.assertTrue((output / "graph.json").is_file())
                 self.assertTrue((output / "manifest.json").is_file())
         prompts = [c["prompt"] for c in self.model.calls if "same physical object" in c["prompt"]]
         self.assertIn("Camera positions", prompts[0])
 
     def test_scores_and_report(self):
-        singles = [self.describe_root / v for v in ("v1", "v2", "v3")]
+        singles = [self.describe_root / v for v in ("order1", "order2", "order3")]
         scores = storage.stage_dir("exp", "Tiny", "s06_score", root=self.runs)
         written = write_scores("single_view", self.truth_dir, singles, scores)
         by_view = {score["truth"]["reference_view"]: score for _, score, _ in written}
-        v1 = by_view["v1"]
-        self.assertEqual((v1["objects"]["hits"], v1["unmatched_truth"]), (3, ["Cabinet|1"]))
-        self.assertEqual(v1["relations"]["confirmed"]["on"]["hits"], 1)
-        self.assertEqual(v1["relations"]["confirmed"]["image_left_of"]["hits"], 1)
-        self.assertNotIn("mean_f1", v1["relations"]["confirmed"])
-        reasons = [r["reason"] for r in by_view["v3"]["relation_records"] if r["result"] == "false_positive"]
-        self.assertIn("end object not matched", reasons)  # the edge to v3_o9
-        full_inputs = [self.describe_root / "v1"] + [output for output, _, _ in self.merges.values()]
+        order1 = by_view["order1"]
+        self.assertEqual((order1["objects"]["hits"], order1["unmatched_truth"]), (3, ["Cabinet|1"]))
+        self.assertEqual(order1["relations"]["confirmed"]["on"]["hits"], 1)
+        self.assertEqual(order1["relations"]["confirmed"]["image_left_of"]["hits"], 1)
+        self.assertNotIn("mean_f1", order1["relations"]["confirmed"])
+        reasons = [r["reason"] for r in by_view["order3"]["relation_records"] if r["result"] == "false_positive"]
+        self.assertIn("end object not matched", reasons)  # the edge to order3_o9
+        full_inputs = [self.describe_root / "order1"] + [output for output, _, _ in self.merges.values()]
         written = write_scores("full", self.truth_dir, full_inputs, scores)
         by_method = {(s["prediction"]["method"], s["prediction"]["n"]): s for _, s, _ in written}
         self.assertNotIn("Bowl|1", by_method["describe", 1]["unmatched_truth"])
@@ -151,7 +151,7 @@ class PipelineTests(unittest.TestCase):
     def test_outputs_are_never_overwritten(self):
         output, _, _ = self.merges["image_direct", 3]
         with self.assertRaises(storage.OutputExistsError):
-            run_merge("image_direct", output, scene="Tiny", n=3, reference_view="v1", inputs=["v1", "v2", "v3"],
+            run_merge("image_direct", output, scene="Tiny", n=3, reference_view="order1", inputs=["order1", "order2", "order3"],
                       camera=True, model=self.model, label=LABEL, usage_log=self.log, capture_dir=self.capture,
                       order=self.order)
 
@@ -173,8 +173,8 @@ class FailureTests(unittest.TestCase):
             def chat(self, *args, **kwargs):
                 return ModelReply(text=text, raw={"done": True})
 
-        return run_merge("image_direct", self.root / folder, scene="Tiny", n=2, reference_view="v1",
-                         inputs=["v1", "v2"], camera=False, model=Fixed(), label=LABEL, usage_log=self.log,
+        return run_merge("image_direct", self.root / folder, scene="Tiny", n=2, reference_view="order1",
+                         inputs=["order1", "order2"], camera=False, model=Fixed(), label=LABEL, usage_log=self.log,
                          capture_dir=self.capture, order=self.order)
 
     def test_unusable_answer_is_a_build_failure_without_retry(self):
@@ -193,8 +193,8 @@ class FailureTests(unittest.TestCase):
 
     def test_other_errors_are_kept(self):
         objects = [dict(id="g1", category="mug", color="", parts="",
-                        seen_in=[dict(view="v1", horizontal="left", distance="near"),
-                                 dict(view="v1", horizontal="right", distance="far"),
+                        seen_in=[dict(view="order1", horizontal="left", distance="near"),
+                                 dict(view="order1", horizontal="right", distance="far"),
                                  dict(view="view 7", horizontal="left", distance="near")])]
         relations = [dict(relation="on", source="g1", target="g9", certainty="confirmed",
                           basis="camera_inference", evidence="")] * 2

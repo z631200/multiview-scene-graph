@@ -297,21 +297,22 @@ const NODES = {
   },
   s02: {
     num: "S02", name: "視角順序", sub: "s02_view_order", x: 395, y: 110, w: 150, h: 72,
-    lead: "決定視角加入的順序，把 4 個拍攝視角排成 v1～v4。",
+    lead: "決定視角加入的順序，把 4 個拍攝視角排成 order1～order4。",
     input: ["`01_special_objects`：每個視角看得到的物件"],
     method: [
-      "v1 是單獨看到最多物件的視角",
+      "order1 是單獨看到最多物件的視角",
       "之後每一步加入「新增最多未見物件」的視角",
       "同分時先比單獨可見數，再依拍攝順序；新增 0 個也照樣加入",
     ],
-    output: ["`view_order.json`：v1～v4 對應的拍攝視角、新增數、累計覆蓋率", "同檔的 `visible_in`：每個物件被哪些視角看到"],
+    output: ["`view_order.json`：order1～order4 對應的拍攝視角、新增數、累計覆蓋率", "同檔的 `visible_in`：每個物件被哪些視角看到"],
     notes: [
-      "FloorPlan1 的結果（之後的「N=3」就是用 v1、v2、v3）：",
+      "`order1`… 是排序後的名稱，和照片的拍攝編號 `view_01`… 不對應。頁面中的範例取自改名前的實驗，原檔寫的是 v1～v4",
+      "FloorPlan1 的結果（之後的「N=3」就是用 order1、order2、order3）：",
       { table: [["視角", "拍攝視角", "單獨可見", "新增", "累計"],
-                ["v1", "corner_3", "50", "50", "50（78%）"],
-                ["v2", "corner_4", "37", "12", "62（97%）"],
-                ["v3", "corner_2", "20", "2", "64（100%）"],
-                ["v4", "corner_1", "9", "0", "64（100%）"]] },
+                ["order1", "corner_3", "50", "50", "50（78%）"],
+                ["order2", "corner_4", "37", "12", "62（97%）"],
+                ["order3", "corner_2", "20", "2", "64（100%）"],
+                ["order4", "corner_1", "9", "0", "64（100%）"]] },
       "單獨執行：`python3 -m scene_graph.m2_process.s02_view_order --data <處理資料夾>`",
       "用路徑：`--objects <01_special_objects> --output-dir <新資料夾>`",
     ],
@@ -324,13 +325,13 @@ const NODES = {
       "**on／inside**：依直接父物件的類型決定",
       "  CounterTop、Floor、Shelf → `on`；Cabinet、Fridge、Drawer、Sink、Bathtub → `inside`；其他類型 → 人工核對",
       "**左右、遠近**：只存每個物件的位置與距離，評分時才換算成關係",
-      "**可視真值** `visible/<v>.json`：該視角看得到的物件與關係",
-      "**全物件真值** `full/<v>.json`：以 v 為參考視角，至少一個拍攝視角看得到的物件",
+      "**可視真值** `visible/<視角>.json`：該視角看得到的物件與關係",
+      "**全物件真值** `full/<視角>.json`：以該視角為參考視角，至少一個拍攝視角看得到的物件",
       "圖中另記錄被排除的物件（`excluded`），評分時不讓模型扣分",
     ],
-    output: ["`visible/v1～v4.json`、`full/v1～v4.json`"],
+    output: ["`visible/order1～order4.json`、`full/order1～order4.json`"],
     notes: [
-      "FloorPlan1：`full/v1.json` 有 64 個物件、24 條關係，全部是 on；`visible/v1.json` 有 50 個物件、20 條關係。",
+      "FloorPlan1：`full/order1.json` 有 64 個物件、24 條關係，全部是 on；`visible/order1.json` 有 50 個物件、20 條關係。",
       "沒有 inside 關係，所以 FloorPlan1 的 inside 無法評分。",
       "單獨執行：`python3 -m scene_graph.m2_process.s03_ground_truth --data <處理資料夾>`",
       "結束碼 `2`：結果已寫出，但仍有人工核對項目。",
@@ -340,16 +341,16 @@ const NODES = {
     num: "S04", name: "單張描述", sub: "s04_describe", x: 585, y: 110, w: 150, h: 72,
     badge: "模型 ×2／視角",
     lead: "每個視角單獨描述，分兩次請求，產出描述與單視角場景圖。一個實驗可以放多個模型設定。",
-    input: ["照片（依 s02 對應成 v1～v4）", "一個或多個模型設定 `configs/models/<名稱>.yaml`", "物件類型列表（預設 `ai2thor`，125 類）"],
+    input: ["照片（依 s02 對應成 order1～order4）", "一個或多個模型設定 `configs/models/<名稱>.yaml`", "物件類型列表（預設 `ai2thor`，125 類）"],
     method: [
-      "**① 列物件** `describe_objects`：只給照片，盡可能列出所有物件；程式依序編號 `v1_o1, v1_o2…`",
+      "**① 列物件** `describe_objects`：只給照片，盡可能列出所有物件；程式依序編號 `order1_o1, order1_o2…`",
       "**② 建關係** `describe_relations`：照片＋編好號的物件清單，寫出 on、inside、image_left_of、closer_to_camera",
       "每個請求只問一次：不重問、不修正答案，錯誤原樣保留",
       "任一次無法存成圖（截斷、重複而中止、非 JSON、缺欄位）→ 該視角建圖失敗：空圖、成本照記",
       "一個模型做完所有場景，再換下一個模型；一個模型無法連線時，其他模型照常執行",
     ],
     output: [
-      "`04_describe/<設定名稱>/<v>/description.json`：給文字融合用的描述",
+      "`04_describe/<設定名稱>/<視角>/description.json`：給文字融合用的描述",
       "`graph.json`：單視角場景圖",
       "`records/`：提示詞與原始回覆",
     ],
@@ -357,16 +358,16 @@ const NODES = {
       "設定名稱就是設定檔的檔名，所以同一模型的不同 seed 分開存放。",
       "實驗 `261211_0023-s04-two_models`：",
       { table: [["設定", "視角", "物件", "關係", "物件 F1"],
-                ["gemma4_e4b_greedy", "v1", "19", "16", "0.203"],
-                ["gemma4_e4b_greedy", "v2", "26", "14", "0.197"],
-                ["gemma4_e4b_greedy", "v3", "22", "15", "0.300"],
-                ["gemma4_e4b_greedy", "v4", "13", "8", "0.286"],
-                ["qwen3_5_9b_greedy", "v1", "18", "10", "0.242"],
-                ["qwen3_5_9b_greedy", "v2", "14", "9", "0.280"],
-                ["qwen3_5_9b_greedy", "v3", "17", "12", "0.457"],
-                ["qwen3_5_9b_greedy", "v4", "13", "13", "0.476"]] },
+                ["gemma4_e4b_greedy", "order1", "19", "16", "0.203"],
+                ["gemma4_e4b_greedy", "order2", "26", "14", "0.197"],
+                ["gemma4_e4b_greedy", "order3", "22", "15", "0.300"],
+                ["gemma4_e4b_greedy", "order4", "13", "8", "0.286"],
+                ["qwen3_5_9b_greedy", "order1", "18", "10", "0.242"],
+                ["qwen3_5_9b_greedy", "order2", "14", "9", "0.280"],
+                ["qwen3_5_9b_greedy", "order3", "17", "12", "0.457"],
+                ["qwen3_5_9b_greedy", "order4", "13", "13", "0.476"]] },
       "單獨執行：`python3 -m scene_graph.m3_generate.s04_describe --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy`",
-      "在既有實驗內：`--experiment <實驗> [--views v1 v2]`",
+      "在既有實驗內：`--experiment <實驗> [--views order1 order2]`",
     ],
   },
   s05: {
@@ -383,7 +384,7 @@ const NODES = {
       "無法存成圖或全域 id 重複 → 空圖、`status: failed`",
       "s04 失敗的視角在文字融合中視為沒有物件",
     ],
-    output: ["`05_merge/<方法>/<名稱>/camera-<on|off>/n<N>_ref-v1/graph.json`", "`records/`；text_basic 另有 `object_matching.json`"],
+    output: ["`05_merge/<方法>/<名稱>/camera-<on|off>/n<N>_ref-order1/graph.json`", "`records/`；text_basic 另有 `object_matching.json`"],
     notes: [
       "實驗 `261211_0029-s05-two_models`：描述沿用 `261211_0023-s04-two_models`，只執行 s05。",
       { table: [["設定", "條件", "狀態", "物件", "關係"],
@@ -410,7 +411,7 @@ const NODES = {
   s06: {
     num: "S06", name: "評分", sub: "s06_score", x: 975, y: 380, w: 150, h: 72,
     lead: "把場景圖對照真值，計算物件與四種關係各自的 P、R、F1。",
-    input: ["預測：s04 與 s05 的 `graph.json`，包含實驗內的所有模型設定", "真值：s03 的 `visible/<v>.json` 或 `full/<v>.json`", "`configs/stages/s06_score.yaml`：同義詞、左右最小間距 3%"],
+    input: ["預測：s04 與 s05 的 `graph.json`，包含實驗內的所有模型設定", "真值：s03 的 `visible/<視角>.json` 或 `full/<視角>.json`", "`configs/stages/s06_score.yaml`：同義詞、左右最小間距 3%"],
     method: [
       "**⓪ 兩種對照**",
       "  `single_view`：每個視角的單張描述，對照該視角的可視真值",
@@ -513,31 +514,31 @@ const EDGES = [
     id: "s02-s03", from: "s02", to: "s03", label: "視角順序",
     d: "M470 182 L470 378", lx: 470, ly: 240,
     pass: ["`view_order.json`"],
-    fields: ["決定參考視角 v1～v4", "全物件真值只保留 `visible_in` 不為空的物件"],
+    fields: ["決定參考視角 order1～order4", "全物件真值只保留 `visible_in` 不為空的物件"],
     example: `// 02_view_order/view_order.json（節錄）
 "views": [
-  {"view": "v1", "capture_view": "corner_3",
+  {"view": "order1", "capture_view": "corner_3",
    "alone_count": 50, "added_count": 50, "coverage": 0.781},
-  {"view": "v2", "capture_view": "corner_4",
+  {"view": "order2", "capture_view": "corner_4",
    "alone_count": 37, "added_count": 12, "coverage": 0.969},
   ...
 ],
 "visible_in": {
-  "Apple|-00.47|+01.15|+00.48": ["v1", "v2", "v3", "v4"],
-  "Bottle|+01.54|+00.89|-02.54": ["v1", "v2"],
+  "Apple|-00.47|+01.15|+00.48": ["order1", "order2", "order3", "order4"],
+  "Bottle|+01.54|+00.89|-02.54": ["order1", "order2"],
   ...
 }`,
   },
   {
     id: "s02-s04", from: "s02", to: "s04", label: null,
     d: "M545 146 L583 146", lx: 0, ly: 0,
-    pass: ["`view_order.json`：v1～v4 各用哪張照片"],
-    fields: ["v1 = corner_3、v2 = corner_4、v3 = corner_2、v4 = corner_1"],
+    pass: ["`view_order.json`：order1～order4 各用哪張照片"],
+    fields: ["order1 = corner_3、order2 = corner_4、order3 = corner_2、order4 = corner_1"],
     example: `// 輸出資料夾以 v 命名
-04_describe/qwen3_5_9b_greedy/v1/  ← corner_3（view_03.png）
-04_describe/qwen3_5_9b_greedy/v2/  ← corner_4（view_04.png）
-04_describe/qwen3_5_9b_greedy/v3/  ← corner_2（view_02.png）
-04_describe/qwen3_5_9b_greedy/v4/  ← corner_1（view_01.png）`,
+04_describe/qwen3_5_9b_greedy/order1/  ← corner_3（view_03.png）
+04_describe/qwen3_5_9b_greedy/order2/  ← corner_4（view_04.png）
+04_describe/qwen3_5_9b_greedy/order3/  ← corner_2（view_02.png）
+04_describe/qwen3_5_9b_greedy/order4/  ← corner_1（view_01.png）`,
   },
   {
     id: "s01-s04", from: "s01", to: "s04", label: "照片",
@@ -558,14 +559,14 @@ const EDGES = [
 Camera coordinates are in meters in one shared world frame:
 Y points up, X and Z are horizontal.
 yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
-- v1: position (x=2.00, y=1.58, z=2.00), yaw 223.0, pitch 0.0, vertical field of view 90
-- v2: position (x=-1.50, y=1.58, z=2.00), yaw 137.0, pitch -0.0, vertical field of view 90`,
+- order1: position (x=2.00, y=1.58, z=2.00), yaw 223.0, pitch 0.0, vertical field of view 90
+- order2: position (x=-1.50, y=1.58, z=2.00), yaw 137.0, pitch -0.0, vertical field of view 90`,
   },
   {
     id: "s02-s05", from: "s02", to: "s05", label: "前 N 個視角",
     d: "M470 110 C470 86 490 80 515 80 L820 80 C845 80 850 90 850 108", lx: 660, ly: 80,
     pass: ["`view_order.json`：取前 N 個視角作為輸入"],
-    fields: ["N=2 → v1、v2；N=3 → v1～v3；N=4 → v1～v4", "參考視角必須在前 N 個內"],
+    fields: ["N=2 → order1、order2；N=3 → order1～order3；N=4 → order1～order4", "參考視角必須在前 N 個內"],
     example: `# --merge 的寫法：方法:N,N
 --merge text_basic:2,3,4 image_direct:4`,
   },
@@ -574,16 +575,16 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
     d: "M735 146 L773 146", lx: 0, ly: 0,
     pass: ["text_basic 使用：前 N 個視角的 `description.json`（不給照片）"],
     fields: ["`objects[]`：id、category、color、parts、horizontal、distance、occlusion、description", "`relations[]`：id、subject、relation、object、certainty、evidence"],
-    example: `// description.json（qwen3_5_9b_greedy，v1，節錄：18 個物件、10 條關係）
+    example: `// description.json（qwen3_5_9b_greedy，order1，節錄：18 個物件、10 條關係）
 "objects": [
-  {"id": "v1_o1", "category": "shelf", "color": "brown",
+  {"id": "order1_o1", "category": "shelf", "color": "brown",
    "parts": "four shelves with decorative items",
    "horizontal": "left", "distance": "near", "occlusion": "",
    "description": "A tall wooden shelving unit on the left side of the room."},
   ...
 ],
 "relations": [
-  {"id": "v1_r1", "subject": "v1_o3", "relation": "on", "object": "v1_o4",
+  {"id": "order1_r1", "subject": "order1_o3", "relation": "on", "object": "order1_o4",
    "certainty": "confirmed",
    "evidence": "The stool is positioned under the kitchen island countertop, supporting it."},
   ...
@@ -592,20 +593,20 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
   {
     id: "s04-s06", from: "s04", to: "s06", label: "單視角場景圖",
     d: "M625 182 C625 330 720 400 973 400", lx: 690, ly: 352,
-    pass: ["`04_describe/<設定名稱>/<v>/graph.json`，所有設定一起送入"],
-    fields: ["single_view：v1～v4 各自對照可視真值", "full：參考視角的圖當作 N=1，對照全物件真值"],
-    example: `// graph.json（qwen3_5_9b_greedy，v1，節錄）
+    pass: ["`04_describe/<設定名稱>/<視角>/graph.json`，所有設定一起送入"],
+    fields: ["single_view：order1～order4 各自對照可視真值", "full：參考視角的圖當作 N=1，對照全物件真值"],
+    example: `// graph.json（qwen3_5_9b_greedy，order1，節錄）
 {
   "graph_kind": "visible_prediction", "method": "describe", "n": 1,
-  "model": "qwen3_5_9b_greedy", "reference_view": "v1", "status": "complete",
+  "model": "qwen3_5_9b_greedy", "reference_view": "order1", "status": "complete",
   "nodes": [
-    {"id": "v1_o1", "category": "shelf", "sources": ["v1_o1"],
+    {"id": "order1_o1", "category": "shelf", "sources": ["order1_o1"],
      "attributes": {"color": "brown", ...},
-     "observations": [{"view": "v1", "horizontal": "left", "distance": "near"}]},
+     "observations": [{"view": "order1", "horizontal": "left", "distance": "near"}]},
     ...
   ],
   "edges": [
-    {"id": "v1_r1", "relation": "on", "source": "v1_o3", "target": "v1_o4",
+    {"id": "order1_r1", "relation": "on", "source": "order1_o3", "target": "order1_o4",
      "certainty": "confirmed", "basis": "observed", ...},
     ...
   ]
@@ -619,11 +620,11 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
     example: `// graph.json（image_direct N=4，gemma4_e4b_greedy，節錄：32 個物件、20 條關係）
 {
   "graph_kind": "full_prediction", "method": "image_direct", "n": 4,
-  "reference_view": "v1", "status": "complete",
+  "reference_view": "order1", "status": "complete",
   "nodes": [
     {"id": "g1", "category": "shelf",
      "attributes": {"color": "brown", "parts": "multiple shelves"},
-     "observations": [{"view": "v1", "horizontal": "left", "distance": "middle"}]},
+     "observations": [{"view": "order1", "horizontal": "left", "distance": "middle"}]},
     ...
   ],
   "edges": [
@@ -640,9 +641,9 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
   {
     id: "s03-s06", from: "s03", to: "s06", label: "可視／全物件真值",
     d: "M545 436 L973 436", lx: 760, ly: 436,
-    pass: ["`visible/<v>.json`（single_view 用）", "`full/<v>.json`（full 用）"],
+    pass: ["`visible/<視角>.json`（single_view 用）", "`full/<視角>.json`（full 用）"],
     fields: ["`edges[]`：on／inside", "`measurements`：每個物件的位置與距離，用來換算左右、遠近", "`excluded`：被排除的物件，評分時忽略對應的預測"],
-    example: `// full/v1.json（節錄：64 個物件、24 條關係）
+    example: `// full/order1.json（節錄：64 個物件、24 條關係）
 "nodes": [
   {"id": "Apple|-00.47|+01.15|+00.48", "category": "Apple",
    "visibility": "reference_view"},
@@ -673,18 +674,18 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
     d: "M1080 380 L1080 184", lx: 1080, ly: 300,
     pass: ["所有 `score.json`"],
     fields: ["`objects`、`relations.confirmed.<關係>`：計數與 P、R、F1", "`ignored_predictions`：對應到被排除物件的預測", "`review_tasks`：需人工核對的配對"],
-    example: `// score.json（qwen3_5_9b_greedy，single_view，v1，節錄）
+    example: `// score.json（qwen3_5_9b_greedy，single_view，order1，節錄）
 "object_matches": [
-  {"prediction": "v1_o13", "truth": "Apple|-00.47|+01.15|+00.48",
+  {"prediction": "order1_o13", "truth": "Apple|-00.47|+01.15|+00.48",
    "rule": "single_candidate", "score": 1},
   ...
 ],
 "ignored_predictions": [
-  {"prediction": "v1_o10", "excluded": "Window|-02.23|+01.43|-01.20"},
-  {"prediction": "v1_o17", "excluded": "Floor|+00.00|+00.00|+00.00"}
+  {"prediction": "order1_o10", "excluded": "Window|-02.23|+01.43|-01.20"},
+  {"prediction": "order1_o17", "excluded": "Floor|+00.00|+00.00|+00.00"}
 ],
 "review_tasks": [
-  {"id": "m1", "objects": ["v1_o2", "Cabinet|-00.73|+02.02|-02.46", ...],
+  {"id": "m1", "objects": ["order1_o2", "Cabinet|-00.73|+02.02|-02.46", ...],
    "reason": "Cabinet: equally good matches; check appearance in the original images"},
   ...
 ],
@@ -702,7 +703,7 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
     example: `{"stage": "s04_describe", "scene": "FloorPlan1", "task": "describe_objects",
  "method": "describe",
  "model": {"name": "gemma4:e4b", "label": "gemma4_e4b_greedy", ...},
- "condition": {"view": "v1"}, "wall_seconds": 16.9,
+ "condition": {"view": "order1"}, "wall_seconds": 16.9,
  "input_tokens": 1662, "output_tokens": 1317, "thinking_tokens": 0,
  "images": 1, "status": "ok", "note": null}`,
   },
@@ -714,7 +715,7 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
     example: `{"stage": "s05_merge", "scene": "FloorPlan1", "task": "match_objects",
  "method": "text_basic",
  "model": {"name": "gemma4:e4b", "label": "gemma4_e4b_greedy", ...},
- "condition": {"n": 2, "reference_view": "v1", "camera": true},
+ "condition": {"n": 2, "reference_view": "order1", "camera": true},
  "wall_seconds": 15.6, "input_tokens": 2101, "output_tokens": 1660,
  "thinking_tokens": 0, "images": 0, "status": "ok", "note": null}`,
   },

@@ -31,7 +31,7 @@ def load_scores(folders):
     """Every score.json under the given folders (06_score/ folders, or s06 --output-dir folders)."""
     scores = []
     for path in sorted({p for folder in folders for p in Path(folder).glob("**/score.json")}):
-        # The score folder name carries the camera setting: .../camera-on/n4_ref-v1/score.json
+        # The score folder name carries the camera setting: .../camera-on/n4_ref-order1/score.json
         scores.append((validate("score", read_json(path)), "camera-on" in path.parts))
     return scores
 
