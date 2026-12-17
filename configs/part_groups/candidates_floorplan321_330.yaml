@@ -1,0 +1,401 @@
+# Part groups by scene (scene_graph.m2_process.s01_special_objects.part_groups).
+# Rules: inside = parts inside a whole object; stove = all burners and knobs; adjacent = same-type
+# parts within `gap` m. id: the object that stays; category: its type; also: other names that count
+# as correct. Check each group in the photos (part_groups draw) and set status: confirmed.
+version: 1
+gap: 0.12
+inside_slack: 0.05
+scenes:
+  FloorPlan321:
+    capture: 261217_2151-FloorPlan321-4views-1600
+    groups:
+    - id: SideTable|+00.28|+00.00|+01.30
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+00.33|+00.62|+01.30
+    - id: SideTable|+00.28|+00.00|-01.02
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+00.33|+00.62|-01.02
+    separate: {}
+  FloorPlan322:
+    capture: 261217_2151-FloorPlan322-4views-1600
+    groups:
+    - id: Dresser|+02.82|+00.00|+01.01
+      category: Dresser
+      also:
+      - Cabinet
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Cabinet|+02.48|+00.50|+01.00
+      - Cabinet|+02.48|+00.50|+01.01
+      - Cabinet|+02.48|+00.50|+02.03
+      - Cabinet|+02.48|+00.50|-00.02
+      - Drawer|+02.57|+00.90|+00.23
+      - Drawer|+02.57|+00.90|+00.75
+      - Drawer|+02.57|+00.90|+01.26
+      - Drawer|+02.57|+00.90|+01.78
+    - id: SideTable|-01.60|+00.00|+01.48
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.53|+00.46|+01.48
+    - id: SideTable|-01.60|+00.00|-01.25
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.53|+00.46|-01.25
+    - id: Shelf|-01.55|+00.04|+01.33
+      category: Shelf
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Shelf|-01.55|+00.04|+01.33
+      - Shelf|-01.55|+00.04|+01.60
+    - id: Shelf|-01.55|+00.04|-01.13
+      category: Shelf
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Shelf|-01.55|+00.04|-01.13
+      - Shelf|-01.55|+00.04|-01.40
+    separate: {}
+  FloorPlan323:
+    capture: 261217_2151-FloorPlan323-4views-1600
+    groups:
+    - id: Desk|+02.19|+00.00|-03.21
+      category: Desk
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+01.85|+00.22|-02.99
+      - Drawer|+01.85|+00.50|-02.99
+      - Drawer|+01.85|+00.74|-02.99
+    - id: Dresser|+02.68|+00.00|+01.51
+      category: Dresser
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+02.64|+00.17|+01.51
+      - Drawer|+02.64|+00.45|+01.51
+      - Drawer|+02.64|+00.73|+01.51
+      - Drawer|+02.64|+01.00|+01.51
+    - id: SideTable|-02.42|00.00|-00.51
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-02.35|+00.16|-00.51
+      - Drawer|-02.35|+00.46|-00.51
+    - id: SideTable|-02.42|00.00|-03.15
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-02.35|+00.16|-03.15
+      - Drawer|-02.35|+00.46|-03.15
+    separate: {}
+  FloorPlan324:
+    capture: 261217_2151-FloorPlan324-4views-1600
+    groups:
+    - id: Dresser|+01.63|+00.00|-01.83
+      category: Dresser
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+01.60|+00.09|-01.46
+      - Drawer|+01.60|+00.09|-02.20
+      - Drawer|+01.60|+00.25|-01.46
+      - Drawer|+01.60|+00.25|-02.20
+      - Drawer|+01.60|+00.41|-01.46
+      - Drawer|+01.60|+00.41|-02.20
+      - Drawer|+01.60|+00.57|-01.46
+      - Drawer|+01.60|+00.57|-02.20
+      - Drawer|+01.60|+00.73|-01.46
+      - Drawer|+01.60|+00.73|-02.20
+    - id: ShelvingUnit|+00.25|+00.00|-02.52
+      category: ShelvingUnit
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+00.02|+00.01|-02.51
+      - Shelf|+00.02|+00.18|-02.51
+      - Shelf|+00.24|+00.34|-02.51
+      - Shelf|+00.36|+00.01|-02.51
+      - Shelf|+00.36|+00.18|-02.51
+      - Shelf|+00.47|+00.34|-02.51
+    separate:
+      Shelf:
+      - Shelf|+00.25|+00.67|-02.52
+  FloorPlan325:
+    capture: 261217_2151-FloorPlan325-4views-1600
+    groups:
+    - id: Dresser|+02.23|+00.05|-01.95
+      category: Dresser
+      also:
+      - Cabinet
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Cabinet|+01.21|+00.55|-01.62
+      - Cabinet|+02.23|+00.55|-01.62
+      - Cabinet|+02.24|+00.55|-01.62
+      - Cabinet|+03.26|+00.55|-01.62
+      - Drawer|+01.46|+00.95|-01.70
+      - Drawer|+01.98|+00.95|-01.70
+      - Drawer|+02.49|+00.95|-01.70
+      - Drawer|+03.01|+00.95|-01.70
+    - id: Dresser|-00.93|+00.05|-00.13
+      category: Dresser
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-00.83|+00.22|+00.08
+      - Drawer|-00.83|+00.22|+00.49
+      - Drawer|-00.83|+00.22|-00.34
+      - Drawer|-00.83|+00.22|-00.75
+      - Drawer|-00.83|+00.42|+00.08
+      - Drawer|-00.83|+00.42|+00.49
+      - Drawer|-00.83|+00.42|-00.34
+      - Drawer|-00.83|+00.42|-00.75
+      - Drawer|-00.83|+00.63|+00.08
+      - Drawer|-00.83|+00.63|+00.49
+      - Drawer|-00.83|+00.63|-00.34
+      - Drawer|-00.83|+00.63|-00.75
+    - id: ShelvingUnit|-00.16|+00.05|+03.21
+      category: ShelvingUnit
+      also:
+      - Drawer
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-00.16|+00.24|+03.17
+      - Drawer|-00.16|+00.56|+03.17
+      - Shelf|-00.16|+00.92|+03.16
+      - Shelf|-00.16|+01.24|+03.16
+    - id: SideTable|+03.46|+00.05|+01.33
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+03.45|+00.21|+01.26
+      - Drawer|+03.45|+00.50|+01.26
+    separate:
+      Shelf:
+      - Shelf|-00.16|+01.46|+03.22
+  FloorPlan326:
+    capture: 261217_2152-FloorPlan326-4views-1600
+    groups:
+    - id: Desk|+03.14|00.00|-01.41
+      category: Desk
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+03.13|+00.63|-00.56
+      - Shelf|+03.13|+00.63|-02.27
+    - id: SideTable|-01.52|00.00|+00.41
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.52|+00.14|+00.35
+      - Drawer|-01.52|+00.41|+00.35
+    - id: Shelf|+00.92|+01.13|-01.62
+      category: Shelf
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Shelf|+00.92|+01.13|-01.62
+      - Shelf|+00.92|+01.13|-02.16
+      - Shelf|+00.92|+01.13|-02.73
+      - Shelf|+00.92|+01.41|-01.62
+      - Shelf|+00.92|+01.41|-02.16
+      - Shelf|+00.92|+01.41|-02.73
+    - id: Shelf|-02.95|+01.13|-01.62
+      category: Shelf
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Shelf|-02.95|+01.13|-01.62
+      - Shelf|-02.95|+01.13|-02.19
+      - Shelf|-02.95|+01.13|-02.74
+      - Shelf|-02.95|+01.41|-01.62
+      - Shelf|-02.95|+01.41|-02.19
+      - Shelf|-02.95|+01.41|-02.74
+    separate: {}
+  FloorPlan327:
+    capture: 261217_2152-FloorPlan327-4views-1600
+    groups:
+    - id: SideTable|-01.44|00.00|-02.05
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.31|+00.16|-02.05
+      - Drawer|-01.31|+00.46|-02.05
+    - id: Drawer|+00.98|+00.14|-01.64
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.98|+00.14|-01.64
+      - Drawer|+00.98|+00.14|-01.96
+      - Drawer|+00.98|+00.27|-01.64
+      - Drawer|+00.98|+00.27|-01.96
+      - Drawer|+00.98|+00.40|-01.64
+      - Drawer|+00.98|+00.40|-01.96
+    separate:
+      Shelf:
+      - Shelf|+01.22|+00.86|-01.80
+      - Shelf|+01.26|+00.38|-00.26
+      - Shelf|+01.26|+00.90|-00.27
+      - Shelf|+01.26|+01.40|-00.26
+      - Shelf|-01.58|+01.51|-02.03
+  FloorPlan328:
+    capture: 261217_2152-FloorPlan328-4views-1600
+    groups:
+    - id: Desk|+02.50|+00.00|-01.60
+      category: Desk
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+03.03|+00.64|-01.58
+    - id: SideTable|+01.24|+00.00|-01.55
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+01.24|+00.13|-01.55
+      - Drawer|+01.24|+00.35|-01.55
+    separate: {}
+  FloorPlan329:
+    capture: 261217_2152-FloorPlan329-4views-1600
+    groups:
+    - id: Desk|-00.28|00.00|+00.83
+      category: Desk
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|-00.28|+00.10|+00.83
+      - Shelf|-00.28|+00.35|+00.83
+    - id: SideTable|+00.95|+00.00|-02.46
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+00.95|+00.17|-02.39
+      - Drawer|+00.95|+00.46|-02.39
+    - id: SideTable|-01.20|+00.00|-02.46
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.20|+00.17|-02.39
+      - Drawer|-01.20|+00.46|-02.39
+    separate: {}
+  FloorPlan330:
+    capture: 261217_2152-FloorPlan330-4views-1600
+    groups:
+    - id: Dresser|-01.67|+00.00|-00.15
+      category: Dresser
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.63|+00.10|+00.24
+      - Drawer|-01.63|+00.10|-00.55
+      - Drawer|-01.63|+00.29|+00.24
+      - Drawer|-01.63|+00.29|-00.55
+      - Drawer|-01.63|+00.49|+00.24
+      - Drawer|-01.63|+00.49|-00.55
+      - Drawer|-01.63|+00.68|+00.24
+      - Drawer|-01.63|+00.68|-00.55
+      - Drawer|-01.63|+00.87|+00.24
+      - Drawer|-01.63|+00.87|-00.55
+    - id: ShelvingUnit|-01.72|+00.01|-02.05
+      category: ShelvingUnit
+      also:
+      - Drawer
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|-01.71|+00.34|-02.05
+      - Drawer|-01.72|+00.83|-02.05
+      - Shelf|-01.67|+01.87|-02.05
+      - Shelf|-01.68|+01.38|-02.05
+    - id: SideTable|+01.58|00.00|+02.14
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+01.58|+00.16|+02.07
+      - Drawer|+01.58|+00.46|+02.07
+    - id: SideTable|+02.44|00.00|-01.60
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+02.44|+00.16|-01.54
+      - Drawer|+02.44|+00.46|-01.54
+    separate: {}
