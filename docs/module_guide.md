@@ -154,6 +154,55 @@ python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups 
   例如 FloorPlan214、225、320（2026-12-17 逐一著色確認）。
 - `configs/part_groups/candidates_ai2thor.yaml` 是由 FloorPlan1、2、201、202、301、302 產生的。
 
+**目前的候選清單**（2026-12-17，門檻 0.12 m，全部仍是 `status: candidate`）
+
+| 清單 | 場景 | 備註 |
+|---|---|---|
+| `candidates_floorplan1_10.yaml` | 廚房 FloorPlan1～10，缺 FloorPlan8 | FloorPlan8 拍攝時地板會掉落，加上暫停物理模擬後才拍成 |
+| `candidates_floorplan8.yaml` | FloorPlan8 | |
+| `candidates_floorplan11_20.yaml` | 廚房 FloorPlan11～20 | FloorPlan13 沿用暫停物理模擬前的拍攝，物件位置與重新載入的場景相差不到 1 cm |
+| `candidates_floorplan21_30.yaml` | 廚房 FloorPlan21～30 | |
+| `candidates_floorplan201_210.yaml`～`221_230.yaml` | 客廳 FloorPlan201～230 | FloorPlan223、230 沒有部件組 |
+| `candidates_floorplan301_310.yaml`～`321_330.yaml` | 臥室 FloorPlan301～330 | FloorPlan307 同 FloorPlan13，沿用較早的拍攝 |
+
+廚房以 `adjacent`、`stove` 為主；客廳和臥室的部件多半屬於某件家具，以 `inside` 為主。
+
+**待處理的問題**（看過照片確認，規則尚未修改；確認清單時這些組要手動調整）
+
+1. 層板外框高出家具頂面，沒有併入家具。模擬器的 Shelf 外框包含層板上方擺放物品的空間，
+   放在家具最上層的層板會高出家具外框，超過 0.05 m 容差。每個都只在 y 方向超出：
+
+   | 場景 | 層板 | 家具 | 高出 |
+   |---|---|---|---|
+   | FloorPlan319 | S1 的兩片 | ShelvingUnit Sh1 | 0.103 m |
+   | FloorPlan324 | S1 | ShelvingUnit Sh1 | 0.176 m |
+   | FloorPlan325 | S1 | ShelvingUnit Sh1 | 0.235 m |
+   | FloorPlan322 | S1、S2（各兩片） | 兩張 SideTable Si1、Si2 | 0.219～0.228 m |
+
+   FloorPlan303（0.143 m）、307（0.145 m）、320（Desk，0.063 m）也是同一情況。
+   可能的改法：只放寬家具上方的容差。
+
+2. `inside` 把床下的家具算成床的部件。FloorPlan318 的兩張是高架床，Be1 把床下書桌旁的櫃子
+   （1 個 Cabinet、4 個 Drawer）、Be2 把床下的三層抽屜櫃併進床。這些櫃子沒有自己的整體物件，
+   外框又剛好在床的外框內。照片上是獨立的家具，不屬於床。可能的改法：Bed 不當整體。
+
+3. `adjacent` 把上櫃、下櫃經由高櫃連成一組。FloorPlan24 的 C2 有 10 個櫃子，是同一面牆的水槽下櫃（y 0.39）、
+   吊櫃（y 1.93）和右側高櫃（y 0.67、1.70）；C3 的 8 個櫃子是冰箱上方的吊櫃加左側高櫃。
+   照片上（corner_1、corner_2）看得出是幾件不同的櫃子。FloorPlan22 的 C1（14 個吊櫃）
+   和 FloorPlan5 的 C1（13 個櫃子）則是沿兩面牆跨過牆角連成一組。
+
+4. 沒有整體物件的嵌入式家具依類型拆開。`adjacent` 只合併同類型，櫃門、抽屜、層板在同一件家具上也會分成不同組：
+   - FloorPlan227：電視牆旁高櫃和右側矮長櫃共有 13 片層板、8 個櫃門、7 個抽屜，分成 S1、S2、D1～D3、C1～C4
+     共 9 組，另有 5 片單獨的層板（S3～S7）。
+   - FloorPlan327：粉紅收納櫃頂上的層板 S1 和同一座櫃子的 6 個抽屜 D1 分成兩組。
+
+5. 壁掛層架的層板上下相距超過 0.12 m，被拆開。FloorPlan327 的 S2、S3、S4 是同一座壁掛層架的 3 片層板，
+   共用一塊木背板；FloorPlan204 的 S1～S4 是牆上的 4 片玻璃層板。
+   放寬 `--gap` 會連帶影響廚房，需要另外處理（例如只看水平方向，或依背板判斷）。
+
+6. FloorPlan210：分組與模擬器資料一致：Dr1 是一座 4 抽屜小櫃，Dr2 是電視下方的 4 抽屜櫃。
+   corner_4 中 Dr1 在 Dr2 後方，兩個框重疊，Dr1 的代號被 Dr2 遮住，要以 `FloorPlan210_groups.txt` 為準。
+
 **在不同電腦上使用**
 
 - `m1_ai2thor/scenes/` 不進版本控制，每台電腦的拍攝批次可能不同。清單中的 `capture` 只記錄產生清單時用的批次。
