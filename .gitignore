@@ -9,6 +9,10 @@ __pycache__/
 .env.*
 !.env.example
 
+# Generated scenes and experiments from the legacy pipeline
+/data/scenes/
+/data/runs/
+
 # Raw scenes downloaded from Colab (about 55 MB each); see scene_graph/m1_ai2thor/README.md.
 /scene_graph/m1_ai2thor/scenes/
 
