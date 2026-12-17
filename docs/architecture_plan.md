@@ -1,6 +1,6 @@
 # 模組化架構
 
-專案分成 4 個模組。模組內保留細部階段 s01～s08，每個階段都能單獨執行，也能用一個指令依序執行。
+專案分成 4 個模組。模組內保留細部階段 s00～s08，每個階段都能單獨執行，也能用一個指令依序執行。
 實際操作見[模組操作指南](module_guide.md)，評分方式見[評分規則](scoring.md)。
 第 8 節列出尚未實作的規劃；其餘內容都已實作。
 
@@ -23,8 +23,9 @@ m1_ai2thor/scenes/ ──→ m2_process ──→ outputs/processed/ ──→ m
 
 | 模組 | 階段 | 做什麼 | 主要輸出 | 用模型 |
 |---|---|---|---|---|
-| `m1_ai2thor` | — | 在 Colab 拍攝 AI2-THOR 場景 | 照片、深度圖、遮罩、物件資料 | 否 |
-| `m2_process` | `s01_special_objects` | 合併、排除特殊物件 | 處理後的物件與遮罩、變更紀錄 | 否 |
+| `m1_ai2thor` | — | 在本機或 Colab 拍攝 AI2-THOR 場景 | 照片、深度圖、遮罩、物件資料 | 否 |
+| `m2_process` | `s00_raw_objects` | 整合原始觀測、統計像素、標註實例 | 物件表、觀測紀錄、標註圖與相機位置圖 | 否 |
+| | `s01_special_objects` | 合併、排除特殊物件 | 處理後的物件與遮罩、變更紀錄 | 否 |
 | | `s02_view_order` | 依新增可見物件數排定視角順序 | order1～order4 的對照、覆蓋比例 | 否 |
 | | `s03_ground_truth` | 由模擬器資料建立真值場景圖 | 可視真值、全物件真值 | 否 |
 | `m3_generate` | `s04_describe` | 每張照片單獨描述 | 物件描述、單視角場景圖 | 是 |
@@ -37,7 +38,8 @@ m1_ai2thor/scenes/ ──→ m2_process ──→ outputs/processed/ ──→ m
 
 | 階段 | 讀取 |
 |---|---|
-| s01 | m1 的場景資料、`configs/processing/` 的規則 |
+| s00 | m1 的原始拍攝資料（capture-v3 或舊版 capture-v2） |
+| s01 | s00 的物件表與原始檔案位置、`configs/processing/` 的規則 |
 | s02 | s01 |
 | s03 | s01、s02 |
 | s04 | s01（照片）、s02 |
@@ -49,14 +51,15 @@ m1_ai2thor/scenes/ ──→ m2_process ──→ outputs/processed/ ──→ m
 
 ```text
 scene_graph/
-├── m1_ai2thor/                     沒有 Python 程式
+├── m1_ai2thor/                     不引用其他程式，也不被引用
+│   ├── capture_local.py                本機拍攝，直接寫入 scenes/
 │   ├── AI2_THOR_Scene_Capture.ipynb    在 Colab 執行，下載 ZIP
-│   ├── README.md                       拍攝、下載與解壓縮步驟
-│   └── scenes/<場景>/<拍攝資料夾>/      Colab 下載的原始資料，只讀，不提交到 Git
+│   ├── README.md                       兩種拍攝方式的步驟
+│   └── scenes/<場景>/<拍攝資料夾>/      拍攝的原始資料，只讀，不提交到 Git
 ├── m2_process/
 │   ├── steps.py                    本模組的階段與執行方式（m3、m4 相同）
+│   ├── s00_raw_objects/           stage.py、draw.py、__main__.py
 │   ├── s01_special_objects/
-│   │   ├── raw_scene.py            讀取並檢查 Colab 的 capture-v2 資料
 │   │   ├── special_objects.py      套用合併與排除規則
 │   │   └── stage.py、__main__.py
 │   ├── s02_view_order/             greedy_order.py、stage.py、__main__.py
@@ -69,6 +72,7 @@ scene_graph/
 │   └── s08_report/                 tables.py、comparison.py、report.py、stage.py、__main__.py
 ├── core/                           m2～m4 共用
 │   ├── storage.py                  資料夾位置與命名；不覆寫、原子寫入、雜湊
+│   ├── raw_scene.py                讀取並檢查兩種拍攝格式
 │   ├── processed.py                處理資料夾與物件規則
 │   ├── experiment.py               實驗資料夾、設定、沿用其他實驗的預測
 │   ├── model_configs.py            讀取多個模型設定，決定設定名稱與思考模式
@@ -109,6 +113,7 @@ outputs/
 ├── processed/<時間>-<範圍>-<規則>/               例如 261211_0022-FloorPlan1-default
 │   ├── manifest.json                             來源場景、規則內容與雜湊、執行紀錄
 │   └── <場景>/
+│       ├── 00_raw_objects/                       observations.json、物件表、編號、檢視圖
 │       ├── 01_special_objects/                   capture.json、objects.json、changes.json、masks/
 │       ├── 02_view_order/view_order.json
 │       └── 03_ground_truth/visible/<視角>.json、full/<視角>.json
@@ -154,7 +159,7 @@ outputs/
 
 | 項目 | 內容 |
 |---|---|
-| m1 八方位拍攝 | 廚房、客廳、臥室各 30 間；八個方位各拍一張。目前 notebook 每個場景拍 4 張 |
+| m1 八方位拍攝 | 廚房、客廳、臥室各 30 間；八個方位各拍一張。目前每個場景拍 3 或 4 張 |
 | s05 `text_anchor` | 參考物件輔助：規則計分兩輪配對，再整合關係 |
 | s05 `image_oracle_model` | 轉接 ORacle（Özsoy 等，2024）的輸出 |
 | s05 `image_3d_yeo` | 轉接 Yeo 等（2025）的輸出，並換算到參考視角 |

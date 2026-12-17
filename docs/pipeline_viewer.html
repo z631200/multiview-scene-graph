@@ -256,16 +256,17 @@
 const NODES = {
   m1: {
     num: "M1", name: "拍攝場景", sub: "m1_ai2thor", kind: "source",
-    x: 20, y: 245, w: 140, h: 72,
-    lead: "在 Colab 用 AI2-THOR 拍攝場景。只負責產生資料，沒有 Python 程式，和其他模組互不引用。",
+    x: 20, y: 95, w: 140, h: 72,
+    lead: "在本機或 Colab 用 AI2-THOR 拍攝場景。只負責產生資料，和其他模組互不引用。",
     input: ["場景名稱，例如 `FloorPlan1`"],
     method: [
-      "在 Colab 執行 `AI2_THOR_Scene_Capture.ipynb`，一次拍攝一個場景、4 個視角",
-      "下載 ZIP，解壓縮到 `scenes/<場景>/<拍攝資料夾>/`，資料夾名稱沿用 ZIP 檔名並去掉 .zip",
+      "本機：`python3 -m scene_graph.m1_ai2thor.capture_local --scenes FloorPlan1`，可一次拍多個場景，直接寫入 `scenes/<場景>/<拍攝資料夾>/`",
+      "Colab：執行 `AI2_THOR_Scene_Capture.ipynb`，下載 ZIP，解壓縮到 `scenes/<場景>/<拍攝資料夾>/`，資料夾名稱沿用 ZIP 檔名並去掉 .zip",
+      "兩種方式的拍攝方法與檔案相同，每個場景 3 或 4 個視角",
     ],
     output: [
-      "`views.json`：相機、尺寸與檔案清單（格式 capture-v2）",
-      "`objects.json`：模擬器物件與父物件",
+      "`views.json`：相機、尺寸與檔案清單（格式 capture-v3）",
+      "每個視角保存原生 Metadata、遮罩對照表與分割圖，另存俯視圖和可達位置",
       "`view_01～04.png`、`depth_01～04.npy`、`instance_masks_01～04.npz`、`metadata_01～04.json` 等",
     ],
     notes: [
@@ -274,10 +275,28 @@ const NODES = {
       "步驟：`scene_graph/m1_ai2thor/README.md`",
     ],
   },
+  s00: {
+    num: "S00", name: "原始觀測整理", sub: "s00_raw_objects", x: 195, y: 95, w: 150, h: 72,
+    lead: "依物件 ID 串起不同視角的觀測，保存原始像素統計，供 s01 套用規則。",
+    input: ["M1 原始拍攝資料，支援 capture-v3 和舊版 capture-v2"],
+    method: [
+      "從每張照片的 Metadata 保留物件最近一次紀錄，原生可見性存入 `ai2thor_visible`",
+      "`visible_views` 記錄遮罩至少占一個像素的視角",
+      "同類多個物件依 ID 編號，繪製分割標註圖與相機位置圖"
+    ],
+    output: [
+      "在 `00_raw_objects/` 查看 `observations.json`",
+      "物件表含 `objects.json`、`objects.csv` 與 `visible_objects.json`",
+      "實例編號表 `instance_labels.json` 與相機位置圖 `viewpoints.png`",
+      "`instance_segmentation_labeled_vNN.png`"
+    ],
+    notes: ["單獨執行 `python3 -m scene_graph.m2_process.s00_raw_objects --scenes FloorPlan1`",
+            "此階段不排除背景與小物件。原始檔案保持不變。"],
+  },
   s01: {
     num: "S01", name: "特殊物件處理", sub: "s01_special_objects", x: 195, y: 245, w: 150, h: 72,
     lead: "合併、排除特殊物件，並提供後面階段讀取場景的唯一入口。",
-    input: ["m1 的場景資料夾（只讀）", "物件規則 `configs/processing/default.yaml` 或 `legacy.yaml`"],
+    input: ["s00 的物件表與原始檔案位置", "物件規則 `configs/processing/default.yaml` 或 `legacy.yaml`"],
     method: [
       "**① 合併部件**：SinkBasin 併入 Sink、BathtubBasin 併入 Bathtub；遮罩取聯集，父物件改指向主物件",
       "**② 排除背景**：Floor、Window",
@@ -292,7 +311,7 @@ const NODES = {
     notes: [
       "FloorPlan1：排除 Floor、Window、Spatula；SinkBasin 併入 Sink。",
       "單獨執行：`python3 -m scene_graph.m2_process.s01_special_objects --scenes FloorPlan1`",
-      "用路徑：`--raw-scene <m1 的場景資料夾> --output-dir <新資料夾>`",
+      "用路徑：`--raw-scene <00_raw_objects> --output-dir <新資料夾>`",
     ],
   },
   s02: {
@@ -457,13 +476,13 @@ const NODES = {
 
 const EDGES = [
   {
-    id: "m1-s01", from: "m1", to: "s01", label: null,
-    d: "M160 281 L193 281", lx: 0, ly: 0,
+    id: "m1-s00", from: "m1", to: "s00", label: null,
+    d: "M160 131 L193 131", lx: 0, ly: 0,
     pass: ["整個場景資料夾（只讀）"],
     fields: ["`views.json`：格式版本、相機、尺寸", "照片、深度圖、遮罩、物件資料"],
     example: `// views.json（節錄）
 {
-  "schema_version": "capture-v2",
+  "schema_version": "capture-v3",
   "capture_complete": true,
   "scene": "FloorPlan1",
   "num_views": 4,
@@ -472,8 +491,16 @@ const EDGES = [
 }`,
   },
   {
+    id: "s00-s01", from: "s00", to: "s01", label: "觀測資料",
+    d: "M229 167 L229 243", lx: 229, ly: 205,
+    pass: ["物件清單與原始資料夾位置，原始照片、遮罩及深度保留在 M1"],
+    fields: ["`objects.json` 的物件與父物件", "`observations.json` 的來源路徑與各視角統計"],
+    example: `// objects.json 物件節錄
+{"objectType": "Mug", "visible": true, "visible_views": ["view_1", "view_3"]}`,
+  },
+  {
     id: "s01-s02", from: "s01", to: "s02", label: "可見物件",
-    d: "M300 245 C300 190 340 146 393 146", lx: 318, ly: 190,
+    d: "M300 245 C300 202 370 194 393 146", lx: 337, ly: 201,
     pass: ["`capture.json`：每個視角的 `visible`"],
     fields: ["`visible`：像素足夠的物件", "`too_small`：看得到但像素太少的物件與像素數"],
     example: `// 01_special_objects/capture.json（節錄）
@@ -733,7 +760,7 @@ yaw is the horizontal heading in degrees: 0 faces +Z and 90 faces +X.
 ];
 
 const OVERVIEW = {
-  lead: "4 個模組：m1 在 Colab 拍攝場景；m2 整理資料，結果存在 `outputs/processed/` 供多個實驗共用；m3 用一個或多個模型設定產生場景圖；m4 評分並比較。m3、m4 的結果在 `outputs/experiments/`。",
+  lead: "4 個模組：m1 在本機或 Colab 拍攝場景；m2 從 s00 整合觀測，再套用規則、排序與建立真值，結果存在 `outputs/processed/` 供多個實驗共用；m3 用一個或多個模型設定產生場景圖；m4 評分並比較。m3、m4 的結果在 `outputs/experiments/`。",
   rules: [
     "每個階段都能單獨執行：建立新資料夾、在既有資料夾內補上缺少的部分，或用路徑指定輸入與輸出。",
     "階段之間只透過檔案交接，不互相 import；m1 完全獨立，m3 不讀真值。",

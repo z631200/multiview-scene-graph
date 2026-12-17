@@ -19,18 +19,18 @@
 
 ```text
 scene_graph/
-├── m1_ai2thor/                Colab 拍攝 notebook 與下載的場景資料（scenes/），和其他程式互不引用
-├── m2_process/                整理場景資料：s01 特殊物件、s02 視角順序、s03 真值
+├── m1_ai2thor/                本機拍攝程式、Colab 拍攝 notebook 與場景資料（scenes/），和其他程式互不引用
+├── m2_process/                s00 原始觀測、s01 特殊物件、s02 視角順序、s03 真值
 ├── m3_generate/               用模型產生場景圖：s04 單張描述、s05 多視角融合
 ├── m4_evaluate/               s06 評分、s08 報告與模型比較（s07 問答尚未實作）
 ├── core/、models/             共用功能、模型介面與 Ollama 實作
 └── run/                       一次執行多個模組
-object_grounding/              獨立的物件定位測試，不屬於 s01～s08
+object_grounding/              獨立的物件定位測試，不屬於 s00～s08
 configs/                       物件規則、模型設定、實驗設定、物件類型列表、評分規則
 outputs/processed/             m2 整理好的資料，多個實驗共用
 outputs/experiments/           m3、m4 的實驗
 outputs/grounding/             物件定位測試的圖片
-samples/                       FloorPlan1 的範例場景資料，格式與 m1 的 scenes/ 相同
+samples/                       FloorPlan1 的範例場景資料，舊版 capture-v2，仍可直接處理
 docs/、tests/                  文件與測試
 ```
 
@@ -40,14 +40,17 @@ docs/、tests/                  文件與測試
 
 ```sh
 python3 -m pip install -r requirements.txt -r requirements-ground-truth.txt
-# 1. 在 Colab 拍攝並解壓縮到 scene_graph/m1_ai2thor/scenes/（見 scene_graph/m1_ai2thor/README.md）
-# 2. 整理場景資料，建立 outputs/processed/<時間>-FloorPlan1-default/
+# 1. 拍攝場景，寫入 scene_graph/m1_ai2thor/scenes/（另需 requirements-capture.txt；或改用 Colab，見 scene_graph/m1_ai2thor/README.md）
+python3 -m scene_graph.m1_ai2thor.capture_local --scenes FloorPlan1
+# 2. 執行 s00～s03，建立 outputs/processed/<時間>-FloorPlan1-default/
 python3 -m scene_graph.m2_process --scenes FloorPlan1
 # 3. 用多個模型設定產生場景圖並評分（需要 Ollama 與 configs/models/ 中的模型）
 python3 -m scene_graph.run --stages s04_to_08 --data <處理資料夾> --models gemma4_e4b_greedy qwen3_5_9b_greedy --name compare
 # 中斷後接續；已有的輸出會略過
 python3 -m scene_graph.run --resume <實驗>
 ```
+
+M1 僅保存原始拍攝資料（`capture-v3`）。M2 的 s00 從各視角 Metadata 和遮罩建立物件表、可見像素統計、編號分割圖與相機位置圖。s01 才套用合併、背景和最小面積規則。舊版資料無須重拍。
 
 每個階段都能單獨執行：
 
@@ -70,7 +73,7 @@ python3 -m scene_graph.m2_process.s02_view_order --objects <01_special_objects> 
 outputs/
 ├── processed/<時間>-<範圍>-<規則>/
 │   ├── manifest.json                 來源場景與物件規則
-│   └── <場景>/01_special_objects/、02_view_order/、03_ground_truth/
+│   └── <場景>/00_raw_objects/、01_special_objects/、02_view_order/、03_ground_truth/
 └── experiments/<時間>-<階段>[-<名稱>]/
     ├── manifest.json                 設定、所有模型設定、使用的處理資料夾、執行紀錄
     ├── run_summary.md                完成情況、模型比較表、用量

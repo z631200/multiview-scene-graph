@@ -10,8 +10,8 @@
 
 | 模組 | 整個模組 | 單獨一個階段 |
 |---|---|---|
-| m1 拍攝 | 在 Colab 執行 notebook | — |
-| m2 資料處理 | `scene_graph.m2_process` | `.s01_special_objects`、`.s02_view_order`、`.s03_ground_truth` |
+| m1 拍攝 | `scene_graph.m1_ai2thor.capture_local`，或在 Colab 執行 notebook | — |
+| m2 資料處理 | `scene_graph.m2_process` | `.s00_raw_objects`、`.s01_special_objects`、`.s02_view_order`、`.s03_ground_truth` |
 | m3 模型生成 | `scene_graph.m3_generate` | `.s04_describe`、`.s05_merge` |
 | m4 評分 | `scene_graph.m4_evaluate` | `.s06_score`、`.s08_report` |
 | 多個模組 | `scene_graph.run` | — |
@@ -44,16 +44,21 @@
 
 ## m1 拍攝 `m1_ai2thor`
 
-在 Colab 執行 notebook，下載 ZIP，解壓縮到 `scene_graph/m1_ai2thor/scenes/<場景>/<拍攝資料夾>/`。
-拍攝資料夾使用 ZIP 去掉副檔名後的名稱，例如 `261217_1430-FloorPlan1-4views-1600`（台灣時間）。
-步驟見 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md)。放入後不再修改。
+```sh
+# 本機拍攝（需要 NVIDIA GPU 與 requirements-capture.txt），直接寫入 scene_graph/m1_ai2thor/scenes/
+python3 -m scene_graph.m1_ai2thor.capture_local --scenes FloorPlan1 FloorPlan201
+```
+
+本機無法執行模擬器時，改在 Colab 執行 notebook，下載 ZIP，解壓縮到 `scene_graph/m1_ai2thor/scenes/<場景>/<拍攝資料夾>/`。
+兩種方式的拍攝方法與檔案相同，拍攝資料夾名稱都是 `YYMMDD_HHmm-場景-視角數views-解析度`（台灣時間），
+例如 `261217_1430-FloorPlan1-4views-1600`。參數與步驟見 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md)。放入後不再修改。
 
 ---
 
 ## m2 資料處理 `m2_process`
 
 ```sh
-# 建立新的處理資料夾，執行 s01～s03
+# 建立新的處理資料夾，執行 s00～s03
 python3 -m scene_graph.m2_process --scenes FloorPlan1
 # 補上既有處理資料夾缺少的部分
 python3 -m scene_graph.m2_process --data <處理資料夾>
@@ -68,13 +73,37 @@ python3 -m scene_graph.m2_process --data <處理資料夾>
 | `--data` | | 在既有處理資料夾內執行；`--scenes` 此時用來只選部分場景 |
 
 輸出到 `outputs/processed/<時間>-<範圍>-<規則>/`。規則在建立後固定，要用其他規則就建立新資料夾。
-單獨呼叫 s02 或 s03 並使用 `--scenes` 時，會一併執行它們需要的前面階段。
+單獨呼叫 s01、s02 或 s03 並使用 `--scenes` 時，會一併執行它們需要的前面階段。
+
+### s00 原始觀測整理 `s00_raw_objects`
+
+```sh
+python3 -m scene_graph.m2_process.s00_raw_objects --scenes FloorPlan1
+python3 -m scene_graph.run --stages s00_to_03 --scenes FloorPlan1
+# 用指定路徑保存一份與實驗規則無關的觀測資料
+python3 -m scene_graph.m2_process.s00_raw_objects --raw-scene <拍攝資料夾> --output-dir <觀測資料夾>
+```
+
+s00 讀取新版 `capture-v3` 的逐視角 Metadata，依 `objectId` 保留每個物件最後一次拍攝的紀錄。舊版
+`capture-v2` 從既有 `objects.json` 取得物件，重新依遮罩統計。原始檔只讀，繪圖套件列在 `requirements-ground-truth.txt`。
+
+| `00_raw_objects/` 輸出 | 內容 |
+|---|---|
+| `objects.json`、`objects.csv` | 完整物件表與座標表。JSON 用 `ai2thor_visible` 保留模擬器原值，`visible_views` 記錄至少有一個遮罩像素的視角 |
+| `visible_objects.json` | 至少出現在一個視角的物件 |
+| `observations.json` | 原始資料夾、各視角物件像素數及無效深度像素數 |
+| `instance_labels.json`、`instance_segmentation_labeled_vNN.png` | 同類多個實例共用跨視角編號，畫在分割圖上 |
+| `viewpoints.png` | 可達位置、相機位置及朝向 |
+| `manifest.json` | 來源檔案與雜湊、輸出清單 |
+
+舊資料若缺少原始分割圖或可達位置，會略過對應的檢視圖。s00 不套用物件規則。
+使用下方路徑指令可對同一份觀測資料套用不同規則，每次指定新的輸出資料夾。s01 會核對 s00 記錄的原始檔雜湊，只有部件合併後的遮罩需要重新計算面積。
 
 ### s01 特殊物件處理 `s01_special_objects`
 
 ```sh
 python3 -m scene_graph.m2_process.s01_special_objects --scenes FloorPlan1
-python3 -m scene_graph.m2_process.s01_special_objects --raw-scene scene_graph/m1_ai2thor/scenes/FloorPlan1/20261105T120357_736949Z --output-dir <新資料夾>
+python3 -m scene_graph.m2_process.s01_special_objects --raw-scene <觀測資料夾> --rules default --output-dir <新資料夾>
 ```
 
 依序套用規則，每條都能在 YAML 中關閉：
@@ -137,7 +166,7 @@ python3 -m scene_graph.m2_process.s02_view_order --objects <01_special_objects> 
 ```
 
 - **方法**：order1 是單獨看得到最多物件的視角，之後每次加入新增物件最多的視角。之後的「N=3」就是 order1～order3。
-- **視角名稱**：`view_01`… 是 Colab 的拍攝編號（`corner_1`… 是 s01 給同一張照片的名稱），`order1`… 是排序後的名稱，
+- **視角名稱**：`view_01`… 是拍攝編號（`corner_1`… 是 M2 給同一張照片的名稱），`order1`… 是排序後的名稱，
   兩者的數字不對應，例如 FloorPlan1 的 order1 是 `view_03.png`。對照記錄在 `view_order.json` 與 `capture.json`。
 - **舊名稱**：2026-12-11 改名以前整理的資料與實驗，排序後的視角叫 v1、v2…，順序相同（v1 就是 order1）。
   舊資料仍可讀取、接續與評分，命令要用舊名稱，例如 `--views v1`；沒有指定 `--ref` 時自動用第一個視角。

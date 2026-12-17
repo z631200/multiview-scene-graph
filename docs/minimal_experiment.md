@@ -31,8 +31,16 @@ ollama pull qwen3.5:9b
 
 ## 1. 取得場景資料（m1）
 
-依 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md) 在 Colab 拍攝並下載，
-解壓縮到 `scene_graph/m1_ai2thor/scenes/FloorPlan1/<拍攝資料夾>/`，例如 `FloorPlan1/261217_1430-FloorPlan1-4views-1600/`。
+在本機拍攝，結果直接寫入 `scene_graph/m1_ai2thor/scenes/FloorPlan1/<拍攝資料夾>/`，
+例如 `FloorPlan1/261217_1430-FloorPlan1-4views-1600/`：
+
+```sh
+python3 -m pip install -r requirements-capture.txt
+python3 -m scene_graph.m1_ai2thor.capture_local --scenes FloorPlan1
+```
+
+本機無法執行模擬器時，依 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md) 在 Colab 拍攝，
+下載後解壓縮到同樣的位置。
 
 不重新拍攝時，可以複製專案中已有的 FloorPlan1 資料：
 
@@ -49,6 +57,9 @@ python3 -m scene_graph.m2_process --scenes FloorPlan1
 
 建立 `outputs/processed/<時間>-FloorPlan1-default/`，最後會顯示資料夾名稱，下一步會用到。
 這個步驟不呼叫模型，只需執行一次，之後的實驗都使用同一份。
+
+新拍攝的 `capture-v3` 與範例的 `capture-v2` 都走 s00～s03。先查看 `FloorPlan1/00_raw_objects/` 的
+`observations.json` 與標註圖，再查看 `01_special_objects/changes.json`，可分辨原始觀測與規則篩選結果。
 
 FloorPlan1 的結果：
 
