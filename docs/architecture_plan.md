@@ -52,7 +52,7 @@ scene_graph/
 ├── m1_ai2thor/                     沒有 Python 程式
 │   ├── AI2_THOR_Scene_Capture.ipynb    在 Colab 執行，下載 ZIP
 │   ├── README.md                       拍攝、下載與解壓縮步驟
-│   └── scenes/<場景>/<拍攝時間>/        Colab 下載的原始資料，只讀，不提交到 Git
+│   └── scenes/<場景>/<拍攝資料夾>/      Colab 下載的原始資料，只讀，不提交到 Git
 ├── m2_process/
 │   ├── steps.py                    本模組的階段與執行方式（m3、m4 相同）
 │   ├── s01_special_objects/

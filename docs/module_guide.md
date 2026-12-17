@@ -44,7 +44,8 @@
 
 ## m1 拍攝 `m1_ai2thor`
 
-在 Colab 執行 notebook，下載 ZIP，解壓縮到 `scene_graph/m1_ai2thor/scenes/<場景>/<拍攝時間>/`。
+在 Colab 執行 notebook，下載 ZIP，解壓縮到 `scene_graph/m1_ai2thor/scenes/<場景>/<拍攝資料夾>/`。
+拍攝資料夾使用 ZIP 去掉副檔名後的名稱，例如 `261217_1430-FloorPlan1-4views-1600`（台灣時間）。
 步驟見 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md)。放入後不再修改。
 
 ---
@@ -60,7 +61,7 @@ python3 -m scene_graph.m2_process --data <處理資料夾>
 
 | 參數 | 預設 | 說明 |
 |---|---|---|
-| `--scenes` | | m1 的場景名稱，可給多個。同一場景有多次拍攝時寫 `<場景>/<拍攝時間>` |
+| `--scenes` | | m1 的場景名稱，可給多個。同一場景有多次拍攝時寫 `<場景>/<拍攝資料夾>` |
 | `--rules` | `default` | 物件規則：`configs/processing/` 內的名稱或 YAML 路徑 |
 | `--scope` | 場景名稱 | 資料夾名稱中的範圍 |
 | `--time` | 現在時間 | 資料夾時間，例如 `261211_1000` |
@@ -123,7 +124,7 @@ python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups 
 
 - `m1_ai2thor/scenes/` 不進版本控制，每台電腦的拍攝批次可能不同。清單中的 `capture` 只記錄產生清單時用的批次。
 - `draw` 用的是這台電腦上該場景最新的拍攝批次，不一定是 `capture` 記錄的那一次；要指定時寫
-  `--scenes FloorPlan1/<拍攝時間>`。同一場景每次拍攝的部件代號相同（FloorPlan1 兩次拍攝的 29 個部件完全一致），
+  `--scenes FloorPlan1/<拍攝資料夾>`。同一場景每次拍攝的部件代號相同（FloorPlan1 兩次拍攝的 29 個部件完全一致），
   所以清單可以沿用。
 - 場景不在這台電腦上時，`draw` 會停止並顯示錯誤；先下載該場景（見 `scene_graph/m1_ai2thor/README.md`）。
 - 圖上的字使用 Pillow 內建字型，各作業系統顯示相同。

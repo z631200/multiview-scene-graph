@@ -32,7 +32,7 @@ ollama pull qwen3.5:9b
 ## 1. 取得場景資料（m1）
 
 依 [m1_ai2thor/README.md](../scene_graph/m1_ai2thor/README.md) 在 Colab 拍攝並下載，
-解壓縮到 `scene_graph/m1_ai2thor/scenes/FloorPlan1/<拍攝時間>/`。
+解壓縮到 `scene_graph/m1_ai2thor/scenes/FloorPlan1/<拍攝資料夾>/`，例如 `FloorPlan1/261217_1430-FloorPlan1-4views-1600/`。
 
 不重新拍攝時，可以複製專案中已有的 FloorPlan1 資料：
 
