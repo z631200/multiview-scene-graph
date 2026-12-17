@@ -106,6 +106,34 @@ class FolderNameTests(unittest.TestCase):
         self.assertFalse(cl.is_software_renderer({"renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2"}))
 
 
+class PhysicsPauseTests(unittest.TestCase):
+    """Both the notebook and the local tool stop physics right after Unity starts (FloorPlan8's floor falls)."""
+
+    def test_notebook_pauses_physics_in_the_workspace_cell(self):
+        cells = json.loads((cl.HERE / "AI2_THOR_Scene_Capture.ipynb").read_text())["cells"]
+        workspace = next("".join(c["source"]) for c in cells if "controller = Controller(" in "".join(c["source"]))
+        self.assertIn("PausePhysicsAutoSim", workspace)
+        self.assertLess(workspace.index("controller = Controller("), workspace.index("PausePhysicsAutoSim"))
+
+    def test_local_tool_pauses_physics_before_capturing(self):
+        actions = []
+
+        class Started:
+            def __init__(self, **options):
+                self.last_event = FakeEvent(dict(objects=[]), seen=["Floor|1"])
+
+            def step(self, action, **kwargs):
+                actions.append(action)
+                return FakeEvent(dict(objects=[]))
+
+        fake = {"ai2thor.controller": SimpleNamespace(Controller=Started),
+                "ai2thor.server": SimpleNamespace(DepthFormat=SimpleNamespace(Meters="Meters"))}
+        args = cl.build_parser().parse_args(["--scenes", "FloorPlan8", "--display", ":1"])
+        with patch.dict(sys.modules, fake):
+            cl.start_controller(args, "FloorPlan8")
+        self.assertEqual(actions, ["PausePhysicsAutoSim"])
+
+
 class CaptureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

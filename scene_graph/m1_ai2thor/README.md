@@ -51,6 +51,8 @@ python3 -m scene_graph.m1_ai2thor.capture_local --scenes FloorPlan1 --num-views 
 - **預設是 X11 視窗模式。** 模擬器會在桌面開一個視窗，用 GPU 的 OpenGL 繪圖。圖片尺寸不受螢幕解析度限制。
 - **`--headless`** 和 Colab 一樣使用 CloudRendering。需要 NVIDIA 的 Vulkan 驅動（`vulkaninfo --summary` 應列出 GPU）。
 - **CPU 軟體繪圖會被拒絕。** 和 notebook 一樣，模擬器若用 llvmpipe 等 CPU 繪圖，程式會停止。
+- **物理模擬會暫停。** 模擬器啟動後，notebook 與本機程式都會執行 `PausePhysicsAutoSim`，物件在拍攝期間不會移動。
+  FloorPlan8 的地板物件在約 0.5 秒後就開始下墜，帶著上面的物品一起掉落，之後的傳送都會失敗（2026-12-17 確認）。
 
 兩種模式使用不同的模擬器執行檔。2026-12-17 以 FloorPlan1 和 Colab 樣本（`samples/FloorPlan1/`）比對：
 
