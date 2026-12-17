@@ -1,4 +1,4 @@
-"""Module 2: prepare raw scenes of m1_ai2thor. Runs s01 (special objects), s02 (view order) and s03 (ground truth).
+"""Module 2: prepare raw scenes of m1_ai2thor. Runs s00 (raw observations), s01 (special objects), s02 (view order) and s03 (ground truth).
 
     python3 -m scene_graph.m2_process --scenes FloorPlan1 [--rules default]
     python3 -m scene_graph.m2_process --data <processed folder> [--scenes FloorPlan1]
@@ -19,7 +19,7 @@ def build_parser():
 
 
 def main(argv=None, **places):
-    return stage_cli.processing_command(build_parser(), argv, ["s01", "s02", "s03"], STEPS, **places)
+    return stage_cli.processing_command(build_parser(), argv, ["s00", "s01", "s02", "s03"], STEPS, **places)
 
 
 if __name__ == "__main__":

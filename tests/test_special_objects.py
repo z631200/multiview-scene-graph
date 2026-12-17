@@ -187,20 +187,37 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(code, 0)
         folder = self.places["processed"] / "261211_1000-Tiny-default"
         self.assertEqual(sorted(p.name for p in (folder / "Tiny").iterdir()),
-                         ["01_special_objects", "02_view_order", "03_ground_truth"])
+                         ["00_raw_objects", "01_special_objects", "02_view_order", "03_ground_truth"])
         manifest = processed.load_processed(folder.name, self.places["processed"])
         self.assertEqual((manifest["scenes"][0]["scene"], manifest["rules"]["name"], manifest["status"]),
                          ("Tiny", "default", "complete"))
         code, out, _ = quiet(process, ["--data", str(folder)], **self.places)
-        self.assertEqual((code, out.count("skipped")), (0, 3))
+        self.assertEqual((code, out.count("skipped")), (0, 4))
         # the legacy rules leave a review task (the plate in the sink): exit code 2
         self.assertEqual(quiet(process, ["--scenes", "Tiny", "--rules", "legacy"], **self.places)[0], 2)
+
+    def test_s00_reusable_unless_capture_changed(self):
+        from scene_graph.m2_process.s00_raw_objects.__main__ import main as s00
+
+        raw = self.scenes / "Tiny/shot_a"
+        observations = self.root / "observations"
+        self.assertEqual(quiet(s00, ["--raw-scene", str(raw), "--output-dir", str(observations)])[0], 0)
+        for rule in ("legacy", "default"):
+            args = ["--raw-scene", str(observations), "--rules", rule, "--output-dir", str(self.root / rule)]
+            code, log, _ = quiet(s01, args)
+            self.assertEqual(code, 0, log)
+            self.assertIn("s01 ", log)
+        (raw / "view_01.png").write_bytes(b"changed")
+        code, _, log = quiet(s01, ["--raw-scene", str(observations), "--output-dir", str(self.root / "bad")])
+        self.assertEqual(code, 1)
+        self.assertIn("Capture changed after s00", log)
+        self.assertFalse((self.root / "bad").exists())
 
     def test_each_stage_alone(self):
         root = self.places["processed"]
         for command, name, made in ((s01, "261211_1001", 1), (s02, "261211_1002", 2), (s03, "261211_1003", 3)):
             self.assertEqual(quiet(command, ["--scenes", "Tiny", "--time", name], **self.places)[0], 0)
-            self.assertEqual(len(list((root / f"{name}-Tiny-default/Tiny").iterdir())), made)
+            self.assertEqual(len(list((root / f"{name}-Tiny-default/Tiny").iterdir())), made + 1)
         first = "261211_1001-Tiny-default"
         self.assertEqual(quiet(s03, ["--data", first], **self.places)[0], 1)  # s02 is missing
         self.assertEqual(quiet(s02, ["--data", first], **self.places)[0], 0)

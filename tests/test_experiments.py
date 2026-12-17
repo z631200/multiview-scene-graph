@@ -30,7 +30,7 @@ from scene_graph.run.__main__ import main as run
 
 class StageNameTests(unittest.TestCase):
     def test_stage_kinds(self):
-        cases = {"full": ["s01", "s02", "s03", "s04", "s05", "s06", "s08"], "s05": ["s05"],
+        cases = {"full": ["s00", "s01", "s02", "s03", "s04", "s05", "s06", "s08"], "s05": ["s05"],
                  "s04_to_08": ["s04", "s05", "s06", "s08"], "s04_06": ["s04", "s06"], "s04_05": ["s04", "s05"]}
         for kind, stages in cases.items():
             with self.subTest(kind=kind):

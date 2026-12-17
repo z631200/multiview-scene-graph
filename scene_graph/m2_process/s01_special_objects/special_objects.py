@@ -13,11 +13,11 @@ instead of counting an error. Photos and depth maps are not copied: capture.json
 
 from pathlib import Path
 
-from scene_graph.core.manifest import build_manifest, write_manifest
+from scene_graph.core.manifest import build_manifest, read_manifest, write_manifest
 from scene_graph.core.schemas import validate
 from scene_graph.core.scene_files import CAPTURE_FILE, CHANGES_FILE, OBJECTS_FILE
-from scene_graph.core.storage import new_output_dir, sha256_file, shown_path, write_json
-from scene_graph.m2_process.s01_special_objects.raw_scene import RAW_SCHEMA, load_raw_masks, load_raw_scene
+from scene_graph.core.storage import ROOT, read_json, new_output_dir, sha256_file, shown_path, write_json
+from scene_graph.core.raw_scene import load_raw_masks, load_raw_scene
 
 
 def part_owners(objects, merge_parts):
@@ -64,12 +64,33 @@ def write_special_objects(raw_dir, output_dir, rules, rules_path=None):
     """rules: a mapping as in configs/processing/*.yaml (core.processed.load_rules)."""
     import numpy as np
 
-    raw = load_raw_scene(raw_dir)
+    raw_dir = Path(raw_dir)
+    objects_file = raw_dir / "objects.json"
+    observed = {}
+    if (raw_dir / "observations.json").is_file():
+        observations = read_json(raw_dir / "observations.json")
+        source = ROOT / observations["source"]
+        manifest = read_manifest(raw_dir)
+        if observations.get("schema") != "observations/v1" or manifest["stage"] != "s00_raw_objects":
+            raise ValueError(f"Expected s00 observations: {raw_dir}")
+        if (ROOT / manifest["inputs"]["views.json"]["path"]).parent != source:
+            raise ValueError("s00 capture source does not match its manifest")
+        for item in manifest["inputs"].values():
+            if sha256_file(ROOT / item["path"]) != item["sha256"]:
+                raise ValueError(f"Capture changed after s00: {item['path']}")
+        raw = load_raw_scene(source, objects_file=objects_file)
+        observed = {v["view_id"]: v["visible_object_pixel_counts"] for v in observations["views"]}
+    elif (raw_dir / "views.json").is_file() and read_json(raw_dir / "views.json")["schema_version"] == "capture-v3":
+        raise ValueError("Run s00_raw_objects first and supply its 00_raw_objects folder")
+    else:
+        raw = load_raw_scene(raw_dir)  # direct path to a legacy capture-v2
     owners = part_owners(raw.objects, rules["merge_parts"])
     objects = merge_objects(raw.objects, owners)
     background = {i for i, o in objects.items() if o["objectType"] in rules["exclude_background"]}
     minimum = rules["min_visible_fraction"] * raw.width * raw.height
-    inputs = {"views.json": raw.folder / "views.json", "objects.json": raw.folder / "objects.json"}
+    inputs = {"views.json": raw.folder / "views.json", "objects.json": objects_file}
+    if observed:
+        inputs["observations.json"] = raw_dir / "observations.json"
     if rules_path:
         inputs["rules"] = rules_path
     views, seen_in, parts_seen, visible_somewhere = [], {}, {}, set()
@@ -83,7 +104,11 @@ def write_special_objects(raw_dir, output_dir, rules, rules_path=None):
             unknown = set(masks) - set(objects)
             if unknown:
                 raise ValueError(f"{view['name']}: masks for unknown objects {sorted(unknown)[:5]}")
-            pixels = {i: int(mask.sum()) for i, mask in masks.items()}
+            # Only merged masks need a new area; overlapping parts cannot be counted twice.
+            counts = observed.get(view["raw_view"], {})
+            merged_ids = {owners[i] for i in raw_masks if i in owners}
+            pixels = {i: counts[i] if i in counts and i not in merged_ids else int(mask.sum())
+                      for i, mask in masks.items()}
             visible, faint = split_visible(pixels, background, minimum)
             visible_somewhere.update(visible)
             for object_id in pixels:
@@ -102,7 +127,7 @@ def write_special_objects(raw_dir, output_dir, rules, rules_path=None):
                          reason="background" if i in background else "too_small")
                     for i in sorted(seen_in) if i in background or i not in visible_somewhere]
         capture = validate("capture", dict(
-            schema="capture/v2", scene=raw.scene, source=dict(format=RAW_SCHEMA, path=shown_path(raw.folder)),
+            schema="capture/v2", scene=raw.scene, source=dict(format=raw.schema, path=shown_path(raw.folder)),
             ai2thor_version=raw.ai2thor_version, image_width=raw.width, image_height=raw.height,
             map_center=raw.map_center, objects=OBJECTS_FILE, views=views))
         changes = validate("object_changes", dict(

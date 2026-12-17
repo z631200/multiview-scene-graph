@@ -118,7 +118,7 @@ def processing_command(parser, argv, stages, steps, *, only=None, required=None,
         parser.error("give --scenes <scene> (new folder) or --data <processed folder>")
     _refuse(parser, args, ("scope", "time"), "cannot be combined with the path arguments")
     _require_paths(parser, args, required, "give --scenes <scene>, --data <processed folder>")
-    return run_paths((only or stages)[0], lambda: work(args))
+    return run_paths(stages[-1], lambda: work(args))
 
 
 # m3_generate and m4_evaluate: experiments

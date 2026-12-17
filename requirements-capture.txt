@@ -1,0 +1,5 @@
+# Local capture (scene_graph/m1_ai2thor/capture_local.py); the other modules do not need these.
+# Needs an NVIDIA GPU; AI2-THOR downloads its simulator build to ~/.ai2thor/ on first use.
+ai2thor>=5,<6
+numpy>=1.24,<3
+Pillow>=10.1

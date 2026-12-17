@@ -1,4 +1,4 @@
-"""Run stages in order: inside a processed folder (s01 to s03) or inside an experiment (s04 to s08).
+"""Run stages in order: inside a processed folder (s00 to s03) or inside an experiment (s04 to s08).
 
 Every stage package defines a Step in its stage.py. The commands (a stage, a module or scene_graph.run) pass
 the steps they know, so this file imports no stage.
@@ -56,7 +56,7 @@ def _finish(manifest, run, status, save, root):
 
 
 def run_processing(manifest, steps, stages, *, scenes=None, root=PROCESSED, out=print):
-    """Run s01, s02 or s03 for the scenes of a processed folder; return complete, needs_review or failed."""
+    """Run s00 through s03 for the scenes of a processed folder; return complete, needs_review or failed."""
     ctx = ProcessingContext(manifest, root)
     run = dict(started_at=taiwan_now().isoformat(), stages=list(stages), results={}, error=None)
     status = "failed"

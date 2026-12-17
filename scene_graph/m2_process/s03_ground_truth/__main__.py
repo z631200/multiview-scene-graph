@@ -5,7 +5,7 @@
     python3 -m scene_graph.m2_process.s03_ground_truth --objects <01_special_objects> --view-order <02_view_order>
         --output-dir <new folder>
 
-The first form makes a new processed folder with s01 and s02, which this stage reads, and s03.
+The first form makes a new processed folder with s00 through s03.
 on / inside follow parent_relations of the rules that s01 used.
 Exit code 2: results were written but manual review tasks remain.
 """
@@ -33,7 +33,7 @@ def work(args):
 def main(argv=None, **places):
     from scene_graph.m2_process.steps import STEPS  # a new folder also needs the earlier stages
 
-    return stage_cli.processing_command(build_parser(), argv, ["s01", "s02", "s03"], STEPS, only=["s03"],
+    return stage_cli.processing_command(build_parser(), argv, ["s00", "s01", "s02", "s03"], STEPS, only=["s03"],
                                         required=["objects", "view_order"], work=work, **places)
 
 

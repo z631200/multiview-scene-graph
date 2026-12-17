@@ -5,6 +5,7 @@ Layout (folder times are Taiwan time, YYMMDD_HHmm):
     scene_graph/m1_ai2thor/scenes/<scene>/<capture time>/   raw scenes downloaded from Colab; only read
     outputs/processed/<time>-<scope>-<rules>/               scenes prepared by m2_process
         manifest.json                                       source scenes and processing rules
+        <scene>/00_raw_objects/                              observations and annotated views
         <scene>/01_special_objects/                         capture.json, objects.json, changes.json, masks/
         <scene>/02_view_order/
         <scene>/03_ground_truth/visible/<v>.json, full/<v>.json
@@ -36,6 +37,7 @@ EXPERIMENTS = OUTPUTS / "experiments"
 TAIWAN = timezone(timedelta(hours=8), "Asia/Taipei")
 
 STAGE_FOLDERS = {
+    "s00_raw_objects": "00_raw_objects",
     "s01_special_objects": "01_special_objects",
     "s02_view_order": "02_view_order",
     "s03_ground_truth": "03_ground_truth",
@@ -131,7 +133,7 @@ def stage_folder(stage):
 
 
 def processed_stage_dir(name, scene, stage, root=PROCESSED):
-    """A scene's folder for s01, s02 or s03, e.g. stage s02 -> <scene>/02_view_order."""
+    """A scene's folder for s00 through s03, e.g. stage s02 -> <scene>/02_view_order."""
     return processed_dir(name, root) / safe_name(scene) / stage_folder(stage)
 
 

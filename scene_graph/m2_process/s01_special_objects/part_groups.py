@@ -22,8 +22,8 @@ import argparse
 from pathlib import Path
 
 from scene_graph.core.processed import find_raw_scene
-from scene_graph.core.storage import OUTPUTS, SCENES, new_output_dir, read_json, shown_path, stamp, unique_name
-from scene_graph.m2_process.s01_special_objects.raw_scene import load_raw_masks, load_raw_scene
+from scene_graph.core.storage import OUTPUTS, SCENES, new_output_dir, shown_path, stamp, unique_name
+from scene_graph.core.raw_scene import load_raw_masks, load_raw_scene
 
 PARTS = ("Shelf", "Drawer", "Cabinet")
 STOVE = ("StoveBurner", "StoveKnob")
@@ -124,7 +124,7 @@ def write_candidates(scenes, output, gap=GAP, root=SCENES):
     data = dict(version=1, gap=gap, inside_slack=INSIDE, scenes={})
     for name in scenes:
         scene, folder = resolve_scene(name, root)
-        groups, separate = scene_groups(read_json(folder / "objects.json"), gap)
+        groups, separate = scene_groups(load_raw_scene(folder).objects.values(), gap)
         data["scenes"][scene] = dict(capture=folder.name, groups=groups, separate=separate)
     header = ("# Part groups by scene (scene_graph.m2_process.s01_special_objects.part_groups).\n"
               "# Rules: inside = parts inside a whole object; stove = all burners and knobs; adjacent = same-type\n"
@@ -163,7 +163,7 @@ def draw_scene(folder, scene_entry, output_dir, scene):
     from PIL import Image, ImageDraw, ImageFont
 
     raw = load_raw_scene(folder)
-    records = {o["objectId"]: o for o in read_json(folder / "objects.json")}
+    records = raw.objects
     names, order = labels(scene_entry.get("groups") or [], scene_entry.get("separate") or {}, records)
     color = {name: PALETTE[k % len(PALETTE)] for k, (name, _) in enumerate(order)}
     font = ImageFont.load_default(44)   # Pillow's own font: the same on every computer

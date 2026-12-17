@@ -5,7 +5,7 @@
     python3 -m scene_graph.run --config configs/experiments/<name>.yaml
     python3 -m scene_graph.run --resume <experiment>
 
---stages: full (s01 to s08), one stage (s05), a range (s04_to_08) or a list (s04_06). Stages s01 to s03 make a
+--stages: full (s00 to s08), one stage (s05), a range (s04_to_08) or a list (s04_06). Stages s00 to s03 make a
 new folder in outputs/processed/ from raw scenes (--scenes) or, with --data, add what that folder lacks. Stages
 s04 to s08 make a new folder in outputs/experiments/. s07 is not implemented yet and is left out.
 --resume continues an experiment with its stored settings; finished outputs are kept.
@@ -49,8 +49,10 @@ def _process(args, stages, processed, scenes_root):
     else:
         if not args.scenes:
             raise ValueError("--scenes is required: raw scenes in m1_ai2thor/scenes/ (or --data <processed folder>)")
+        if stages[0] == "s01":  # original CLI accepted s01 as the first stage
+            stages = ["s00", *stages]
         if stages != list(PROCESS_STAGES)[:len(stages)]:
-            raise ValueError(f"{stages[-1]} needs the outputs of the stages before it; start at s01 or give --data")
+            raise ValueError(f"{stages[-1]} needs the outputs of the stages before it; start at s00 or give --data")
         manifest = create_processed(args.scenes, args.rules or DEFAULT_RULES, scope=args.scope, time=args.time,
                                     root=processed, scenes_root=scenes_root)
     status = run_processing(manifest, STEPS, stages, scenes=args.scenes if args.data else None, root=processed)

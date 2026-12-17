@@ -4,7 +4,7 @@
     python3 -m scene_graph.m2_process.s02_view_order --data <processed folder>
     python3 -m scene_graph.m2_process.s02_view_order --objects <01_special_objects> --output-dir <new folder>
 
-The first form makes a new processed folder with s01, which this stage reads, and s02.
+The first form makes a new processed folder with s00 through s02.
 """
 
 from pathlib import Path
@@ -29,7 +29,7 @@ def work(args):
 def main(argv=None, **places):
     from scene_graph.m2_process.steps import STEPS  # a new folder also needs the earlier stage
 
-    return stage_cli.processing_command(build_parser(), argv, ["s01", "s02"], STEPS, only=["s02"],
+    return stage_cli.processing_command(build_parser(), argv, ["s00", "s01", "s02"], STEPS, only=["s02"],
                                         required=["objects"], work=work, **places)
 
 

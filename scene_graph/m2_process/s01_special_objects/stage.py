@@ -14,7 +14,7 @@ def special_objects_folder(raw_dir, output_dir, rules, label, rules_path=None):
 
 
 def processing_step(ctx, scene):
-    return special_objects_folder(ctx.raw_scene(scene), ctx.stage_dir(scene, "s01"), ctx.rules, scene)
+    return special_objects_folder(ctx.stage_dir(scene, "s00"), ctx.stage_dir(scene, "s01"), ctx.rules, scene)
 
 
 STEP = Step("s01", processing_step)

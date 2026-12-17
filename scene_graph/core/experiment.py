@@ -30,8 +30,8 @@ from scene_graph.core.storage import (EXPERIMENTS, PROCESSED, check_stamp, check
 EXPERIMENT_SCHEMA = "experiment/v2"
 MANIFEST = "manifest.json"
 
-STAGES = ("s01", "s02", "s03", "s04", "s05", "s06", "s08")  # s07_questions is not implemented yet
-PROCESS_STAGES = ("s01", "s02", "s03")
+STAGES = ("s00", "s01", "s02", "s03", "s04", "s05", "s06", "s08")  # s07_questions is not implemented yet
+PROCESS_STAGES = ("s00", "s01", "s02", "s03")
 GENERATE_STAGES = ("s04", "s05")
 EVALUATE_STAGES = ("s06", "s08")
 

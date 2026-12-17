@@ -1,2 +1,6 @@
-# s01 reads depth maps and masks (.npy, .npz); s03 and the tests need it too. No Ollama required.
+# s00 and s01 read depth maps and masks (.npy, .npz); s03 and the tests need it too. No Ollama required.
 numpy>=1.24,<3
+
+# s00 renders instance labels and viewpoint plots.
+Pillow>=10.1
+matplotlib>=3.7

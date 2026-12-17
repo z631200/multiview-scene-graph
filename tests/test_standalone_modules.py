@@ -154,7 +154,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_stages_are_independent(self):
         stages = [p for module in self.MODULES for p in sorted((PACKAGE / module).glob("s0*_*")) if p.is_dir()]
-        self.assertEqual([p.name for p in stages], ["s01_special_objects", "s02_view_order", "s03_ground_truth",
+        self.assertEqual([p.name for p in stages], ["s00_raw_objects", "s01_special_objects", "s02_view_order", "s03_ground_truth",
                                                     "s04_describe", "s05_merge", "s06_score", "s08_report"])
         for stage in stages:
             module = stage.parent.name
@@ -168,9 +168,17 @@ class DependencyTests(unittest.TestCase):
             self.check(PACKAGE / folder, [("core",), ("models",)])
 
     def test_m1_is_independent(self):
+        """m1 imports nothing of scene_graph, and nothing of scene_graph imports m1."""
         m1 = PACKAGE / "m1_ai2thor"
-        self.assertEqual([p.name for p in m1.glob("*.py")], [])
+        self.assertEqual(sorted(p.name for p in m1.glob("**/*.py")), ["capture_local.py"])
+        for path in m1.glob("**/*.py"):
+            self.assertEqual(self.imports(path), set(), path.name)
         self.assertNotIn("scene_graph", (m1 / "AI2_THOR_Scene_Capture.ipynb").read_text(encoding="utf-8"))
+        for path in PACKAGE.glob("**/*.py"):
+            if not path.is_relative_to(m1):
+                with self.subTest(file=str(path.relative_to(PACKAGE))):
+                    self.assertNotIn(("m1_ai2thor",), {parts[:1] for parts in self.imports(path)})
+                    self.assertNotIn("capture_local", path.read_text(encoding="utf-8"))
 
     def test_generation_never_reads_the_truth(self):
         for path in (PACKAGE / "m3_generate").glob("**/*.py"):
