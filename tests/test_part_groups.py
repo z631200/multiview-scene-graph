@@ -34,6 +34,9 @@ OBJECTS = [
     record("StoveBurner|2", (8.3, 0.9, 0), (0.2, 0.02, 0.2)),
     record("StoveKnob|1", (8, 0.8, 0.3), (0.05, 0.05, 0.05)),
     record("Apple|1", (0, 1.1, 0), (0.1, 0.1, 0.1), asset="Apple_1"),
+    # a plant standing on a thin shelf whose box lies inside the plant's box: not the shelf's whole
+    dict(record("HousePlant|1", (12, 1.2, 0), (0.3, 0.6, 0.3), asset="Plant_1"), parentReceptacles=["Shelf|9"]),
+    record("Shelf|9", (12, 0.95, 0), (0.2, 0.05, 0.2)),
 ]
 
 
@@ -47,11 +50,25 @@ class PartGroupTests(unittest.TestCase):
             ("adjacent", "Drawer", ("Drawer|3", "Drawer|4", "Drawer|5")),
             ("adjacent", "Cabinet", ("Cabinet|1", "Cabinet|2")),
         })
-        self.assertEqual(separate, {"Drawer": ["Drawer|6"], "Cabinet": ["Cabinet|3"]})
+        self.assertEqual(separate, {"Shelf": ["Shelf|9"], "Drawer": ["Drawer|6"], "Cabinet": ["Cabinet|3"]})
         inside = next(g for g in groups if g["rule"] == "inside")
         self.assertEqual((inside["id"], inside["also"], inside["status"]), ("Dresser|1", ["Drawer"], "candidate"))
         stove = next(g for g in groups if g["rule"] == "stove")
         self.assertEqual(stove["also"], ["StoveKnob"])
+
+    def test_every_object_has_its_own_color(self):
+        groups, separate = part_groups.scene_groups(OBJECTS)
+        records = {o["objectId"]: o for o in OBJECTS}
+        _, order = part_groups.labels(groups, separate, records)
+        colors = part_groups.object_colors(order)
+        drawn = {i for _, g in order for i in [g["id"], *g["members"]]}
+        self.assertEqual(set(colors), drawn)
+        self.assertEqual(len(set(colors.values())), len(drawn))
+
+    def test_colors_stay_different_past_the_palette(self):
+        colors = part_groups.distinct_colors(60)
+        self.assertEqual(len(set(colors)), 60)
+        self.assertEqual(colors[:len(part_groups.PALETTE)], part_groups.PALETTE)
 
     def test_gap_decides_adjacency(self):
         groups, separate = part_groups.scene_groups(OBJECTS, gap=0.05)
@@ -77,6 +94,11 @@ class PartGroupTests(unittest.TestCase):
             self.assertIn("Dr1\tinside\tDresser\t2\tDrawer|1 Drawer|2", listing)
             self.assertIn("D1\tadjacent\tDrawer\t3\tDrawer|3 Drawer|4 Drawer|5", listing)
             self.assertIn("C2\tseparate\tCabinet\t1\tCabinet|3", listing)
+            # D1 (Drawer|3, Drawer|4) is framed: white frame pixels around the two drawers; Cabinet|3 is not
+            import numpy as np
+            from PIL import Image
+            sheet = np.asarray(Image.open(pictures / "Tiny_groups.png").convert("RGB"))
+            self.assertTrue((sheet == 255).all(axis=2).any())
 
 
 if __name__ == "__main__":

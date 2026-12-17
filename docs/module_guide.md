@@ -131,22 +131,27 @@ python3 -m scene_graph.m2_process.s01_special_objects --raw-scene <觀測資料�
 ```sh
 # 產生候選清單（預設是 m1_ai2thor/scenes/ 內所有場景；同一場景多次拍攝時用最新一次）
 python3 -m scene_graph.m2_process.s01_special_objects.part_groups candidates --output configs/part_groups/<名稱>.yaml
-# 把每組著色畫在照片上，寫到 outputs/part_groups/<時間>/
+# 把每組畫在照片上，寫到 outputs/part_groups/<時間>/
 python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups configs/part_groups/<名稱>.yaml --scenes FloorPlan2
 ```
 
 | 規則 | 條件 | 合併後 |
 |---|---|---|
-| `inside` | 部件的外框在有 `assetId` 的家具內（容差 0.05 m） | 併入該家具；部件類型也算對（`also`） |
+| `inside` | 部件的外框在有 `assetId` 的家具內（容差 0.05 m）；放在該部件上的物件不算 | 併入該家具；部件類型也算對（`also`） |
 | `stove` | 場景中所有 StoveBurner、StoveKnob | 一個物件；StoveKnob 也算對 |
-| `adjacent` | 沒有家具包住、同類型、外框間距在 `--gap`（預設 0.10 m）內 | 每組相連的部件算一個物件 |
+| `adjacent` | 沒有家具包住、同類型、外框間距在 `--gap`（預設 0.12 m）內 | 每組相連的部件算一個物件 |
 
 - 每組一開始是 `status: candidate`，看過照片後改成 `confirmed`。清單用過後不修改，另存新檔。
-- 圖上的代號：C 櫃子、D 抽屜、S 層架、B 爐子，其他用類型的前兩個字母；同一代號是同一組。
+- 圖的畫法：每個模擬器物件各用一種顏色；合併成一組的物件用白色框線包住，代號標在框的左上角；
+  沒有合併的部件只上色，代號標在部件上。框是該組成員在這張照片中所有像素的外框，被遮住的成員不算在內。
+- 代號：C 櫃子、D 抽屜、S 層架、B 爐子，其他用類型的前兩個字母。
   每個場景另有 `<場景>_groups.txt` 列出每組的成員。兩組在照片上靠得太近時，代號可能互相遮住，以成員清單為準。
+- `--gap` 預設 0.12 m：FloorPlan13 同一面牆的三個雙門吊櫃單元彼此相距 0.101、0.104 m，照片上是一整排吊櫃，0.10 m 會把它們拆成三組。
 - `adjacent` 是一路連下去的：A 靠 B、B 靠 C，A、B、C 就是一組，即使 A 和 C 相隔很遠。成員多的組要特別看照片。
   例如 FloorPlan2 的 D1 把爐子下方左右三排抽屜（11 個）連成一組；照片上像一整排下櫃，也可以看成三個抽屜櫃。
 - `stove` 把整個場景的爐子部件併成一組；一個場景有兩台爐子時要手動分開。
+- Curtains 不需要分組：模擬器的每個 Curtains 已經是一扇窗的左右兩片窗簾。相鄰的 Curtains 屬於不同的窗戶，
+  例如 FloorPlan214、225、320（2026-12-17 逐一著色確認）。
 - `configs/part_groups/candidates_ai2thor.yaml` 是由 FloorPlan1、2、201、202、301、302 產生的。
 
 **在不同電腦上使用**

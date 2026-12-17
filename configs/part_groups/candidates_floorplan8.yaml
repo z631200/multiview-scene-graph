@@ -1,0 +1,90 @@
+# Part groups by scene (scene_graph.m2_process.s01_special_objects.part_groups).
+# Rules: inside = parts inside a whole object; stove = all burners and knobs; adjacent = same-type
+# parts within `gap` m. id: the object that stays; category: its type; also: other names that count
+# as correct. Check each group in the photos (part_groups draw) and set status: confirmed.
+version: 1
+gap: 0.12
+inside_slack: 0.05
+scenes:
+  FloorPlan8:
+    capture: 261217_1624-FloorPlan8-4views-1600
+    groups:
+    - id: StoveBurner|-01.08|+00.94|-01.53
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-01.08|+00.94|-01.53
+      - StoveBurner|-01.08|+00.94|-01.81
+      - StoveBurner|-01.43|+00.94|-01.53
+      - StoveBurner|-01.43|+00.94|-01.81
+      - StoveKnob|-00.96|+01.10|-01.98
+      - StoveKnob|-01.11|+01.10|-01.98
+      - StoveKnob|-01.36|+01.10|-01.98
+      - StoveKnob|-01.52|+01.10|-01.98
+    - id: Drawer|+00.59|+00.75|-01.39
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.59|+00.75|-01.39
+      - Drawer|+00.86|+00.75|-00.70
+      - Drawer|+00.87|+00.75|-01.14
+    - id: Drawer|-00.38|+00.75|-01.39
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.38|+00.75|-01.39
+      - Drawer|-00.69|+00.75|-01.39
+    - id: Drawer|-01.80|+00.75|-01.39
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-01.80|+00.75|-01.39
+      - Drawer|-02.11|+00.75|-01.39
+    - id: Cabinet|+00.49|+02.06|-01.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.49|+02.06|-01.69
+      - Cabinet|+01.16|+02.06|-00.34
+      - Cabinet|+01.16|+02.06|-01.02
+      - Cabinet|-00.19|+02.06|-01.69
+      - Cabinet|-00.82|+02.06|-01.69
+      - Cabinet|-00.87|+02.01|-01.69
+      - Cabinet|-01.61|+02.01|-01.69
+      - Cabinet|-01.66|+02.06|-01.68
+    - id: Cabinet|+00.83|+00.40|-01.39
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.83|+00.40|-01.39
+      - Cabinet|+00.86|+00.40|-00.55
+      - Cabinet|+00.86|+00.40|-01.37
+      - Cabinet|-00.20|+00.40|-01.39
+      - Cabinet|-00.24|+00.40|-01.39
+      - Cabinet|-00.82|+00.40|-01.39
+    - id: Cabinet|-01.67|+00.40|-01.39
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-01.67|+00.40|-01.39
+      - Cabinet|-02.24|+00.40|-01.39
+    separate:
+      Drawer:
+      - Drawer|+00.86|+00.75|+00.43
+      Cabinet:
+      - Cabinet|+00.86|+00.40|+00.67

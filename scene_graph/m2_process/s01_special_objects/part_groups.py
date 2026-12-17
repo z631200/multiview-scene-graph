@@ -1,19 +1,23 @@
 """Part groups: simulator parts (Shelf, Drawer, Cabinet, stove parts) that a person sees as one object.
 
     python3 -m scene_graph.m2_process.s01_special_objects.part_groups candidates --output configs/part_groups/<name>.yaml
-        [--scenes FloorPlan1 FloorPlan2/<capture time> ...] [--gap 0.10]
+        [--scenes FloorPlan1 FloorPlan2/<capture time> ...] [--gap 0.12]
     python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups configs/part_groups/<name>.yaml
         --scenes FloorPlan2 [FloorPlan1 ...]
 
 candidates writes one YAML file of candidate groups by scene (default: every scene in m1_ai2thor/scenes/):
 - inside: parts whose box lies inside a whole object with an assetId (Shelf in ShelvingUnit, Drawer in
   Dresser); the parts and the whole object are one object, and the part types also count as correct names.
+  An object that rests on the part (its parentReceptacles) is not its whole: a television or a plant standing
+  on a shelf can have that thin shelf inside its box.
 - stove: every StoveBurner and StoveKnob of the scene is one object.
 - adjacent: parts of one type without a whole object whose boxes are within --gap meters of each other.
 Every group starts as status: candidate; check it in the photos and set status: confirmed.
 
-draw colors each group (and each part left on its own) in the photos of a scene, labelled with a short code
-(C cabinet, D drawer, S shelf, B stove, otherwise the first letters of the type), and lists the members.
+draw gives every simulator object of the groups (and every part left on its own) its own color in the photos
+of a scene. A group of several objects is drawn as a frame around all its members, labelled with a short code
+(C cabinet, D drawer, S shelf, B stove, otherwise the first letters of the type); a part on its own
+gets its code on the part. The listing names the members of each code.
 It writes to outputs/part_groups/<time>/. Object ids of these parts do not change between captures of one
 scene, so a scene with several captures uses its latest one unless a capture is named.
 """
@@ -28,7 +32,7 @@ from scene_graph.core.raw_scene import load_raw_masks, load_raw_scene
 PARTS = ("Shelf", "Drawer", "Cabinet")
 STOVE = ("StoveBurner", "StoveKnob")
 NOT_HOSTS = ("Floor", "Window")
-GAP = 0.10      # m: boxes this close count as adjacent
+GAP = 0.12      # m: boxes this close count as adjacent (FloorPlan13's upper cabinet units are 0.101-0.104 m apart)
 INSIDE = 0.05   # m: slack when a part's box must lie inside the box of its whole object
 CODES = {"Cabinet": "C", "Drawer": "D", "Shelf": "S", "StoveBurner": "B"}
 PALETTE = [(230, 25, 75), (60, 180, 75), (255, 225, 25), (0, 130, 200), (245, 130, 48), (145, 30, 180),
@@ -80,7 +84,8 @@ def scene_groups(objects, gap=GAP):
     wholes = [i for i in sorted(records) if records[i].get("assetId") and kind[i] not in NOT_HOSTS and i in boxes]
     groups, used = [], set()
     for whole in wholes:
-        members = [p for p in parts if p not in used and box_inside(boxes[p], boxes[whole])]
+        rests_on = set(records[whole].get("parentReceptacles") or [])
+        members = [p for p in parts if p not in used and p not in rests_on and box_inside(boxes[p], boxes[whole])]
         if members:
             used.update(members)
             groups.append(dict(id=whole, category=kind[whole], also=sorted({kind[p] for p in members}),
@@ -158,6 +163,50 @@ def labels(groups, separate, records):
     return result, order
 
 
+OBJECT_ALPHA = 0.6   # share of an object's color in its pixels, as in the photo checks of single objects
+FRAME = 1 / 266     # frame line width as a share of the photo height: 6 px at 1600 px, inside a black line twice as wide
+
+
+def distinct_colors(n):
+    """n different colors (up to the 12 of the palette and 200 more): the palette first, then each next color as far as possible (in RGB) from those taken."""
+    colors = list(PALETTE[:n])
+    steps = range(0, 256, 51)                          # 6 levels per channel: 216 candidates
+    candidates = [(r, g, b) for r in steps for g in steps for b in steps
+                  if 120 <= r + g + b <= 680]          # leave out near-black and near-white
+    while len(colors) < n:
+        far = max(candidates, key=lambda c: min(sum((a - b) ** 2 for a, b in zip(c, taken)) for taken in colors)
+                  if colors else 0)
+        colors.append(far)
+        candidates.remove(far)
+    return colors
+
+
+def object_colors(order):
+    """object id -> its own color; no two objects of a scene share one."""
+    ids = list(dict.fromkeys(i for _, group in order for i in [group["id"], *group["members"]]))
+    return dict(zip(ids, distinct_colors(len(ids))))
+
+
+def mask_box(masks):
+    """(x0, y0, x1, y1) around the pixels of several masks."""
+    import numpy as np
+
+    rows = np.any(np.logical_or.reduce(masks), axis=1)
+    columns = np.any(np.logical_or.reduce(masks), axis=0)
+    y0, y1 = np.flatnonzero(rows)[[0, -1]]
+    x0, x1 = np.flatnonzero(columns)[[0, -1]]
+    return int(x0), int(y0), int(x1), int(y1)
+
+
+def tag(pen, x, y, text, font, color, width, height):
+    """Code on a black plate whose top left is near (x, y), kept inside the photo."""
+    left, top, right, bottom = pen.textbbox((0, 0), text, font=font)
+    w, h = right - left + 16, bottom - top + 10
+    x, y = min(max(0, x), width - w), min(max(0, y), height - h)
+    pen.rectangle([x, y, x + w, y + h], fill=(0, 0, 0))
+    pen.text((x + 8 - left, y + 5 - top), text, fill=color, font=font)
+
+
 def draw_scene(folder, scene_entry, output_dir, scene):
     import numpy as np
     from PIL import Image, ImageDraw, ImageFont
@@ -165,25 +214,35 @@ def draw_scene(folder, scene_entry, output_dir, scene):
     raw = load_raw_scene(folder)
     records = raw.objects
     names, order = labels(scene_entry.get("groups") or [], scene_entry.get("separate") or {}, records)
-    color = {name: PALETTE[k % len(PALETTE)] for k, (name, _) in enumerate(order)}
+    colors = object_colors(order)
     font = ImageFont.load_default(44)   # Pillow's own font: the same on every computer
     tiles = []
     for view in raw.views:
         pixels = np.asarray(Image.open(view["image"]).convert("RGB")).astype(float)
-        spots = {}
+        height, width = pixels.shape[:2]
+        by_code = {}
         for object_id, mask in load_raw_masks(view).items():
-            name = names.get(object_id)
-            if name is None:
+            if object_id not in names:
                 continue
-            pixels[mask] = pixels[mask] * 0.45 + np.array(color[name], dtype=float) * 0.55
-            ys, xs = np.nonzero(mask)
-            if mask.sum() > spots.get(name, (0, 0, 0))[2]:
-                spots[name] = (xs.mean(), ys.mean(), int(mask.sum()))
+            pixels[mask] = pixels[mask] * (1 - OBJECT_ALPHA) + np.array(colors[object_id], dtype=float) * OBJECT_ALPHA
+            by_code.setdefault(names[object_id], []).append(mask)
         image = Image.fromarray(pixels.astype(np.uint8))
         pen = ImageDraw.Draw(image)
-        for name, (x, y, _) in sorted(spots.items()):
-            pen.rectangle([x - 44, y - 28, x + 44, y + 28], fill=(0, 0, 0))
-            pen.text((x - 34, y - 24), name, fill=color[name], font=font)
+        for name, group in order:
+            masks = by_code.get(name)
+            if not masks:
+                continue
+            x0, y0, x1, y1 = mask_box(masks)
+            if group["rule"] == "separate":
+                ys, xs = np.nonzero(masks[0])
+                tag(pen, int(xs.mean()) - 30, int(ys.mean()) - 25, name, font, (255, 255, 255), width, height)
+                continue
+            line = max(1, round(height * FRAME))
+            pad = line + 2
+            frame = [max(0, x0 - pad), max(0, y0 - pad), min(width - 1, x1 + pad), min(height - 1, y1 + pad)]
+            pen.rectangle(frame, outline=(0, 0, 0), width=2 * line)
+            pen.rectangle(frame, outline=(255, 255, 255), width=line)
+            tag(pen, frame[0], frame[1] - 58, name, font, (255, 255, 255), width, height)
         pen.rectangle([0, 0, 420, 60], fill=(0, 0, 0))
         pen.text((10, 6), f"{scene} {view['name']}", fill=(255, 255, 255), font=font)
         tiles.append(image.resize((800, 800)))
@@ -193,7 +252,8 @@ def draw_scene(folder, scene_entry, output_dir, scene):
     for k, tile in enumerate(tiles):
         sheet.paste(tile, ((k % columns) * 800, (k // columns) * 800))
     sheet.save(output_dir / f"{scene}_groups.png")
-    lines = [f"# {scene} ({shown_path(folder)})", "code\trule\tcategory\tcount\tmembers"]
+    lines = [f"# {scene} ({shown_path(folder)})", "# Each object has its own color; a frame holds the objects of one group.",
+             "code\trule\tcategory\tcount\tmembers"]
     for name, group in order:
         lines.append(f"{name}\t{group['rule']}\t{group['category']}\t{len(group['members'])}\t"
                      + " ".join(group["members"]))
