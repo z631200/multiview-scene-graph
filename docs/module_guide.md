@@ -91,6 +91,43 @@ python3 -m scene_graph.m2_process.s01_special_objects --raw-scene scene_graph/m1
   `changes.json`（被合併、排除的物件與原因）。
 - 被排除的物件不會讓模型扣分，見[評分規則](scoring.md#6-被排除的物件)。
 
+#### 部件分組（規劃中，s01 尚未套用）
+
+模擬器把一個家具拆成多個物件（Shelf、Drawer、Cabinet、StoveBurner、StoveKnob）。分組工具先產生候選清單，
+看過照片確認後，之後再由 s01 合併。
+
+`draw` 需要 Pillow：`python3 -m pip install -r requirements-grounding.txt`（`candidates` 不需要）。
+
+```sh
+# 產生候選清單（預設是 m1_ai2thor/scenes/ 內所有場景；同一場景多次拍攝時用最新一次）
+python3 -m scene_graph.m2_process.s01_special_objects.part_groups candidates --output configs/part_groups/<名稱>.yaml
+# 把每組著色畫在照片上，寫到 outputs/part_groups/<時間>/
+python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups configs/part_groups/<名稱>.yaml --scenes FloorPlan2
+```
+
+| 規則 | 條件 | 合併後 |
+|---|---|---|
+| `inside` | 部件的外框在有 `assetId` 的家具內（容差 0.05 m） | 併入該家具；部件類型也算對（`also`） |
+| `stove` | 場景中所有 StoveBurner、StoveKnob | 一個物件；StoveKnob 也算對 |
+| `adjacent` | 沒有家具包住、同類型、外框間距在 `--gap`（預設 0.10 m）內 | 每組相連的部件算一個物件 |
+
+- 每組一開始是 `status: candidate`，看過照片後改成 `confirmed`。清單用過後不修改，另存新檔。
+- 圖上的代號：C 櫃子、D 抽屜、S 層架、B 爐子，其他用類型的前兩個字母；同一代號是同一組。
+  每個場景另有 `<場景>_groups.txt` 列出每組的成員。兩組在照片上靠得太近時，代號可能互相遮住，以成員清單為準。
+- `adjacent` 是一路連下去的：A 靠 B、B 靠 C，A、B、C 就是一組，即使 A 和 C 相隔很遠。成員多的組要特別看照片。
+  例如 FloorPlan2 的 D1 把爐子下方左右三排抽屜（11 個）連成一組；照片上像一整排下櫃，也可以看成三個抽屜櫃。
+- `stove` 把整個場景的爐子部件併成一組；一個場景有兩台爐子時要手動分開。
+- `configs/part_groups/candidates_ai2thor.yaml` 是由 FloorPlan1、2、201、202、301、302 產生的。
+
+**在不同電腦上使用**
+
+- `m1_ai2thor/scenes/` 不進版本控制，每台電腦的拍攝批次可能不同。清單中的 `capture` 只記錄產生清單時用的批次。
+- `draw` 用的是這台電腦上該場景最新的拍攝批次，不一定是 `capture` 記錄的那一次；要指定時寫
+  `--scenes FloorPlan1/<拍攝時間>`。同一場景每次拍攝的部件代號相同（FloorPlan1 兩次拍攝的 29 個部件完全一致），
+  所以清單可以沿用。
+- 場景不在這台電腦上時，`draw` 會停止並顯示錯誤；先下載該場景（見 `scene_graph/m1_ai2thor/README.md`）。
+- 圖上的字使用 Pillow 內建字型，各作業系統顯示相同。
+
 ### s02 視角順序 `s02_view_order`
 
 ```sh

@@ -121,6 +121,7 @@ outputs/
         ├── 04_describe/<設定名稱>/<視角>/
         ├── 05_merge/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<視角>/
         └── 06_score/<single_view|full>/<方法>/<名稱>/camera-<on|off>/n<N>_ref-<視角>/
+└── part_groups/<時間>/                            部件分組的圖：<場景>_groups.png、<場景>_groups.txt
 ```
 
 - **原始資料**：`m1_ai2thor/scenes/` 只讀。`01_special_objects/capture.json` 指向原始照片和深度圖，不複製，

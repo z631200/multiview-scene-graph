@@ -1,6 +1,6 @@
 - 從專案根目錄以 `python3 -m` 執行所有命令。
 - `scene_graph/` 分 4 個模組：`m1_ai2thor`（拍攝，和其他程式互不引用）、`m2_process`（s01～s03）、`m3_generate`（s04～s05，不讀真值）、`m4_evaluate`（s06～s08）。階段之間只透過檔案交接，不互相 import。
-- `scene_graph/m1_ai2thor/scenes/` 的原始資料只讀。m2 寫入 `outputs/processed/<資料夾>/`，m3、m4 寫入 `outputs/experiments/<實驗>/`，資料夾時間用台灣時間 `YYMMDD_HHmm`。舊的拍攝批次 `outputs/ai2thor/` 不再改動。
+- `scene_graph/m1_ai2thor/scenes/` 的原始資料只讀。m2 寫入 `outputs/processed/<資料夾>/`，m3、m4 寫入 `outputs/experiments/<實驗>/`，資料夾時間用台灣時間 `YYMMDD_HHmm`。舊的拍攝批次 `outputs/ai2thor/` 不再改動。部件分組的圖寫入 `outputs/part_groups/<時間>/`，清單放在 `configs/part_groups/`。
 - 視角名稱：`view_01`… 是拍攝編號，排序後的視角是 `order1`、`order2`…，兩者數字不對應。改名前的資料用 v1、v2…，仍須能讀取。
 - 既有輸出不覆寫：新實驗建立新資料夾，中斷的實驗用 `--resume` 或 `--experiment` 接續；沿用其他實驗的輸出用 `--reuse` 複製並記錄來源。
 - 一個實驗可放多個模型設定，建立後清單固定，所有設定一起評分（`docs/scoring.md`）。已用過的設定檔與規則檔不修改，另存新檔。
