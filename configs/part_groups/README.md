@@ -6,22 +6,16 @@
 > 改好後會另存新清單取代這些檔案，不在原檔上修改。
 
 產生與畫圖的方法見[模組操作指南](../../docs/module_guide.md#部件分組暫時清單s01-尚未套用)。
+每種房間一份清單，門檻都是 0.12 m（`inside` 容差 0.05 m）。
 
-| 清單 | 場景 | 門檻 | 部件組（inside / stove / adjacent） | 單獨部件 | 分組圖 |
-|---|---|---|---|---|---|
-| `candidates_floorplan1_10.yaml` | 廚房 FloorPlan1～10，缺 8 | 0.12 m | 5 / 9 / 33 | 23 | `outputs/part_groups/261217_1606` |
-| `candidates_floorplan8.yaml` | 廚房 FloorPlan8 | 0.12 m | 0 / 1 / 6 | 2 | `outputs/part_groups/261217_1624` |
-| `candidates_floorplan11_20.yaml` | 廚房 FloorPlan11～20 | 0.12 m | 3 / 10 / 47 | 27 | `outputs/part_groups/261217_1656` |
-| `candidates_floorplan21_30.yaml` | 廚房 FloorPlan21～30 | 0.12 m | 4 / 10 / 37 | 23 | `outputs/part_groups/261217_1701` |
-| `candidates_floorplan201_210.yaml` | 客廳 FloorPlan201～210 | 0.12 m | 19 / 0 / 1 | 5 | `outputs/part_groups/261217_1753` |
-| `candidates_floorplan211_220.yaml` | 客廳 FloorPlan211～220 | 0.12 m | 25 / 0 / 1 | 4 | `outputs/part_groups/261217_2104` |
-| `candidates_floorplan221_230.yaml` | 客廳 FloorPlan221～230 | 0.12 m | 15 / 0 / 9 | 6 | `outputs/part_groups/261217_2107` |
-| `candidates_floorplan301_310.yaml` | 臥室 FloorPlan301～310 | 0.12 m | 18 / 0 / 3 | 6 | `outputs/part_groups/261217_2126` |
-| `candidates_floorplan311_320.yaml` | 臥室 FloorPlan311～320 | 0.12 m | 19 / 0 / 1 | 1 | `outputs/part_groups/261217_2144` |
-| `candidates_floorplan321_330.yaml` | 臥室 FloorPlan321～330 | 0.12 m | 27 / 0 / 5 | 7 | `outputs/part_groups/261217_2152` |
-| `candidates_ai2thor.yaml` | FloorPlan1、2、201、202、301、302 | 0.10 m | 9 / 2 / 9 | 12 | 不再使用 |
+| 清單 | 場景 | 部件組（inside / stove / adjacent） | 單獨部件 | 分組圖（`outputs/part_groups/`） |
+|---|---|---|---|---|
+| `candidates_kitchen.yaml` | 廚房 FloorPlan1～30 | 12 / 30 / 123 | 75 | `261217_1606`（1～7、9、10）、`261217_1624`（8）、`261217_1656`（11～20）、`261217_1701`（21～30） |
+| `candidates_living_room.yaml` | 客廳 FloorPlan201～230 | 59 / 0 / 11 | 15 | `261217_1753`（201～210）、`261217_2104`（211～220）、`261217_2107`（221～230） |
+| `candidates_bedroom.yaml` | 臥室 FloorPlan301～330 | 64 / 0 / 9 | 14 | `261217_2126`（301～310）、`261217_2144`（311～320）、`261217_2152`（321～330） |
 
-- 以上共涵蓋廚房 FloorPlan1～30、客廳 FloorPlan201～230、臥室 FloorPlan301～330，每個場景只在一份 `candidates_floorplan*` 清單中出現。
-- `candidates_ai2thor.yaml` 是最早的試作清單。它的 6 個場景在 0.10 m 與 0.12 m 下分組相同，
-  也都已包含在上面的批次清單中，請改用批次清單。
-- 分組圖在 `outputs/` 下，不進版本控制，只存在產生它的電腦上；其他電腦用 `part_groups draw` 重畫。
+- 每個場景只在一份清單中出現。清單中的 `capture` 記錄產生分組時用的拍攝批次。
+- 這三份是由 2026-12-17 逐批產生的 0.12 m 清單合併而成，各場景的分組內容沒有改變。
+  門檻 0.10 m 的試作清單已刪除（它的 6 個場景在 0.12 m 下分組相同）。
+- 分組圖在 `outputs/` 下，不進版本控制，只存在產生它的電腦上；其他電腦用 `part_groups draw` 重畫，
+  例如 `--groups configs/part_groups/candidates_kitchen.yaml --scenes FloorPlan1 FloorPlan2`。

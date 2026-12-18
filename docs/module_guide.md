@@ -156,19 +156,17 @@ python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups 
 - `stove` 把整個場景的爐子部件併成一組；一個場景有兩台爐子時要手動分開。
 - Curtains 不需要分組：模擬器的每個 Curtains 已經是一扇窗的左右兩片窗簾。相鄰的 Curtains 屬於不同的窗戶，
   例如 FloorPlan214、225、320（2026-12-17 逐一著色確認）。
-- `configs/part_groups/candidates_ai2thor.yaml` 是最早的試作清單（FloorPlan1、2、201、202、301、302，門檻 0.10 m），
-  這 6 個場景的分組與下方批次清單相同，已不再使用。
 
 **目前的候選清單**（暫時版本，2026-12-17 產生，門檻 0.12 m，全部仍是 `status: candidate`）
 
 | 清單 | 場景 | 備註 |
 |---|---|---|
-| `candidates_floorplan1_10.yaml` | 廚房 FloorPlan1～10，缺 FloorPlan8 | FloorPlan8 拍攝時地板會掉落，加上暫停物理模擬後才拍成 |
-| `candidates_floorplan8.yaml` | FloorPlan8 | |
-| `candidates_floorplan11_20.yaml` | 廚房 FloorPlan11～20 | FloorPlan13 沿用暫停物理模擬前的拍攝，物件位置與重新載入的場景相差不到 1 cm |
-| `candidates_floorplan21_30.yaml` | 廚房 FloorPlan21～30 | |
-| `candidates_floorplan201_210.yaml`～`221_230.yaml` | 客廳 FloorPlan201～230 | FloorPlan223、230 沒有部件組 |
-| `candidates_floorplan301_310.yaml`～`321_330.yaml` | 臥室 FloorPlan301～330 | FloorPlan307 同 FloorPlan13，沿用較早的拍攝 |
+| `candidates_kitchen.yaml` | 廚房 FloorPlan1～30 | FloorPlan8 拍攝時地板會掉落，加上暫停物理模擬後才拍成；FloorPlan13 沿用暫停物理模擬前的拍攝，物件位置與重新載入的場景相差不到 1 cm |
+| `candidates_living_room.yaml` | 客廳 FloorPlan201～230 | FloorPlan223、230 沒有部件組 |
+| `candidates_bedroom.yaml` | 臥室 FloorPlan301～330 | FloorPlan307 同 FloorPlan13，沿用較早的拍攝 |
+
+每種房間一份清單，由逐批產生的清單合併而成，各場景的分組不變；門檻 0.10 m 的試作清單已刪除。
+各清單的分組數與分組圖位置見 [configs/part_groups/README.md](../configs/part_groups/README.md)。
 
 廚房以 `adjacent`、`stove` 為主；客廳和臥室的部件多半屬於某件家具，以 `inside` 為主。
 
