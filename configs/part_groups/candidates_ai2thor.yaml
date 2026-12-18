@@ -1,3 +1,4 @@
+# 暫時清單（2026-12-18 標注）：最早的試作清單，門檻 0.10 m。這 6 個場景的分組與 candidates_floorplan*.yaml 相同，改用那些清單。
 # Part groups by scene (scene_graph.m2_process.s01_special_objects.part_groups).
 # Rules: inside = parts inside a whole object; stove = all burners and knobs; adjacent = same-type
 # parts within `gap` m. id: the object that stays; category: its type; also: other names that count

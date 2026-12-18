@@ -1,3 +1,4 @@
+# 暫時清單（2026-12-18 標注）：分組規則仍在修改（docs/module_guide.md「待處理的問題」），改好後會另存新清單取代這份。
 # Part groups by scene (scene_graph.m2_process.s01_special_objects.part_groups).
 # Rules: inside = parts inside a whole object; stove = all burners and knobs; adjacent = same-type
 # parts within `gap` m. id: the object that stays; category: its type; also: other names that count

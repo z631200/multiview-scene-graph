@@ -121,7 +121,11 @@ python3 -m scene_graph.m2_process.s01_special_objects --raw-scene <觀測資料�
   `changes.json`（被合併、排除的物件與原因）。
 - 被排除的物件不會讓模型扣分，見[評分規則](scoring.md#6-被排除的物件)。
 
-#### 部件分組（規劃中，s01 尚未套用）
+#### 部件分組（暫時清單，s01 尚未套用）
+
+> **暫時清單（2026-12-18）**：`configs/part_groups/` 的清單由目前的規則自動產生，全部仍是 `status: candidate`，
+> 規則還要修改（見下方「待處理的問題」），改好後會另存新清單取代，不在原檔上修改。
+> 各清單涵蓋的場景、分組數與分組圖位置見 [configs/part_groups/README.md](../configs/part_groups/README.md)。
 
 模擬器把一個家具拆成多個物件（Shelf、Drawer、Cabinet、StoveBurner、StoveKnob）。分組工具先產生候選清單，
 看過照片確認後，之後再由 s01 合併。
@@ -152,9 +156,10 @@ python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups 
 - `stove` 把整個場景的爐子部件併成一組；一個場景有兩台爐子時要手動分開。
 - Curtains 不需要分組：模擬器的每個 Curtains 已經是一扇窗的左右兩片窗簾。相鄰的 Curtains 屬於不同的窗戶，
   例如 FloorPlan214、225、320（2026-12-17 逐一著色確認）。
-- `configs/part_groups/candidates_ai2thor.yaml` 是由 FloorPlan1、2、201、202、301、302 產生的。
+- `configs/part_groups/candidates_ai2thor.yaml` 是最早的試作清單（FloorPlan1、2、201、202、301、302，門檻 0.10 m），
+  這 6 個場景的分組與下方批次清單相同，已不再使用。
 
-**目前的候選清單**（2026-12-17，門檻 0.12 m，全部仍是 `status: candidate`）
+**目前的候選清單**（暫時版本，2026-12-17 產生，門檻 0.12 m，全部仍是 `status: candidate`）
 
 | 清單 | 場景 | 備註 |
 |---|---|---|
