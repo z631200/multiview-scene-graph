@@ -1,0 +1,2069 @@
+# 暫時清單（2026-12-18 標注）：分組規則仍在修改（docs/module_guide.md「待處理的問題」），改好後會另存新清單取代這份。
+# Part groups by scene (scene_graph.m2_process.s01_special_objects.part_groups).
+# Rules: inside = parts inside a whole object; stove = all burners and knobs; adjacent = same-type
+# parts within `gap` m. id: the object that stays; category: its type; also: other names that count
+# as correct. Check each group in the photos (part_groups draw) and set status: confirmed.
+version: 1
+gap: 0.12
+inside_slack: 0.05
+scenes:
+  FloorPlan1:
+    capture: 261217_1434-FloorPlan1-4views-1600
+    groups:
+    - id: ShelvingUnit|+01.75|+00.01|-02.56
+      category: ShelvingUnit
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+01.75|+00.17|-02.56
+      - Shelf|+01.75|+00.55|-02.56
+      - Shelf|+01.75|+00.88|-02.56
+    - id: StoveBurner|-00.04|+00.92|-02.37
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.04|+00.92|-02.37
+      - StoveBurner|-00.04|+00.92|-02.58
+      - StoveBurner|-00.47|+00.92|-02.37
+      - StoveBurner|-00.47|+00.92|-02.58
+      - StoveKnob|-00.02|+00.88|-02.19
+      - StoveKnob|-00.18|+00.88|-02.19
+      - StoveKnob|-00.33|+00.88|-02.19
+      - StoveKnob|-00.48|+00.88|-02.19
+    - id: Drawer|+00.95|+00.22|-02.20
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.95|+00.22|-02.20
+      - Drawer|+00.95|+00.39|-02.20
+      - Drawer|+00.95|+00.56|-02.20
+      - Drawer|+00.95|+00.71|-02.20
+      - Drawer|+00.95|+00.83|-02.20
+    - id: Drawer|-01.56|+00.33|-00.20
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-01.56|+00.33|-00.20
+      - Drawer|-01.56|+00.66|-00.20
+      - Drawer|-01.56|+00.84|+00.20
+      - Drawer|-01.56|+00.84|-00.20
+    - id: Cabinet|+00.68|+02.02|-02.46
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.68|+02.02|-02.46
+      - Cabinet|+00.72|+02.02|-02.46
+    - id: Cabinet|-00.73|+02.02|-02.46
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.73|+02.02|-02.46
+      - Cabinet|-01.69|+02.02|-02.46
+    separate:
+      Cabinet:
+      - Cabinet|+00.68|+00.50|-02.20
+      - Cabinet|-01.18|+00.50|-02.20
+      - Cabinet|-01.55|+00.50|+00.38
+      - Cabinet|-01.55|+00.50|-01.97
+      - Cabinet|-01.85|+02.02|+00.38
+  FloorPlan2:
+    capture: 261217_1604-FloorPlan2-4views-1600
+    groups:
+    - id: StoveBurner|+01.77|+00.90|+00.38
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.77|+00.90|+00.38
+      - StoveBurner|+01.77|+00.90|+00.60
+      - StoveBurner|+01.77|+00.90|+00.82
+      - StoveBurner|+01.98|+00.90|+00.38
+      - StoveBurner|+01.98|+00.90|+00.60
+      - StoveBurner|+01.98|+00.90|+00.82
+      - StoveKnob|+01.60|+00.92|+00.46
+      - StoveKnob|+01.60|+00.92|+00.52
+      - StoveKnob|+01.60|+00.92|+00.57
+      - StoveKnob|+01.60|+00.92|+00.63
+      - StoveKnob|+01.60|+00.92|+00.68
+      - StoveKnob|+01.60|+00.92|+00.74
+    - id: Drawer|+01.50|+00.14|+00.60
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+01.50|+00.14|+00.60
+      - Drawer|+01.50|+00.20|+01.22
+      - Drawer|+01.50|+00.20|-00.02
+      - Drawer|+01.50|+00.31|+00.60
+      - Drawer|+01.50|+00.43|-00.02
+      - Drawer|+01.50|+00.52|+01.22
+      - Drawer|+01.50|+00.54|+00.60
+      - Drawer|+01.50|+00.60|-00.02
+      - Drawer|+01.50|+00.63|+00.61
+      - Drawer|+01.50|+00.63|-00.02
+      - Drawer|+01.50|+00.78|+01.22
+    - id: Cabinet|+00.50|+00.48|-01.15
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.50|+00.48|-01.15
+      - Cabinet|-00.50|+00.48|-01.15
+    - id: Cabinet|+01.71|+02.02|-01.45
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.71|+02.02|-01.45
+      - Cabinet|+01.79|+02.02|-00.82
+    - id: Cabinet|-00.63|+02.02|-01.45
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.63|+02.02|-01.45
+      - Cabinet|-01.70|+02.02|-01.45
+    separate:
+      Drawer:
+      - Drawer|+00.81|+00.48|-01.16
+      - Drawer|-00.70|+00.48|-01.16
+      Cabinet:
+      - Cabinet|+00.41|+00.48|+00.45
+      - Cabinet|+01.39|+00.48|-01.15
+      - Cabinet|-01.39|+00.48|-01.15
+  FloorPlan3:
+    capture: 261217_1604-FloorPlan3-4views-1600
+    groups:
+    - id: SideTable|+00.98|+00.22|+00.87
+      category: SideTable
+      also:
+      - Drawer
+      rule: inside
+      status: candidate
+      members:
+      - Drawer|+00.65|+00.60|+00.68
+      - Drawer|+00.65|+00.60|+01.02
+      - Drawer|+00.65|+00.85|+00.68
+      - Drawer|+00.65|+00.85|+01.02
+      - Drawer|+00.65|+01.07|+00.68
+      - Drawer|+00.65|+01.07|+01.02
+    - id: StoveBurner|-00.13|+01.33|-02.97
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.13|+01.33|-02.97
+      - StoveBurner|-00.24|+01.33|-03.30
+      - StoveBurner|-00.63|+01.33|-03.30
+      - StoveBurner|-00.75|+01.33|-02.97
+      - StoveKnob|-00.19|+01.34|-02.74
+      - StoveKnob|-00.34|+01.34|-02.74
+      - StoveKnob|-00.57|+01.34|-02.74
+      - StoveKnob|-00.71|+01.34|-02.74
+    - id: Cabinet|-01.46|+00.78|+00.47
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-01.46|+00.78|+00.47
+      - Cabinet|-01.46|+00.78|+01.31
+    separate:
+      Drawer:
+      - Drawer|-01.61|+00.68|-00.43
+      - Drawer|-01.61|+00.68|-01.22
+      Cabinet:
+      - Cabinet|+00.58|+00.78|-02.05
+      - Cabinet|-01.46|+00.78|-02.00
+  FloorPlan4:
+    capture: 261217_1604-FloorPlan4-4views-1600
+    groups:
+    - id: StoveBurner|-03.00|+01.10|+00.23
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-03.00|+01.10|+00.23
+      - StoveBurner|-03.00|+01.10|+00.48
+      - StoveBurner|-03.48|+01.10|+00.23
+      - StoveBurner|-03.48|+01.10|+00.48
+      - StoveKnob|-02.99|+01.05|+00.71
+      - StoveKnob|-03.16|+01.05|+00.71
+      - StoveKnob|-03.32|+01.05|+00.71
+      - StoveKnob|-03.49|+01.05|+00.71
+    - id: Drawer|-02.04|+00.22|+00.59
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-02.04|+00.22|+00.59
+      - Drawer|-02.04|+00.61|+00.59
+      - Drawer|-02.04|+00.94|+00.60
+      - Drawer|-02.50|+00.22|+00.59
+      - Drawer|-02.50|+00.61|+00.59
+      - Drawer|-02.51|+00.94|+00.60
+    - id: Cabinet|-01.00|+00.39|+00.73
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-01.00|+00.39|+00.73
+      - Cabinet|-01.73|+00.39|+00.73
+    separate: {}
+  FloorPlan5:
+    capture: 261217_1547-FloorPlan5-4views-1600
+    groups:
+    - id: ShelvingUnit|+02.76|+00.01|+00.15
+      category: ShelvingUnit
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+02.76|+00.17|+00.15
+      - Shelf|+02.76|+00.55|+00.15
+      - Shelf|+02.76|+00.88|+00.14
+    - id: StoveBurner|-01.06|+00.95|-00.67
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-01.06|+00.95|-00.67
+      - StoveBurner|-01.06|+00.95|-01.13
+      - StoveBurner|-01.29|+00.95|-00.76
+      - StoveBurner|-01.29|+00.95|-01.02
+      - StoveKnob|-00.87|+00.90|-00.68
+      - StoveKnob|-00.87|+00.90|-00.83
+      - StoveKnob|-00.87|+00.90|-00.97
+      - StoveKnob|-00.87|+00.90|-01.12
+    - id: Drawer|-00.07|+00.75|-00.01
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.07|+00.75|-00.01
+      - Drawer|-00.45|+00.75|-00.01
+    - id: Cabinet|+00.12|+02.27|-02.00
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.12|+02.27|-02.00
+      - Cabinet|+00.20|+02.02|-02.00
+      - Cabinet|+01.18|+02.02|-02.00
+      - Cabinet|+01.74|+02.02|-02.00
+      - Cabinet|+01.75|+02.02|-01.03
+      - Cabinet|+01.75|+02.02|-01.40
+      - Cabinet|-00.46|+02.27|-02.00
+      - Cabinet|-01.10|+02.02|-02.00
+      - Cabinet|-01.15|+02.02|+00.38
+      - Cabinet|-01.15|+02.02|-00.77
+      - Cabinet|-01.15|+02.02|-01.98
+      - Cabinet|-01.15|+02.27|-00.84
+      - Cabinet|-01.15|+02.27|-01.42
+    - id: Cabinet|+01.38|+00.46|-01.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.38|+00.46|-01.69
+      - Cabinet|+01.39|+00.47|-01.06
+    - id: Cabinet|-00.42|+00.37|-00.01
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.42|+00.37|-00.01
+      - Cabinet|-00.45|+00.47|-00.01
+      - Cabinet|-00.84|+00.47|-00.05
+    - id: Cabinet|-00.82|+00.47|-01.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.82|+00.47|-01.69
+      - Cabinet|-00.84|+00.47|-01.67
+    separate:
+      Drawer:
+      - Drawer|-00.82|+00.75|-01.69
+  FloorPlan6:
+    capture: 261217_1547-FloorPlan6-4views-1600
+    groups:
+    - id: StoveBurner|+01.41|+00.92|+00.06
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.41|+00.92|+00.06
+      - StoveBurner|+01.41|+00.92|-00.34
+      - StoveBurner|+01.69|+00.92|+00.06
+      - StoveBurner|+01.69|+00.92|-00.34
+      - StoveKnob|+01.88|+01.09|+00.02
+      - StoveKnob|+01.88|+01.09|+00.15
+      - StoveKnob|+01.88|+01.09|-00.31
+      - StoveKnob|+01.88|+01.09|-00.44
+    - id: Drawer|-02.28|+00.79|+00.44
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-02.28|+00.79|+00.44
+      - Drawer|-02.28|+00.79|+00.90
+      - Drawer|-02.28|+00.79|+01.37
+      - Drawer|-02.28|+00.79|-00.03
+    - id: Cabinet|+01.57|+02.01|+00.47
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.57|+02.01|+00.47
+      - Cabinet|+01.57|+02.01|-00.78
+    - id: Cabinet|-02.15|+00.40|+00.64
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-02.15|+00.40|+00.64
+      - Cabinet|-02.15|+00.40|+00.70
+      - Cabinet|-02.15|+00.40|+01.58
+      - Cabinet|-02.15|+00.40|-00.24
+    - id: Cabinet|-02.29|+01.97|-01.33
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-02.29|+01.97|-01.33
+      - Cabinet|-02.45|+01.95|+00.36
+      - Cabinet|-02.45|+01.95|+00.41
+      - Cabinet|-02.45|+01.95|+01.64
+      - Cabinet|-02.45|+01.95|+01.69
+      - Cabinet|-02.45|+01.95|+02.93
+      - Cabinet|-02.45|+02.15|-00.29
+      - Cabinet|-02.45|+02.15|-01.28
+    separate:
+      Cabinet:
+      - Cabinet|+00.15|+02.01|-01.60
+  FloorPlan7:
+    capture: 261217_1604-FloorPlan7-4views-1600
+    groups:
+    - id: ShelvingUnit|+03.73|+00.01|+01.67
+      category: ShelvingUnit
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+03.73|+00.17|+01.67
+      - Shelf|+03.73|+00.55|+01.67
+      - Shelf|+03.73|+00.88|+01.67
+    - id: StoveBurner|+00.97|+00.96|-01.42
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+00.97|+00.96|-01.42
+      - StoveBurner|+00.97|+00.96|-01.69
+      - StoveBurner|+01.33|+00.96|-01.42
+      - StoveBurner|+01.33|+00.96|-01.69
+      - StoveKnob|+00.96|+00.91|-01.24
+      - StoveKnob|+01.09|+00.91|-01.24
+      - StoveKnob|+01.21|+00.91|-01.24
+      - StoveKnob|+01.34|+00.91|-01.24
+    - id: Drawer|-01.64|+00.68|-00.93
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-01.64|+00.68|-00.93
+      - Drawer|-02.06|+00.68|-01.58
+    - id: Cabinet|+00.38|+00.37|-01.24
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.38|+00.37|-01.24
+      - Cabinet|+00.78|+00.37|-01.24
+      - Cabinet|-00.57|+00.37|-01.24
+    - id: Cabinet|+00.52|+02.01|-01.54
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.52|+02.01|-01.54
+      - Cabinet|+00.85|+02.26|-01.54
+      - Cabinet|+01.45|+02.26|-01.54
+      - Cabinet|+01.78|+02.01|-01.54
+    - id: Cabinet|-00.71|+02.01|-01.54
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.71|+02.01|-01.54
+      - Cabinet|-01.67|+02.01|-01.54
+      - Cabinet|-02.17|+02.01|-01.54
+    - id: Cabinet|-01.48|+00.37|-01.24
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-01.48|+00.37|-01.24
+      - Cabinet|-02.22|+00.37|-01.87
+    separate:
+      Drawer:
+      - Drawer|+00.60|+00.68|-01.40
+      - Drawer|+01.65|+00.68|-01.40
+      Cabinet:
+      - Cabinet|+01.78|+00.37|-01.24
+  FloorPlan8:
+    capture: 261217_1624-FloorPlan8-4views-1600
+    groups:
+    - id: StoveBurner|-01.08|+00.94|-01.53
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-01.08|+00.94|-01.53
+      - StoveBurner|-01.08|+00.94|-01.81
+      - StoveBurner|-01.43|+00.94|-01.53
+      - StoveBurner|-01.43|+00.94|-01.81
+      - StoveKnob|-00.96|+01.10|-01.98
+      - StoveKnob|-01.11|+01.10|-01.98
+      - StoveKnob|-01.36|+01.10|-01.98
+      - StoveKnob|-01.52|+01.10|-01.98
+    - id: Drawer|+00.59|+00.75|-01.39
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.59|+00.75|-01.39
+      - Drawer|+00.86|+00.75|-00.70
+      - Drawer|+00.87|+00.75|-01.14
+    - id: Drawer|-00.38|+00.75|-01.39
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.38|+00.75|-01.39
+      - Drawer|-00.69|+00.75|-01.39
+    - id: Drawer|-01.80|+00.75|-01.39
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-01.80|+00.75|-01.39
+      - Drawer|-02.11|+00.75|-01.39
+    - id: Cabinet|+00.49|+02.06|-01.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.49|+02.06|-01.69
+      - Cabinet|+01.16|+02.06|-00.34
+      - Cabinet|+01.16|+02.06|-01.02
+      - Cabinet|-00.19|+02.06|-01.69
+      - Cabinet|-00.82|+02.06|-01.69
+      - Cabinet|-00.87|+02.01|-01.69
+      - Cabinet|-01.61|+02.01|-01.69
+      - Cabinet|-01.66|+02.06|-01.68
+    - id: Cabinet|+00.83|+00.40|-01.39
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.83|+00.40|-01.39
+      - Cabinet|+00.86|+00.40|-00.55
+      - Cabinet|+00.86|+00.40|-01.37
+      - Cabinet|-00.20|+00.40|-01.39
+      - Cabinet|-00.24|+00.40|-01.39
+      - Cabinet|-00.82|+00.40|-01.39
+    - id: Cabinet|-01.67|+00.40|-01.39
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-01.67|+00.40|-01.39
+      - Cabinet|-02.24|+00.40|-01.39
+    separate:
+      Drawer:
+      - Drawer|+00.86|+00.75|+00.43
+      Cabinet:
+      - Cabinet|+00.86|+00.40|+00.67
+  FloorPlan9:
+    capture: 261217_1605-FloorPlan9-4views-1600
+    groups:
+    - id: StoveBurner|+00.28|+00.92|+01.08
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+00.28|+00.92|+01.08
+      - StoveBurner|+00.28|+00.92|+01.35
+      - StoveBurner|+00.68|+00.92|+01.08
+      - StoveBurner|+00.68|+00.92|+01.35
+      - StoveKnob|+00.19|+01.09|+01.56
+      - StoveKnob|+00.34|+01.09|+01.56
+      - StoveKnob|+00.59|+01.09|+01.56
+      - StoveKnob|+00.75|+01.09|+01.56
+    - id: Drawer|+01.17|+00.79|-00.30
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+01.17|+00.79|-00.30
+      - Drawer|+01.52|+00.79|-00.30
+      - Drawer|+01.87|+00.79|-00.30
+      - Drawer|+02.21|+00.79|-00.30
+    - id: Drawer|+01.18|+00.79|+01.00
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+01.18|+00.79|+01.00
+      - Drawer|+01.53|+00.79|+01.00
+      - Drawer|+01.86|+00.79|+01.00
+      - Drawer|+02.19|+00.79|+01.00
+      - Drawer|+02.51|+00.79|+01.00
+      - Drawer|+02.84|+00.79|+01.00
+    - id: Cabinet|+00.02|+02.01|+01.31
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.02|+02.01|+01.31
+      - Cabinet|+00.07|+02.26|+01.31
+      - Cabinet|+00.97|+02.26|+01.31
+      - Cabinet|+01.03|+02.01|+01.31
+      - Cabinet|+01.67|+02.01|+01.31
+      - Cabinet|+01.73|+02.01|+01.31
+      - Cabinet|+02.33|+02.01|+01.31
+      - Cabinet|+02.37|+02.01|+01.31
+      - Cabinet|+02.99|+02.01|+01.31
+    - id: Cabinet|+00.33|+02.01|-00.61
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.33|+02.01|-00.61
+      - Cabinet|+00.36|+02.01|-00.61
+      - Cabinet|+00.98|+02.01|-00.61
+      - Cabinet|+01.02|+02.01|-00.61
+      - Cabinet|+01.68|+02.01|-00.61
+      - Cabinet|+01.72|+02.01|-00.61
+      - Cabinet|+02.35|+02.01|-00.61
+      - Cabinet|-00.28|+02.01|-00.61
+    - id: Cabinet|+01.02|+00.40|-00.30
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.02|+00.40|-00.30
+      - Cabinet|+01.67|+00.40|-00.30
+      - Cabinet|+01.72|+00.40|-00.30
+      - Cabinet|+02.35|+00.40|-00.30
+    - id: Cabinet|+01.03|+00.40|+01.00
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.03|+00.40|+01.00
+      - Cabinet|+01.68|+00.40|+01.00
+      - Cabinet|+01.72|+00.40|+01.00
+      - Cabinet|+02.33|+00.40|+01.00
+      - Cabinet|+02.37|+00.40|+01.00
+      - Cabinet|+02.98|+00.40|+01.00
+    separate:
+      Drawer:
+      - Drawer|-00.13|+00.79|+01.00
+      Cabinet:
+      - Cabinet|-00.27|+00.40|+01.00
+  FloorPlan10:
+    capture: 261217_1605-FloorPlan10-4views-1600
+    groups:
+    - id: ShelvingUnit|-01.64|+00.01|+02.72
+      category: ShelvingUnit
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|-01.64|+00.17|+02.72
+      - Shelf|-01.64|+00.55|+02.72
+      - Shelf|-01.64|+00.88|+02.72
+    - id: StoveBurner|+00.84|+00.92|-01.10
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+00.84|+00.92|-01.10
+      - StoveBurner|+00.84|+00.92|-01.50
+      - StoveBurner|+01.08|+00.92|-01.10
+      - StoveBurner|+01.08|+00.92|-01.50
+      - StoveKnob|+00.67|+00.90|-01.09
+      - StoveKnob|+00.67|+00.90|-01.24
+      - StoveKnob|+00.67|+00.90|-01.37
+      - StoveKnob|+00.67|+00.90|-01.52
+    - id: Drawer|+00.64|+00.27|-00.65
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.64|+00.27|-00.65
+      - Drawer|+00.64|+00.55|-00.65
+      - Drawer|+00.64|+00.76|-00.65
+    - id: Cabinet|+00.95|+02.16|-00.14
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.95|+02.16|-00.14
+      - Cabinet|+00.95|+02.16|-00.76
+      - Cabinet|+00.95|+02.16|-02.38
+      - Cabinet|+00.95|+02.44|-01.78
+    separate:
+      Cabinet:
+      - Cabinet|+00.65|+00.48|+00.24
+      - Cabinet|+00.65|+00.48|-01.72
+  FloorPlan11:
+    capture: 261217_1643-FloorPlan11-4views-1600
+    groups:
+    - id: StoveBurner|+01.01|+00.96|+00.29
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.01|+00.96|+00.29
+      - StoveBurner|+01.01|+00.96|+00.56
+      - StoveBurner|+01.36|+00.96|+00.29
+      - StoveBurner|+01.36|+00.96|+00.56
+      - StoveKnob|+01.00|+00.91|+00.12
+      - StoveKnob|+01.13|+00.91|+00.12
+      - StoveKnob|+01.25|+00.91|+00.12
+      - StoveKnob|+01.37|+00.91|+00.12
+    - id: Drawer|+00.02|+00.79|+00.30
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.02|+00.79|+00.30
+      - Drawer|+00.50|+00.79|+00.30
+    - id: Drawer|-00.15|+00.79|-01.50
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.15|+00.79|-01.50
+      - Drawer|-00.59|+00.79|-01.50
+      - Drawer|-01.10|+00.79|-01.50
+    - id: Cabinet|+00.06|+00.40|-01.35
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.06|+00.40|-01.35
+      - Cabinet|+00.10|+00.40|-01.35
+      - Cabinet|+01.08|+00.40|-01.35
+      - Cabinet|-00.40|+00.40|-01.35
+      - Cabinet|-00.82|+00.40|-01.35
+    - id: Cabinet|+00.73|+00.40|+00.15
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.73|+00.40|+00.15
+      - Cabinet|-00.18|+00.40|+00.15
+    separate:
+      Drawer:
+      - Drawer|+01.83|+00.79|+00.30
+      Cabinet:
+      - Cabinet|+01.67|+00.40|+00.15
+      - Cabinet|+01.97|+01.69|-01.65
+      - Cabinet|-00.19|+01.69|-01.65
+  FloorPlan12:
+    capture: 261217_1643-FloorPlan12-4views-1600
+    groups:
+    - id: StoveBurner|-00.83|+00.92|+01.47
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.83|+00.92|+01.47
+      - StoveBurner|-00.83|+00.92|+01.87
+      - StoveBurner|-01.11|+00.92|+01.47
+      - StoveBurner|-01.11|+00.92|+01.87
+      - StoveKnob|-00.65|+00.93|+01.36
+      - StoveKnob|-00.65|+00.93|+01.51
+      - StoveKnob|-00.65|+00.93|+01.76
+      - StoveKnob|-00.65|+00.93|+01.92
+    - id: Cabinet|+01.22|+00.39|+00.63
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.22|+00.39|+00.63
+      - Cabinet|+01.22|+00.55|+00.59
+      - Cabinet|+01.22|+01.39|+00.59
+      - Cabinet|+01.22|+02.01|+00.59
+    - id: Cabinet|+01.50|+01.81|+02.10
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.50|+01.81|+02.10
+      - Cabinet|+01.50|+01.81|+02.69
+      - Cabinet|+01.50|+02.11|+01.16
+      - Cabinet|+01.50|+02.11|+01.21
+      - Cabinet|+01.50|+02.11|+02.08
+    - id: Cabinet|-00.91|+01.81|+02.11
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.91|+01.81|+02.11
+      - Cabinet|-00.91|+01.81|+02.70
+      - Cabinet|-00.91|+02.05|-00.33
+      - Cabinet|-00.91|+02.11|+00.58
+      - Cabinet|-00.91|+02.11|+01.16
+      - Cabinet|-00.91|+02.11|+01.21
+      - Cabinet|-00.91|+02.11|+02.08
+    separate:
+      Drawer:
+      - Drawer|+01.37|+00.77|+00.92
+      - Drawer|+01.37|+00.77|+02.39
+      - Drawer|-00.78|+00.77|+00.92
+      - Drawer|-00.78|+00.77|+02.38
+      Cabinet:
+      - Cabinet|+01.22|+00.39|+02.11
+      - Cabinet|-00.63|+00.39|+00.63
+      - Cabinet|-00.63|+00.39|+02.11
+  FloorPlan13:
+    capture: 261217_1547-FloorPlan13-4views-1600
+    groups:
+    - id: StoveBurner|-02.47|+00.92|+01.71
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-02.47|+00.92|+01.71
+      - StoveBurner|-02.47|+00.92|+02.01
+      - StoveBurner|-02.92|+00.92|+01.71
+      - StoveBurner|-02.92|+00.92|+02.01
+      - StoveKnob|-02.35|+01.10|+01.56
+      - StoveKnob|-02.51|+01.10|+01.56
+      - StoveKnob|-02.79|+01.10|+01.56
+      - StoveKnob|-02.97|+01.10|+01.56
+    - id: Drawer|-00.51|+00.78|+04.62
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.51|+00.78|+04.62
+      - Drawer|-00.51|+00.78|+05.27
+      - Drawer|-00.51|+00.78|+05.92
+      - Drawer|-00.51|+00.78|+06.57
+    - id: Drawer|-03.19|+00.78|+05.16
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-03.19|+00.78|+05.16
+      - Drawer|-03.51|+00.78|+05.16
+      - Drawer|-03.80|+00.78|+05.16
+      - Drawer|-04.09|+00.78|+04.66
+    - id: Drawer|-03.42|+00.78|+01.96
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-03.42|+00.78|+01.96
+      - Drawer|-03.80|+00.78|+01.96
+      - Drawer|-04.13|+00.80|+02.50
+    - id: Cabinet|-00.33|+02.25|+03.01
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.33|+02.25|+03.01
+      - Cabinet|-00.33|+02.25|+04.21
+      - Cabinet|-00.33|+02.25|+04.31
+      - Cabinet|-00.33|+02.25|+05.51
+      - Cabinet|-00.33|+02.25|+05.61
+      - Cabinet|-00.33|+02.25|+06.81
+    - id: Cabinet|-00.64|+00.39|+04.30
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.64|+00.39|+04.30
+      - Cabinet|-00.64|+00.39|+05.58
+      - Cabinet|-00.64|+00.39|+05.60
+      - Cabinet|-00.64|+00.39|+06.88
+    - id: Cabinet|-03.04|+00.39|+05.03
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-03.04|+00.39|+05.03
+      - Cabinet|-03.64|+00.39|+05.03
+      - Cabinet|-03.67|+00.39|+05.03
+      - Cabinet|-03.96|+00.39|+04.34
+    - id: Cabinet|-03.04|+01.94|+05.32
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-03.04|+01.94|+05.32
+      - Cabinet|-04.11|+01.94|+05.32
+    - id: Cabinet|-03.19|+00.39|+02.09
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-03.19|+00.39|+02.09
+      - Cabinet|-03.92|+00.40|+02.09
+      - Cabinet|-03.96|+00.39|+02.12
+      - Cabinet|-03.96|+00.39|+02.88
+      - Cabinet|-03.97|+00.39|+02.89
+      - Cabinet|-03.97|+00.39|+03.66
+    - id: Cabinet|-03.20|+01.93|+01.78
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-03.20|+01.93|+01.78
+      - Cabinet|-04.28|+01.93|+02.23
+    separate:
+      Drawer:
+      - Drawer|-01.86|+00.78|+01.96
+      Cabinet:
+      - Cabinet|-01.54|+00.39|+02.09
+      - Cabinet|-01.58|+01.93|+01.78
+  FloorPlan14:
+    capture: 261217_1643-FloorPlan14-4views-1600
+    groups:
+    - id: StoveBurner|+01.54|+00.91|-00.32
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.54|+00.91|-00.32
+      - StoveBurner|+01.55|+00.91|+00.08
+      - StoveBurner|+01.81|+00.91|+00.08
+      - StoveBurner|+01.81|+00.91|-00.32
+      - StoveKnob|+01.36|+00.82|+00.09
+      - StoveKnob|+01.36|+00.82|-00.05
+      - StoveKnob|+01.36|+00.82|-00.18
+      - StoveKnob|+01.36|+00.82|-00.32
+    - id: Cabinet|+01.66|+02.05|+00.67
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.66|+02.05|+00.67
+      - Cabinet|+01.66|+02.05|-00.61
+      - Cabinet|+01.66|+02.05|-01.21
+      - Cabinet|+01.66|+02.05|-01.89
+      - Cabinet|+01.66|+02.06|+00.19
+      - Cabinet|+01.66|+02.06|-00.59
+      - Cabinet|+01.66|+02.30|+00.69
+      - Cabinet|+01.66|+02.30|+01.31
+    separate: {}
+  FloorPlan15:
+    capture: 261217_1643-FloorPlan15-4views-1600
+    groups:
+    - id: StoveBurner|-03.14|+00.96|+01.97
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-03.14|+00.96|+01.97
+      - StoveBurner|-03.15|+00.96|+02.37
+      - StoveBurner|-03.42|+00.96|+01.97
+      - StoveBurner|-03.42|+00.96|+02.37
+      - StoveKnob|-03.60|+01.11|+01.87
+      - StoveKnob|-03.60|+01.11|+02.02
+      - StoveKnob|-03.60|+01.11|+02.27
+      - StoveKnob|-03.60|+01.11|+02.43
+    - id: Drawer|-03.12|+00.78|+02.92
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-03.12|+00.78|+02.92
+      - Drawer|-03.12|+00.78|+03.30
+    - id: Cabinet|-01.42|+00.39|+03.46
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-01.42|+00.39|+03.46
+      - Cabinet|-02.19|+00.39|+03.47
+      - Cabinet|-02.21|+00.39|+03.46
+      - Cabinet|-02.96|+00.39|+03.46
+    - id: Cabinet|-03.35|+02.21|+01.72
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-03.35|+02.21|+01.72
+      - Cabinet|-03.35|+02.21|+02.65
+      - Cabinet|-03.37|+01.93|+01.06
+      - Cabinet|-03.37|+01.93|+02.68
+      - Cabinet|-03.37|+01.93|+03.96
+    separate:
+      Drawer:
+      - Drawer|-03.12|+00.78|+01.36
+      Cabinet:
+      - Cabinet|-02.99|+00.39|+01.04
+      - Cabinet|-02.99|+00.39|+02.68
+  FloorPlan16:
+    capture: 261217_1644-FloorPlan16-4views-1600
+    groups:
+    - id: StoveBurner|+01.76|+01.02|-01.60
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.76|+01.02|-01.60
+      - StoveBurner|+01.84|+01.02|-01.84
+      - StoveBurner|+02.12|+01.02|-01.84
+      - StoveBurner|+02.18|+01.02|-01.60
+      - StoveKnob|+01.93|+01.04|-01.51
+      - StoveKnob|+01.93|+01.04|-01.59
+      - StoveKnob|+02.02|+01.04|-01.51
+      - StoveKnob|+02.02|+01.04|-01.59
+    - id: Drawer|+01.65|+00.83|+01.67
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+01.65|+00.83|+01.67
+      - Drawer|+01.94|+00.83|+01.35
+      - Drawer|+02.23|+00.83|+01.04
+      - Drawer|+02.52|+00.83|+00.72
+      - Drawer|+02.69|+00.83|+00.16
+      - Drawer|+02.69|+00.83|-00.27
+      - Drawer|+02.69|+00.83|-00.70
+      - Drawer|+02.69|+00.83|-01.13
+    - id: Drawer|-00.64|+00.83|+01.95
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.64|+00.83|+01.95
+      - Drawer|-00.64|+00.83|+02.42
+    - id: Cabinet|+01.14|+02.23|-01.71
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.14|+02.23|-01.71
+      - Cabinet|+01.50|+02.48|-01.71
+      - Cabinet|+02.39|+02.48|-01.71
+      - Cabinet|+02.73|+02.23|-01.71
+      - Cabinet|+02.75|+02.22|+00.02
+      - Cabinet|+02.75|+02.22|-00.83
+      - Cabinet|+02.75|+02.22|-00.84
+      - Cabinet|+02.75|+02.22|-01.69
+    - id: Cabinet|+01.31|+00.47|+01.64
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.31|+00.47|+01.64
+      - Cabinet|+01.88|+00.38|+01.02
+      - Cabinet|+01.89|+00.38|+01.01
+      - Cabinet|+02.47|+00.38|+00.38
+      - Cabinet|+02.47|+00.38|-00.48
+      - Cabinet|+02.47|+00.38|-00.49
+      - Cabinet|+02.47|+00.38|-01.34
+      - Cabinet|+02.47|+00.47|+00.37
+    - id: Cabinet|-00.36|+00.38|+01.71
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.36|+00.38|+01.71
+      - Cabinet|-00.36|+00.38|+02.63
+    - id: Cabinet|-00.66|+02.23|+00.59
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.66|+02.23|+00.59
+      - Cabinet|-00.66|+02.50|+00.16
+      - Cabinet|-00.66|+02.50|-00.87
+      - Cabinet|-00.82|+02.22|+00.62
+      - Cabinet|-00.82|+02.22|+01.60
+      - Cabinet|-00.82|+02.22|+01.62
+      - Cabinet|-00.82|+02.22|+02.61
+    separate:
+      Drawer:
+      - Drawer|+01.35|+00.84|-01.54
+      - Drawer|-00.64|+00.83|+00.62
+      Cabinet:
+      - Cabinet|+01.14|+00.39|-01.36
+      - Cabinet|-00.36|+00.38|+00.27
+  FloorPlan17:
+    capture: 261217_1644-FloorPlan17-4views-1600
+    groups:
+    - id: DiningTable|-01.18|+00.01|+02.41
+      category: DiningTable
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|-01.18|+00.13|+02.41
+      - Shelf|-01.18|+00.44|+02.41
+    - id: StoveBurner|+00.50|+00.93|-00.47
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+00.50|+00.93|-00.47
+      - StoveBurner|+00.50|+00.93|-00.74
+      - StoveBurner|+00.80|+00.93|-00.47
+      - StoveBurner|+00.80|+00.93|-00.74
+      - StoveKnob|+00.43|+01.09|-00.91
+      - StoveKnob|+00.55|+01.09|-00.91
+      - StoveKnob|+00.78|+01.09|-00.91
+      - StoveKnob|+00.89|+01.09|-00.91
+    - id: Drawer|+01.12|+00.79|+00.37
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+01.12|+00.79|+00.37
+      - Drawer|+01.12|+00.79|+00.73
+      - Drawer|+01.12|+00.79|+01.08
+      - Drawer|+01.12|+00.79|-00.02
+    - id: Drawer|-01.12|+00.79|+00.21
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-01.12|+00.79|+00.21
+      - Drawer|-01.12|+00.79|-00.17
+    - id: Cabinet|+00.34|+00.40|-00.35
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.34|+00.40|-00.35
+      - Cabinet|-00.37|+00.40|-00.35
+    - id: Cabinet|+00.59|+02.31|-00.65
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.59|+02.31|-00.65
+      - Cabinet|+01.19|+02.06|+00.38
+      - Cabinet|+01.19|+02.06|-00.64
+      - Cabinet|+01.19|+02.31|+00.43
+      - Cabinet|+01.19|+02.31|+01.18
+    - id: Cabinet|+00.99|+00.40|+00.53
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.99|+00.40|+00.53
+      - Cabinet|+00.99|+00.40|+00.58
+      - Cabinet|+00.99|+00.40|+01.23
+      - Cabinet|+00.99|+00.40|-00.18
+    - id: Cabinet|-00.57|+02.06|-00.65
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.57|+02.06|-00.65
+      - Cabinet|-01.10|+02.06|-00.65
+      - Cabinet|-01.19|+02.06|+00.38
+      - Cabinet|-01.19|+02.06|-00.28
+      - Cabinet|-01.19|+02.06|-00.33
+      - Cabinet|-01.19|+02.31|+00.43
+      - Cabinet|-01.19|+02.31|+01.38
+    - id: Cabinet|-00.99|+00.40|+00.37
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.99|+00.40|+00.37
+      - Cabinet|-00.99|+00.40|-00.34
+    separate: {}
+  FloorPlan18:
+    capture: 261217_1644-FloorPlan18-4views-1600
+    groups:
+    - id: StoveBurner|+01.32|+00.98|+03.85
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.32|+00.98|+03.85
+      - StoveBurner|+01.32|+00.98|+04.29
+      - StoveBurner|+01.56|+00.98|+03.85
+      - StoveBurner|+01.56|+00.98|+04.29
+      - StoveKnob|+01.14|+00.93|+03.82
+      - StoveKnob|+01.14|+00.93|+03.99
+      - StoveKnob|+01.14|+00.93|+04.14
+      - StoveKnob|+01.14|+00.93|+04.31
+    - id: Drawer|+00.12|+00.80|+00.52
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.12|+00.80|+00.52
+      - Drawer|+00.74|+00.80|+00.52
+      - Drawer|-00.48|+00.80|+00.52
+    - id: Cabinet|+00.25|+02.13|+00.43
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.25|+02.13|+00.43
+      - Cabinet|+01.27|+02.13|+00.43
+      - Cabinet|+01.32|+02.13|+00.52
+      - Cabinet|+01.32|+02.13|+01.53
+      - Cabinet|-00.26|+02.13|+00.43
+    - id: Cabinet|+00.44|+00.42|+00.74
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.44|+00.42|+00.74
+      - Cabinet|-00.17|+00.42|+00.74
+      - Cabinet|-00.78|+00.42|+00.74
+    - id: Cabinet|+01.05|+00.42|+01.71
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.05|+00.42|+01.71
+      - Cabinet|+01.05|+00.42|+02.94
+      - Cabinet|+01.05|+00.42|+02.99
+    - id: Cabinet|+01.31|+02.46|+03.61
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.31|+02.46|+03.61
+      - Cabinet|+01.31|+02.46|+04.36
+      - Cabinet|+01.32|+02.13|+03.10
+      - Cabinet|+01.32|+02.13|+04.89
+    separate:
+      Drawer:
+      - Drawer|+01.28|+00.80|+03.29
+      - Drawer|+01.28|+00.81|+04.72
+      Cabinet:
+      - Cabinet|+01.05|+00.42|+04.55
+  FloorPlan19:
+    capture: 261217_1644-FloorPlan19-4views-1600
+    groups:
+    - id: StoveBurner|-00.17|+00.94|-02.03
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.17|+00.94|-02.03
+      - StoveBurner|-00.17|+00.94|-02.45
+      - StoveBurner|-00.38|+00.94|-02.03
+      - StoveBurner|-00.38|+00.94|-02.45
+      - StoveKnob|-00.57|+00.90|-02.00
+      - StoveKnob|-00.57|+00.90|-02.17
+      - StoveKnob|-00.57|+00.90|-02.31
+      - StoveKnob|-00.57|+00.90|-02.47
+    - id: Drawer|-00.45|+00.80|-00.76
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.45|+00.80|-00.76
+      - Drawer|-00.45|+00.80|-01.41
+    - id: Drawer|-00.45|+00.80|-02.97
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.45|+00.80|-02.97
+      - Drawer|-00.45|+00.80|-03.35
+    - id: Cabinet|-00.19|+01.21|-04.24
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.19|+01.21|-04.24
+      - Cabinet|-00.23|+01.80|-00.45
+      - Cabinet|-00.23|+01.80|-01.74
+      - Cabinet|-00.23|+01.80|-02.73
+      - Cabinet|-00.24|+02.10|-01.77
+      - Cabinet|-00.24|+02.10|-02.71
+      - Cabinet|-01.23|+01.81|-03.76
+    - id: Cabinet|-00.58|+00.39|-00.45
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.58|+00.39|-00.45
+      - Cabinet|-00.58|+00.39|-01.73
+    - id: Cabinet|-00.58|+00.39|-02.74
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.58|+00.39|-02.74
+      - Cabinet|-00.58|+00.39|-03.48
+      - Cabinet|-00.61|+00.39|-03.51
+      - Cabinet|-01.36|+00.39|-03.51
+      - Cabinet|-01.38|+00.39|-03.51
+      - Cabinet|-02.15|+00.39|-03.51
+    - id: Cabinet|-02.81|+01.81|-03.76
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-02.81|+01.81|-03.76
+      - Cabinet|-03.02|+02.10|-01.74
+      - Cabinet|-03.02|+02.10|-02.68
+      - Cabinet|-03.23|+01.80|-03.34
+      - Cabinet|-06.01|+01.14|-06.02
+    separate:
+      Drawer:
+      - Drawer|-03.10|+00.80|-02.97
+      Cabinet:
+      - Cabinet|-02.98|+00.39|-03.20
+  FloorPlan20:
+    capture: 261217_1644-FloorPlan20-4views-1600
+    groups:
+    - id: DiningTable|+00.17|+00.01|+00.68
+      category: DiningTable
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+00.17|+00.16|+00.68
+      - Shelf|+00.17|+00.53|+00.68
+    - id: ShelvingUnit|+01.60|+00.01|+02.48
+      category: ShelvingUnit
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+01.60|+00.17|+02.48
+      - Shelf|+01.60|+00.55|+02.48
+      - Shelf|+01.60|+00.88|+02.48
+    - id: StoveBurner|+01.57|+00.94|-00.36
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.57|+00.94|-00.36
+      - StoveBurner|+01.57|+00.94|-00.76
+      - StoveBurner|+01.85|+00.94|-00.36
+      - StoveBurner|+01.85|+00.94|-00.76
+      - StoveKnob|+02.04|+01.09|-00.25
+      - StoveKnob|+02.04|+01.09|-00.41
+      - StoveKnob|+02.04|+01.09|-00.65
+      - StoveKnob|+02.04|+01.09|-00.82
+    - id: Cabinet|+00.20|+02.02|-02.00
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.20|+02.02|-02.00
+      - Cabinet|+01.18|+02.02|-02.00
+      - Cabinet|+01.72|+02.02|-02.00
+      - Cabinet|+01.75|+02.02|-01.03
+      - Cabinet|+01.75|+02.02|-01.40
+      - Cabinet|-00.46|+02.27|-02.00
+      - Cabinet|-01.10|+02.02|-02.00
+      - Cabinet|-01.15|+02.02|-01.98
+      - Cabinet|-01.15|+02.27|-00.83
+    - id: Cabinet|+01.38|+00.47|-01.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.38|+00.47|-01.69
+      - Cabinet|+01.39|+00.47|-01.06
+    - id: Cabinet|-00.82|+00.47|-01.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.82|+00.47|-01.69
+      - Cabinet|-00.84|+00.47|-01.67
+    separate:
+      Drawer:
+      - Drawer|-00.82|+00.75|-01.69
+  FloorPlan21:
+    capture: 261217_1659-FloorPlan21-4views-1600
+    groups:
+    - id: DiningTable|-00.35|-00.03|+00.86
+      category: DiningTable
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|-00.35|+00.12|+00.86
+      - Shelf|-00.35|+00.50|+00.86
+    - id: SideTable|+00.77|-00.03|+00.44
+      category: SideTable
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|+00.77|+00.23|+00.44
+      - Shelf|+00.77|+00.46|+00.45
+    - id: StoveBurner|-01.55|+00.89|+00.79
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-01.55|+00.89|+00.79
+      - StoveBurner|-01.56|+00.89|+01.05
+      - StoveBurner|-02.10|+00.89|+00.79
+      - StoveBurner|-02.10|+00.89|+01.05
+      - StoveKnob|-01.60|+00.87|+00.52
+      - StoveKnob|-01.75|+00.87|+00.52
+      - StoveKnob|-01.90|+00.87|+00.52
+      - StoveKnob|-02.06|+00.87|+00.52
+    - id: Cabinet|+00.51|+00.35|+00.16
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.51|+00.35|+00.16
+      - Cabinet|+00.51|+00.35|-00.43
+    - id: Cabinet|+00.72|+01.82|+00.67
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.72|+01.82|+00.67
+      - Cabinet|+00.72|+01.82|-00.40
+    separate:
+      Drawer:
+      - Drawer|+00.71|+00.77|-00.13
+  FloorPlan22:
+    capture: 261217_1700-FloorPlan22-4views-1600
+    groups:
+    - id: StoveBurner|-02.62|+00.89|-00.40
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-02.62|+00.89|-00.40
+      - StoveBurner|-02.62|+00.89|-00.71
+      - StoveBurner|-02.82|+00.89|-00.40
+      - StoveBurner|-02.82|+00.89|-00.71
+      - StoveKnob|-02.43|+00.86|-00.32
+      - StoveKnob|-02.43|+00.86|-00.48
+      - StoveKnob|-02.43|+00.86|-00.62
+      - StoveKnob|-02.43|+00.86|-00.78
+    - id: Cabinet|+00.17|+02.01|-01.20
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.17|+02.01|-01.20
+      - Cabinet|+00.24|+02.01|-01.20
+      - Cabinet|+01.12|+02.01|-01.20
+      - Cabinet|-00.77|+02.01|-01.20
+      - Cabinet|-00.84|+02.01|-01.20
+      - Cabinet|-01.77|+02.01|-01.20
+      - Cabinet|-01.84|+02.01|-01.20
+      - Cabinet|-02.63|+02.01|-01.20
+      - Cabinet|-02.65|+02.01|+00.36
+      - Cabinet|-02.65|+02.01|-00.95
+      - Cabinet|-02.65|+02.08|-00.23
+      - Cabinet|-02.65|+02.08|-00.88
+      - Cabinet|-02.65|+02.20|+00.43
+      - Cabinet|-02.65|+02.20|+01.67
+    - id: Cabinet|+00.48|+00.39|-00.90
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.48|+00.39|-00.90
+      - Cabinet|+01.13|+00.47|-00.90
+    - id: Cabinet|-00.82|+00.47|-00.91
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.82|+00.47|-00.91
+      - Cabinet|-01.80|+00.47|-00.91
+      - Cabinet|-01.85|+00.39|-00.90
+    separate:
+      Drawer:
+      - Drawer|+00.26|+00.78|-01.08
+      - Drawer|-02.03|+00.78|-01.08
+      - Drawer|-02.57|+00.78|+00.10
+      Cabinet:
+      - Cabinet|-02.39|+00.39|+00.38
+  FloorPlan23:
+    capture: 261217_1700-FloorPlan23-4views-1600
+    groups:
+    - id: DiningTable|-02.43|+00.00|-01.69
+      category: DiningTable
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|-02.43|+00.15|-01.69
+      - Shelf|-02.43|+00.52|-01.69
+    - id: StoveBurner|-01.13|+00.93|-03.50
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-01.13|+00.93|-03.50
+      - StoveBurner|-01.13|+00.93|-03.75
+      - StoveBurner|-01.52|+00.93|-03.50
+      - StoveBurner|-01.52|+00.93|-03.75
+      - StoveKnob|-01.03|+01.08|-03.96
+      - StoveKnob|-01.18|+01.08|-03.96
+      - StoveKnob|-01.42|+01.08|-03.96
+      - StoveKnob|-01.58|+01.08|-03.96
+    - id: Drawer|-00.45|+00.78|-03.27
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.45|+00.78|-03.27
+      - Drawer|-00.75|+00.78|-03.55
+    - id: Cabinet|-00.30|+01.92|-02.50
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.30|+01.92|-02.50
+      - Cabinet|-00.31|+02.14|-01.54
+      - Cabinet|-00.31|+02.14|-02.48
+      - Cabinet|-00.33|+01.92|-03.39
+    - id: Cabinet|-00.58|+00.39|-01.80
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.58|+00.39|-01.80
+      - Cabinet|-00.58|+00.39|-02.20
+    - id: Cabinet|-00.58|+00.39|-03.40
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.58|+00.39|-03.40
+      - Cabinet|-00.88|+00.39|-03.42
+    - id: Cabinet|-00.88|+02.14|-03.69
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.88|+02.14|-03.69
+      - Cabinet|-01.76|+02.14|-03.69
+    separate: {}
+  FloorPlan24:
+    capture: 261217_1700-FloorPlan24-4views-1600
+    groups:
+    - id: StoveBurner|+00.64|+00.84|+01.38
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+00.64|+00.84|+01.38
+      - StoveBurner|+00.64|+00.84|+01.77
+      - StoveBurner|+00.91|+00.84|+01.38
+      - StoveBurner|+00.91|+00.84|+01.77
+      - StoveKnob|+01.10|+01.00|+01.32
+      - StoveKnob|+01.10|+01.00|+01.48
+      - StoveKnob|+01.10|+01.00|+01.73
+      - StoveKnob|+01.10|+01.00|+01.89
+    - id: Drawer|+00.73|+00.70|+02.20
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.73|+00.70|+02.20
+      - Drawer|+00.73|+00.70|+02.53
+    - id: Cabinet|+00.58|+00.39|+02.36
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.58|+00.39|+02.36
+      - Cabinet|+00.58|+00.39|+02.69
+    - id: Cabinet|-00.42|+00.67|+03.74
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.42|+00.67|+03.74
+      - Cabinet|-00.42|+01.70|+03.74
+      - Cabinet|-01.10|+01.93|+03.73
+      - Cabinet|-01.14|+00.39|+03.52
+      - Cabinet|-01.96|+01.93|+03.73
+      - Cabinet|-01.97|+00.39|+03.52
+      - Cabinet|-01.98|+01.78|+03.73
+      - Cabinet|-01.99|+00.39|+03.51
+      - Cabinet|-02.62|+01.93|+03.73
+      - Cabinet|-02.95|+01.93|+03.73
+    - id: Cabinet|-02.38|+00.64|+01.68
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-02.38|+00.64|+01.68
+      - Cabinet|-02.38|+01.41|+01.68
+      - Cabinet|-02.38|+01.69|+02.57
+      - Cabinet|-02.38|+01.93|+01.69
+      - Cabinet|-02.38|+02.01|+01.06
+      - Cabinet|-02.38|+02.01|+01.69
+      - Cabinet|-02.38|+02.01|+02.56
+      - Cabinet|-02.38|+02.01|+03.18
+    - id: Cabinet|-02.43|+00.44|+03.17
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-02.43|+00.44|+03.17
+      - Cabinet|-02.43|+00.44|+03.42
+    separate:
+      Drawer:
+      - Drawer|+00.73|+00.70|+00.98
+      - Drawer|-02.11|+00.71|+03.66
+      Cabinet:
+      - Cabinet|+00.58|+00.39|+00.82
+  FloorPlan25:
+    capture: 261217_1700-FloorPlan25-4views-1600
+    groups:
+    - id: StoveBurner|-00.24|+00.82|+01.68
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.24|+00.82|+01.68
+      - StoveBurner|-00.24|+00.82|+02.08
+      - StoveBurner|-00.52|+00.82|+01.68
+      - StoveBurner|-00.52|+00.82|+02.08
+      - StoveKnob|-00.07|+01.00|+01.61
+      - StoveKnob|-00.07|+01.00|+01.77
+      - StoveKnob|-00.07|+01.00|+02.02
+      - StoveKnob|-00.07|+01.00|+02.17
+    - id: Drawer|-00.40|+00.70|+00.91
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.40|+00.70|+00.91
+      - Drawer|-00.40|+00.70|+01.25
+    - id: Drawer|-00.86|+00.71|+00.42
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.86|+00.71|+00.42
+      - Drawer|-01.13|+00.71|+00.42
+    - id: Cabinet|-00.55|+00.39|+00.75
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.55|+00.39|+00.75
+      - Cabinet|-00.55|+00.39|+01.41
+    - id: Cabinet|-00.73|+00.39|+00.57
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.73|+00.39|+00.57
+      - Cabinet|-01.26|+00.39|+00.57
+      - Cabinet|-01.29|+00.39|+00.56
+      - Cabinet|-02.24|+00.39|+00.56
+    - id: Cabinet|-02.38|+02.01|+02.58
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-02.38|+02.01|+02.58
+      - Cabinet|-02.38|+02.02|+01.72
+      - Cabinet|-02.46|+01.80|+00.23
+      - Cabinet|-02.77|+01.80|+00.51
+      - Cabinet|-02.78|+01.80|+00.82
+      - Cabinet|-02.78|+01.80|+00.83
+    separate:
+      Drawer:
+      - Drawer|-02.59|+00.70|+01.51
+      Cabinet:
+      - Cabinet|-02.44|+00.39|+01.67
+  FloorPlan26:
+    capture: 261217_1700-FloorPlan26-4views-1600
+    groups:
+    - id: StoveBurner|-00.25|+00.92|+04.27
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.25|+00.92|+04.27
+      - StoveBurner|-00.25|+00.92|+04.67
+      - StoveBurner|-00.54|+00.92|+04.27
+      - StoveBurner|-00.54|+00.92|+04.67
+      - StoveKnob|-00.06|+01.09|+04.22
+      - StoveKnob|-00.06|+01.09|+04.38
+      - StoveKnob|-00.06|+01.09|+04.63
+      - StoveKnob|-00.06|+01.09|+04.78
+    - id: Drawer|-01.82|+00.70|+00.41
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-01.82|+00.70|+00.41
+      - Drawer|-02.32|+00.70|+00.41
+    - id: Cabinet|-00.48|+02.05|+00.39
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.48|+02.05|+00.39
+      - Cabinet|-00.52|+02.05|+00.39
+      - Cabinet|-01.48|+02.05|+00.39
+      - Cabinet|-01.51|+02.05|+00.39
+      - Cabinet|-02.47|+02.05|+00.39
+    - id: Cabinet|-00.56|+00.49|+00.65
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.56|+00.49|+00.65
+      - Cabinet|-00.60|+00.49|+00.65
+      - Cabinet|-01.55|+00.49|+00.65
+      - Cabinet|-01.59|+00.49|+00.65
+      - Cabinet|-02.55|+00.49|+00.65
+    separate:
+      Drawer:
+      - Drawer|-00.33|+00.70|+00.41
+  FloorPlan27:
+    capture: 261217_1700-FloorPlan27-4views-1600
+    groups:
+    - id: StoveBurner|+01.86|+00.93|+01.11
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+01.86|+00.93|+01.11
+      - StoveBurner|+01.87|+00.93|+01.50
+      - StoveBurner|+02.14|+00.93|+01.11
+      - StoveBurner|+02.14|+00.93|+01.50
+      - StoveKnob|+02.33|+01.09|+01.05
+      - StoveKnob|+02.33|+01.09|+01.21
+      - StoveKnob|+02.33|+01.09|+01.46
+      - StoveKnob|+02.33|+01.09|+01.61
+    - id: Cabinet|+00.35|+00.39|+02.36
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.35|+00.39|+02.36
+      - Cabinet|+01.51|+00.39|+02.36
+    - id: Cabinet|+01.97|+02.11|+02.62
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.97|+02.11|+02.62
+      - Cabinet|+02.04|+01.81|+00.28
+      - Cabinet|+02.04|+01.81|+00.87
+      - Cabinet|+02.04|+02.11|+00.89
+      - Cabinet|+02.04|+02.11|+01.77
+      - Cabinet|+02.04|+02.11|+01.81
+      - Cabinet|+02.04|+02.11|+02.62
+    separate:
+      Drawer:
+      - Drawer|+01.91|+00.77|+02.06
+      - Drawer|+02.17|+00.77|+00.58
+      - Drawer|-00.02|+00.77|+02.06
+      Cabinet:
+      - Cabinet|+00.13|+00.39|+01.77
+      - Cabinet|+01.76|+00.39|+00.87
+      - Cabinet|+01.76|+00.39|+02.35
+  FloorPlan28:
+    capture: 261217_1700-FloorPlan28-4views-1600
+    groups:
+    - id: SideTable|-04.03|+00.00|-00.30
+      category: SideTable
+      also:
+      - Shelf
+      rule: inside
+      status: candidate
+      members:
+      - Shelf|-04.03|+00.26|-00.30
+      - Shelf|-04.03|+00.49|-00.30
+    - id: StoveBurner|-00.22|+00.92|-01.85
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.22|+00.92|-01.85
+      - StoveBurner|-00.22|+00.92|-02.24
+      - StoveBurner|-00.44|+00.92|-01.85
+      - StoveBurner|-00.44|+00.92|-02.24
+      - StoveKnob|-00.62|+00.90|-01.83
+      - StoveKnob|-00.62|+00.90|-01.98
+      - StoveKnob|-00.62|+00.90|-02.13
+      - StoveKnob|-00.62|+00.90|-02.29
+    - id: Cabinet|-00.33|+01.89|-02.51
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.33|+01.89|-02.51
+      - Cabinet|-00.34|+01.89|-01.29
+      - Cabinet|-00.34|+02.11|-00.39
+      - Cabinet|-00.34|+02.11|-01.27
+      - Cabinet|-00.34|+02.11|-01.63
+      - Cabinet|-00.34|+02.11|-02.50
+      - Cabinet|-00.35|+01.89|-03.29
+    - id: Cabinet|-00.63|+00.39|-02.51
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.63|+00.39|-02.51
+      - Cabinet|-00.63|+00.39|-03.01
+      - Cabinet|-01.01|+00.39|-03.37
+    separate:
+      Drawer:
+      - Drawer|-00.48|+00.78|-02.74
+      - Drawer|-00.50|+00.78|-01.45
+      - Drawer|-01.15|+00.78|-03.50
+      Cabinet:
+      - Cabinet|-00.63|+00.39|-01.61
+  FloorPlan29:
+    capture: 261217_1701-FloorPlan29-4views-1600
+    groups:
+    - id: StoveBurner|+00.00|+01.05|-01.40
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|+00.00|+01.05|-01.40
+      - StoveBurner|+00.12|+01.04|-01.63
+      - StoveBurner|+00.25|+01.05|-01.40
+      - StoveBurner|+00.39|+01.04|-01.63
+      - StoveBurner|+00.50|+01.05|-01.40
+      - StoveKnob|+00.00|+01.05|-01.22
+      - StoveKnob|+00.09|+01.05|-01.22
+      - StoveKnob|+00.25|+01.05|-01.22
+      - StoveKnob|+00.39|+01.05|-01.22
+      - StoveKnob|+00.49|+01.05|-01.22
+    - id: Cabinet|+01.32|+01.96|-01.31
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+01.32|+01.96|-01.31
+      - Cabinet|+01.34|+00.59|-01.11
+      - Cabinet|+01.99|+00.59|-01.11
+      - Cabinet|+01.99|+01.40|-01.11
+    - id: Cabinet|-00.85|+00.59|-01.11
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.85|+00.59|-01.11
+      - Cabinet|-01.53|+00.59|-01.11
+    - id: Cabinet|-00.87|+01.96|-01.31
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.87|+01.96|-01.31
+      - Cabinet|-01.55|+02.00|-01.11
+    separate: {}
+  FloorPlan30:
+    capture: 261217_1701-FloorPlan30-4views-1600
+    groups:
+    - id: StoveBurner|-00.24|+00.90|-01.09
+      category: StoveBurner
+      also:
+      - StoveKnob
+      rule: stove
+      status: candidate
+      members:
+      - StoveBurner|-00.24|+00.90|-01.09
+      - StoveBurner|-00.42|+00.90|-00.92
+      - StoveBurner|-00.42|+00.90|-01.27
+      - StoveBurner|-00.60|+00.90|-01.09
+      - StoveKnob|-00.09|+00.79|-01.01
+      - StoveKnob|-00.18|+00.79|-00.92
+      - StoveKnob|-00.28|+00.79|-00.82
+      - StoveKnob|-00.37|+00.79|-00.72
+    - id: Drawer|+00.38|+00.19|-01.51
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+00.38|+00.19|-01.51
+      - Drawer|+00.38|+00.38|-01.51
+      - Drawer|+00.38|+00.57|-01.51
+      - Drawer|+00.38|+00.77|-01.51
+      - Drawer|-00.05|+00.19|-01.32
+      - Drawer|-00.05|+00.38|-01.32
+      - Drawer|-00.05|+00.57|-01.32
+      - Drawer|-00.05|+00.77|-01.32
+    - id: Drawer|+03.02|+00.77|-00.41
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|+03.02|+00.77|-00.41
+      - Drawer|+03.02|+00.77|-00.78
+    - id: Drawer|-00.68|+00.19|-00.70
+      category: Drawer
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Drawer|-00.68|+00.19|-00.70
+      - Drawer|-00.68|+00.39|-00.70
+      - Drawer|-00.68|+00.58|-00.70
+      - Drawer|-00.68|+00.77|-00.70
+      - Drawer|-00.86|+00.19|+00.66
+      - Drawer|-00.86|+00.19|+01.43
+      - Drawer|-00.86|+00.19|-00.10
+      - Drawer|-00.86|+00.39|+00.66
+      - Drawer|-00.86|+00.39|+01.43
+      - Drawer|-00.86|+00.39|-00.10
+      - Drawer|-00.86|+00.58|+00.66
+      - Drawer|-00.86|+00.58|+01.43
+      - Drawer|-00.86|+00.58|-00.10
+      - Drawer|-00.86|+00.77|+00.66
+      - Drawer|-00.86|+00.77|+01.43
+      - Drawer|-00.86|+00.77|-00.10
+    - id: Cabinet|+00.14|+01.67|-01.56
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+00.14|+01.67|-01.56
+      - Cabinet|+00.62|+01.87|-01.26
+      - Cabinet|+01.40|+01.87|-01.26
+    - id: Cabinet|+02.82|+01.77|-01.05
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+02.82|+01.77|-01.05
+      - Cabinet|+02.82|+01.77|-01.85
+      - Cabinet|+03.07|+01.67|-00.71
+    - id: Cabinet|+02.85|+00.42|-00.61
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|+02.85|+00.42|-00.61
+      - Cabinet|+02.85|+00.42|-00.96
+    - id: Cabinet|-00.19|+01.67|-01.34
+      category: Cabinet
+      also: []
+      rule: adjacent
+      status: candidate
+      members:
+      - Cabinet|-00.19|+01.67|-01.34
+      - Cabinet|-00.20|+01.96|-01.33
+      - Cabinet|-00.71|+01.96|-00.82
+      - Cabinet|-00.92|+01.67|-00.62
+    separate:
+      Drawer:
+      - Drawer|+03.02|+00.77|+00.70
+      Cabinet:
+      - Cabinet|+02.85|+00.42|+00.41

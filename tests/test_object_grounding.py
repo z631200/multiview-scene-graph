@@ -1,4 +1,4 @@
-"""object_grounding: two questions per view, and the model's boxes drawn on the photo as answered."""
+"""object_grounding: two questions (or one with --single) per view, and the boxes drawn on the photo as answered."""
 
 import ast
 import contextlib
@@ -41,6 +41,15 @@ class Grounder(FakeModel):
     def chat(self, system, prompt, images=(), schema=None, think=False):
         self.log.append(dict(prompt=prompt, images=list(images), think=think, system=system,
                              seed=self.settings["options"].get("seed"), settings=self.settings))
+        if "around the visible part of the object" in prompt:  # --single: the object list with a box per object
+            view = re.search(r"view (order\d)", prompt).group(1)
+            listed = json.loads(super().chat(system, prompt, images, schema, think).text)
+            answer = dict(objects=[dict(o, boxes=[dict(bbox_2d=BOXES[view][o["category"]])]) for o in listed["objects"]])
+            if self.change:
+                answer = self.change(view, answer)
+            from scene_graph.models.base import ModelReply
+
+            return ModelReply(text=json.dumps(answer), input_tokens=1, output_tokens=1, raw={"done": True})
         if "show where it is in the photo" not in prompt:
             return super().chat(system, prompt, images, schema, think)
         view = re.search(r"view (order\d)", prompt).group(1)
@@ -116,6 +125,42 @@ class FlowTests(unittest.TestCase):
             self.assertTrue((self.folder() / "records/warm/order1" / name).is_file(), name)
         log = (self.folder() / "records/usage.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual([json.loads(line)["task"] for line in log], ["first_question", "second_question"])
+
+    def test_boxes_file_of_the_two_questions(self):
+        self.assertEqual(self.ask("--views", "order1", "--models", self.config), 0, self.lines)
+        boxes = self.read("records/warm/order1/boxes.json")
+        self.assertEqual(boxes["objects"], self.read("records/warm/order1/first_answer.json")["objects"])
+        self.assertEqual(boxes["box_format"], dict(key="bbox_2d", order="xyxy", scale="thousand"))
+        self.assertEqual(boxes["boxes"][0], dict(id="order1_o1", answered=[[100, 500, 300, 700]],
+                                                 pixels=[[2.0, 10.0, 6.0, 14.0]]))
+
+    def test_single_question(self):
+        self.assertEqual(self.ask("--views", "order1", "order2", "--models", self.config, "--single"), 0, self.lines)
+        self.assertEqual(len(self.calls), 2)  # one question per view
+        box_format, object_list = load_format("qwen3.5:9b"), load_object_list("ai2thor")
+        self.assertEqual(self.calls[0]["prompt"], prompts.single_prompt("order1", box_format, object_list))
+        self.assertTrue(self.calls[0]["prompt"].startswith(objects_prompt("order1", object_list)))  # s04's, plus boxes
+        self.assertEqual(self.pictures(), ["warm_order1.png", "warm_order2.png"])
+        boxes = self.read("records/warm/order1/boxes.json")
+        self.assertEqual([o["id"] for o in boxes["objects"]], ["order1_o1", "order1_o2", "order1_o3"])
+        self.assertNotIn("boxes", boxes["objects"][0])  # the objects are numbered exactly as s04 numbers them
+        self.assertEqual(boxes["boxes"][1]["pixels"], [[12.0, 10.0, 16.0, 14.0]])
+        self.assertEqual(self.read("records/manifest.json")["questions"], "single")
+        log = (self.folder() / "records/usage.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertEqual({json.loads(line)["task"] for line in log}, {"single_question"})
+
+    def test_single_question_needs_a_model(self):
+        source = self.base / "describe" / "warm"
+        self.assertEqual(self.ask("--views", "order1", "--first-answer", str(source), "--single"), 1)
+        self.assertIn("--single", self.lines[-1])
+        self.assertEqual(self.calls, [])
+
+    def test_single_question_schema_keeps_the_category_list(self):
+        schema = prompts.single_schema(load_format("gemma4:12b"), load_object_list("ai2thor"))
+        item = schema["properties"]["objects"]["items"]
+        self.assertIn("boxes", item["required"])
+        self.assertIn("fridge", item["properties"]["category"]["enum"])
+        self.assertEqual(list(item["properties"]["boxes"]["items"]["properties"]), ["box_2d"])
 
     def test_several_views_and_models_stay_apart(self):
         self.assertEqual(self.ask("--views", "order3", "order1", "--models", self.config, self.greedy), 0, self.lines)

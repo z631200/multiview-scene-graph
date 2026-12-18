@@ -12,6 +12,7 @@
 - [模組操作指南](docs/module_guide.md)：每個模組與階段的執行方式、參數、輸出與範例。
 - [評分規則](docs/scoring.md)：指標公式、共用分母、被排除物件的處理與解讀限制。
 - [物件定位測試](docs/object_grounding.md)：請模型指出每個描述的位置，並把框畫在場景照片上。
+- [框的真值檢查](docs/grounding_check.md)：把物件定位測試的框和真值遮罩比較，算命中率。
 - [流程檢視](docs/pipeline_viewer.html)：以瀏覽器開啟，點階段或箭頭查看輸入、方法與輸出。
 - [執行問題與解決方式](docs/known_issues.md)：執行時遇到的問題、原因、處理方式與目前狀態。
 
@@ -26,10 +27,12 @@ scene_graph/
 ├── core/、models/             共用功能、模型介面與 Ollama 實作
 └── run/                       一次執行多個模組
 object_grounding/              獨立的物件定位測試，不屬於 s00～s08
+grounding_check/               物件定位測試的框和真值遮罩的比較，獨立於上面兩者
 configs/                       物件規則、模型設定、實驗設定、物件類型列表、評分規則
 outputs/processed/             m2 整理好的資料，多個實驗共用
 outputs/experiments/           m3、m4 的實驗
 outputs/grounding/             物件定位測試的圖片
+outputs/grounding_check/       框的真值檢查結果
 samples/                       FloorPlan1 的範例場景資料，舊版 capture-v2，仍可直接處理
 docs/、tests/                  文件與測試
 ```

@@ -121,7 +121,11 @@ python3 -m scene_graph.m2_process.s01_special_objects --raw-scene <觀測資料�
   `changes.json`（被合併、排除的物件與原因）。
 - 被排除的物件不會讓模型扣分，見[評分規則](scoring.md#6-被排除的物件)。
 
-#### 部件分組（規劃中，s01 尚未套用）
+#### 部件分組（暫時清單，s01 尚未套用）
+
+> **暫時清單（2026-12-18）**：`configs/part_groups/` 的清單由目前的規則自動產生，全部仍是 `status: candidate`，
+> 規則還要修改（見下方「待處理的問題」），改好後會另存新清單取代，不在原檔上修改。
+> 各清單涵蓋的場景、分組數與分組圖位置見 [configs/part_groups/README.md](../configs/part_groups/README.md)。
 
 模擬器把一個家具拆成多個物件（Shelf、Drawer、Cabinet、StoveBurner、StoveKnob）。分組工具先產生候選清單，
 看過照片確認後，之後再由 s01 合併。
@@ -131,23 +135,76 @@ python3 -m scene_graph.m2_process.s01_special_objects --raw-scene <觀測資料�
 ```sh
 # 產生候選清單（預設是 m1_ai2thor/scenes/ 內所有場景；同一場景多次拍攝時用最新一次）
 python3 -m scene_graph.m2_process.s01_special_objects.part_groups candidates --output configs/part_groups/<名稱>.yaml
-# 把每組著色畫在照片上，寫到 outputs/part_groups/<時間>/
+# 把每組畫在照片上，寫到 outputs/part_groups/<時間>/
 python3 -m scene_graph.m2_process.s01_special_objects.part_groups draw --groups configs/part_groups/<名稱>.yaml --scenes FloorPlan2
 ```
 
 | 規則 | 條件 | 合併後 |
 |---|---|---|
-| `inside` | 部件的外框在有 `assetId` 的家具內（容差 0.05 m） | 併入該家具；部件類型也算對（`also`） |
+| `inside` | 部件的外框在有 `assetId` 的家具內（容差 0.05 m）；放在該部件上的物件不算 | 併入該家具；部件類型也算對（`also`） |
 | `stove` | 場景中所有 StoveBurner、StoveKnob | 一個物件；StoveKnob 也算對 |
-| `adjacent` | 沒有家具包住、同類型、外框間距在 `--gap`（預設 0.10 m）內 | 每組相連的部件算一個物件 |
+| `adjacent` | 沒有家具包住、同類型、外框間距在 `--gap`（預設 0.12 m）內 | 每組相連的部件算一個物件 |
 
 - 每組一開始是 `status: candidate`，看過照片後改成 `confirmed`。清單用過後不修改，另存新檔。
-- 圖上的代號：C 櫃子、D 抽屜、S 層架、B 爐子，其他用類型的前兩個字母；同一代號是同一組。
+- 圖的畫法：每個模擬器物件各用一種顏色；合併成一組的物件用白色框線包住，代號標在框的左上角；
+  沒有合併的部件只上色，代號標在部件上。框是該組成員在這張照片中所有像素的外框，被遮住的成員不算在內。
+- 代號：C 櫃子、D 抽屜、S 層架、B 爐子，其他用類型的前兩個字母。
   每個場景另有 `<場景>_groups.txt` 列出每組的成員。兩組在照片上靠得太近時，代號可能互相遮住，以成員清單為準。
+- `--gap` 預設 0.12 m：FloorPlan13 同一面牆的三個雙門吊櫃單元彼此相距 0.101、0.104 m，照片上是一整排吊櫃，0.10 m 會把它們拆成三組。
 - `adjacent` 是一路連下去的：A 靠 B、B 靠 C，A、B、C 就是一組，即使 A 和 C 相隔很遠。成員多的組要特別看照片。
   例如 FloorPlan2 的 D1 把爐子下方左右三排抽屜（11 個）連成一組；照片上像一整排下櫃，也可以看成三個抽屜櫃。
 - `stove` 把整個場景的爐子部件併成一組；一個場景有兩台爐子時要手動分開。
-- `configs/part_groups/candidates_ai2thor.yaml` 是由 FloorPlan1、2、201、202、301、302 產生的。
+- Curtains 不需要分組：模擬器的每個 Curtains 已經是一扇窗的左右兩片窗簾。相鄰的 Curtains 屬於不同的窗戶，
+  例如 FloorPlan214、225、320（2026-12-17 逐一著色確認）。
+
+**目前的候選清單**（暫時版本，2026-12-17 產生，門檻 0.12 m，全部仍是 `status: candidate`）
+
+| 清單 | 場景 | 備註 |
+|---|---|---|
+| `candidates_kitchen.yaml` | 廚房 FloorPlan1～30 | FloorPlan8 拍攝時地板會掉落，加上暫停物理模擬後才拍成；FloorPlan13 沿用暫停物理模擬前的拍攝，物件位置與重新載入的場景相差不到 1 cm |
+| `candidates_living_room.yaml` | 客廳 FloorPlan201～230 | FloorPlan223、230 沒有部件組 |
+| `candidates_bedroom.yaml` | 臥室 FloorPlan301～330 | FloorPlan307 同 FloorPlan13，沿用較早的拍攝 |
+
+每種房間一份清單，由逐批產生的清單合併而成，各場景的分組不變；門檻 0.10 m 的試作清單已刪除。
+各清單的分組數與分組圖位置見 [configs/part_groups/README.md](../configs/part_groups/README.md)。
+
+廚房以 `adjacent`、`stove` 為主；客廳和臥室的部件多半屬於某件家具，以 `inside` 為主。
+
+**待處理的問題**（看過照片確認，規則尚未修改；確認清單時這些組要手動調整）
+
+1. 層板外框高出家具頂面，沒有併入家具。模擬器的 Shelf 外框包含層板上方擺放物品的空間，
+   放在家具最上層的層板會高出家具外框，超過 0.05 m 容差。每個都只在 y 方向超出：
+
+   | 場景 | 層板 | 家具 | 高出 |
+   |---|---|---|---|
+   | FloorPlan319 | S1 的兩片 | ShelvingUnit Sh1 | 0.103 m |
+   | FloorPlan324 | S1 | ShelvingUnit Sh1 | 0.176 m |
+   | FloorPlan325 | S1 | ShelvingUnit Sh1 | 0.235 m |
+   | FloorPlan322 | S1、S2（各兩片） | 兩張 SideTable Si1、Si2 | 0.219～0.228 m |
+
+   FloorPlan303（0.143 m）、307（0.145 m）、320（Desk，0.063 m）也是同一情況。
+   可能的改法：只放寬家具上方的容差。
+
+2. `inside` 把床下的家具算成床的部件。FloorPlan318 的兩張是高架床，Be1 把床下書桌旁的櫃子
+   （1 個 Cabinet、4 個 Drawer）、Be2 把床下的三層抽屜櫃併進床。這些櫃子沒有自己的整體物件，
+   外框又剛好在床的外框內。照片上是獨立的家具，不屬於床。可能的改法：Bed 不當整體。
+
+3. `adjacent` 把上櫃、下櫃經由高櫃連成一組。FloorPlan24 的 C2 有 10 個櫃子，是同一面牆的水槽下櫃（y 0.39）、
+   吊櫃（y 1.93）和右側高櫃（y 0.67、1.70）；C3 的 8 個櫃子是冰箱上方的吊櫃加左側高櫃。
+   照片上（corner_1、corner_2）看得出是幾件不同的櫃子。FloorPlan22 的 C1（14 個吊櫃）
+   和 FloorPlan5 的 C1（13 個櫃子）則是沿兩面牆跨過牆角連成一組。
+
+4. 沒有整體物件的嵌入式家具依類型拆開。`adjacent` 只合併同類型，櫃門、抽屜、層板在同一件家具上也會分成不同組：
+   - FloorPlan227：電視牆旁高櫃和右側矮長櫃共有 13 片層板、8 個櫃門、7 個抽屜，分成 S1、S2、D1～D3、C1～C4
+     共 9 組，另有 5 片單獨的層板（S3～S7）。
+   - FloorPlan327：粉紅收納櫃頂上的層板 S1 和同一座櫃子的 6 個抽屜 D1 分成兩組。
+
+5. 壁掛層架的層板上下相距超過 0.12 m，被拆開。FloorPlan327 的 S2、S3、S4 是同一座壁掛層架的 3 片層板，
+   共用一塊木背板；FloorPlan204 的 S1～S4 是牆上的 4 片玻璃層板。
+   放寬 `--gap` 會連帶影響廚房，需要另外處理（例如只看水平方向，或依背板判斷）。
+
+6. FloorPlan210：分組與模擬器資料一致：Dr1 是一座 4 抽屜小櫃，Dr2 是電視下方的 4 抽屜櫃。
+   corner_4 中 Dr1 在 Dr2 後方，兩個框重疊，Dr1 的代號被 Dr2 遮住，要以 `FloorPlan210_groups.txt` 為準。
 
 **在不同電腦上使用**
 

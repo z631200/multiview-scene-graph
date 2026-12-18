@@ -1,8 +1,11 @@
-"""The two questions and the picture, one view at a time. The truth is never read.
+"""The questions and the picture, one view at a time. The truth is never read.
 
 1. first answer: s04's own object question (same prompt, format and ids), or the stored result of an s04 run.
 2. second answer: a new request with only the photo and the complete first answer; the model returns boxes per id.
 3. picture: the boxes drawn on the photo exactly as answered.
+
+With single=True there is one question instead of 1 and 2: s04's object question with a boxes field per object.
+Either way every run also writes boxes[_run<n>].json: the objects with their boxes as answered and in pixels.
 
 A source is what answers: a model config (both questions) or an s04 model folder (second question only, with the
 model, options and think setting recorded in its manifest).
@@ -127,14 +130,28 @@ def pixel_boxes(answer, box_format, width, height):
             for item in answer["objects"]]
 
 
-def ask_view(*, source, model_loader, scene, view, record, size, folder, usage_log, object_list, repeat, out=print):
-    """Both questions for one view; one picture per second question -> [{view, run, picture, error}].
+def write_boxes(path, *, scene, view, record, box_format, size, objects, answered):
+    """objects: numbered objects; answered: [(object id, [boxes as the model wrote them])] in the answer's order."""
+    write_json(path, dict(scene=scene, view=view, image=record["image"], image_size=list(size),
+                          box_format=dict(key=box_format.key, order=box_format.order, scale=box_format.scale),
+                          objects=objects,
+                          boxes=[dict(id=i, answered=items, pixels=[list(to_pixels(b, box_format, *size)) for b in items])
+                                 for i, items in answered]))
+
+
+def ask_view(*, source, model_loader, scene, view, record, size, folder, usage_log, object_list, repeat, out=print,
+             single=False):
+    """The questions for one view; one picture per box answer -> [{view, run, picture, error}].
 
     Pictures go to <folder>/<source>_<view>[_run<n>].png, everything else to <folder>/records/<source>/<view>/."""
     records = folder / RECORDS / source.name / view
     image = scene_files.read_image(record)
     usage = lambda task, run=None: dict(stage="object_grounding", scene=scene, task=task, method=None,
                                         condition=dict(view=view, **({"run": run} if run else {})))
+    if single:
+        return _ask_single(source=source, model_loader=model_loader, scene=scene, view=view, record=record,
+                           image=image, size=size, folder=folder, records=records, usage_log=usage_log,
+                           usage=usage, object_list=object_list, repeat=repeat, out=out)
     if source.folder is not None:
         objects = source.descriptions[view]["objects"]
     else:
@@ -163,7 +180,39 @@ def ask_view(*, source, model_loader, scene, view, record, size, folder, usage_l
                               schema=prompts.boxes_schema(box_format), images=[image], usage_log=usage_log,
                               records_dir=records, name=f"second_question{suffix}", think=source.think,
                               usage=usage("second_question", number), label=source.name)
+            answered = [(item["id"], [box[box_format.key] for box in item["boxes"]]) for item in answer["objects"]]
+            write_boxes(records / f"boxes{suffix}.json", scene=scene, view=view, record=record,
+                        box_format=box_format, size=size, objects=objects, answered=answered)
             draw_boxes(image, objects, pixel_boxes(answer, box_format, *size)).save(folder / picture)
+        except (ModelOutputError, ModelError) as exc:
+            picture, error = None, str(exc)
+        results.append(dict(view=view, run=number, picture=picture, error=error))
+        out(f"  {picture}" if picture else f"  {source.name} {view}{suffix}: failed: {error}")
+    return results
+
+
+def _ask_single(*, source, model_loader, scene, view, record, image, size, folder, records, usage_log, usage,
+                object_list, repeat, out):
+    """One question per run: s04's object list with a boxes field; the boxes keep the ids s04 would give."""
+    box_format, results = load_format(source.settings["name"]), []
+    runs = run_settings(source.settings, repeat)
+    for number, settings in enumerate(runs, 1):
+        suffix = f"_run{number}" if len(runs) > 1 else ""
+        picture, error = f"{source.name}_{view}{suffix}.png", None
+        try:
+            model = model_loader(settings)
+            model.prepare()
+            listed = ask_json(model, prompts.single_prompt(view, box_format, object_list),
+                              schema=prompts.single_schema(box_format, object_list), images=[image],
+                              usage_log=usage_log, records_dir=records, name=f"single_question{suffix}",
+                              think=source.think, usage=usage("single_question", number), label=source.name)
+            objects = number_objects(view, listed["objects"])
+            answered = [(o["id"], [box[box_format.key] for box in item["boxes"]])
+                        for o, item in zip(objects, listed["objects"])]
+            write_boxes(records / f"boxes{suffix}.json", scene=scene, view=view, record=record,
+                        box_format=box_format, size=size, objects=objects, answered=answered)
+            pixels = [(i, [to_pixels(b, box_format, *size) for b in items]) for i, items in answered]
+            draw_boxes(image, objects, pixels).save(folder / picture)
         except (ModelOutputError, ModelError) as exc:
             picture, error = None, str(exc)
         results.append(dict(view=view, run=number, picture=picture, error=error))

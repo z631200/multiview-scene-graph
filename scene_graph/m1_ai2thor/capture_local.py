@@ -304,6 +304,12 @@ def start_controller(args, scene):
     if event.instance_segmentation_frame is None or event.depth_frame is None:
         controller.stop()
         raise RuntimeError("Controller did not initialize instance segmentation and depth rendering")
+    # Stop physics between actions, as the notebook does: in FloorPlan8 the floor itself falls within a second
+    # and takes the objects on it along, so later teleports fail.
+    event = controller.step(action="PausePhysicsAutoSim")
+    if not event.metadata["lastActionSuccess"]:
+        controller.stop()
+        raise RuntimeError(event.metadata["errorMessage"])
     return controller, mode
 
 
